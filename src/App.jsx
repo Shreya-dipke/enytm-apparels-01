@@ -5845,7 +5845,7 @@ function CustomizeTeePage() {
     { id: "offwhite", name: "Off White", hex: "#f4f0e8", filter: "none", available: true },
     { id: "black", name: "Jet Black", hex: "#181818", filter: "none", available: true },
     { id: "beige", name: "Warm Beige", hex: "#cfbeaa", filter: "none", available: true },
-    { id: "olive", name: "Dark Olive Green", hex: "#2e3d30", filter: "none", available: true },
+    { id: "olive", name: "Olive Green", hex: "#363e03", filter: "none", available: true },
     { id: "coffee", name: "Dark Coffee", hex: "#3b2c26", filter: "none", available: true },
   ];
 
