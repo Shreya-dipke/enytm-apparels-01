@@ -1228,30 +1228,23 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
   const positiveCount = (breakdown[5] || 0) + (breakdown[4] || 0);
   const recommendPct = totalReviews > 0 ? Math.round((positiveCount / totalReviews) * 100) : 0;
 
+  // Do not render empty review block if product has no reviews yet
+  if (totalReviews === 0) {
+    return null;
+  }
+
   return (
     <section id="customer-reviews-section" className="pdp-reviews-section">
       <div className="pdp-reviews-container">
         <div className="pdp-reviews-head-row">
           <div>
-            <p className="eyebrow" style={{ color: "#caa472" }}>CUSTOMER RATINGS & REVIEWS</p>
-            <h2>AUTHENTIC EXPERIENCES ({totalReviews})</h2>
+            <p className="eyebrow" style={{ color: "#caa472" }}>RATINGS & REVIEWS</p>
+            <h2>CUSTOMER REVIEWS ({totalReviews})</h2>
           </div>
         </div>
 
-        {totalReviews === 0 ? (
-          <div className="pdp-no-reviews-box" style={{ textAlign: "center", padding: "48px 24px", background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(202,164,114,0.22)", borderRadius: "14px", margin: "20px 0" }}>
-            <div style={{ display: "inline-flex", padding: 14, borderRadius: "50%", background: "rgba(202,164,114,0.08)", marginBottom: 14 }}>
-              <Star size={28} color="#caa472" strokeWidth={1.5} />
-            </div>
-            <h3 style={{ fontSize: 16, color: "#f5f2eb", letterSpacing: "0.08em", margin: "0 0 6px" }}>NO REVIEWS YET</h3>
-            <p style={{ color: "#8a8479", fontSize: 13, maxWidth: 420, margin: "0 auto", lineHeight: 1.5 }}>
-              Be the first to review this piece! Once your order has been delivered, you can submit an authentic verified review directly from your delivered order.
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
-            <div className="pdp-reviews-overview-grid">
+        {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
+        <div className="pdp-reviews-overview-grid">
               <div className="pdp-score-col">
                 <div className="pdp-score-big">
                   {avgRating} <span className="pdp-score-max">/ 5</span>
@@ -1403,8 +1396,6 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
                 ))
               )}
             </div>
-          </>
-        )}
       </div>
     </section>
   );
@@ -1835,40 +1826,33 @@ function ProductPage() {
 
           <h1 className="pdp-title">{product.name}</h1>
 
-          {/* RATING SUMMARY PILL (Amazon / Flipkart / Myntra Style) */}
-          <div
-            className="pdp-ratings-summary-pill"
-            role="button"
-            tabIndex={0}
-            onClick={() => {
-              const el = document.getElementById("customer-reviews-section");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-            }}
-          >
-            {reviewStats.totalCount > 0 ? (
-              <>
-                <span className="stars-group">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      size={12}
-                      fill={s <= Math.round(reviewStats.averageRating || 5) ? "#caa472" : "none"}
-                      color="#caa472"
-                    />
-                  ))}
-                </span>
-                <span className="rating-val">{reviewStats.averageRating}</span>
-                <span className="rating-count">({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})</span>
-                <span className="verified-dot" />
-                <span>Verified Buyers</span>
-              </>
-            ) : (
-              <>
-                <Star size={12} color="#caa472" />
-                <span style={{ fontSize: 11, color: "#d2c8be" }}>No reviews yet · Verified customer reviews</span>
-              </>
-            )}
-          </div>
+          {/* RATING SUMMARY PILL (Only shown when verified reviews exist) */}
+          {reviewStats.totalCount > 0 && (
+            <div
+              className="pdp-ratings-summary-pill"
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                const el = document.getElementById("customer-reviews-section");
+                if (el) el.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <span className="stars-group">
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    size={12}
+                    fill={s <= Math.round(reviewStats.averageRating || 5) ? "#caa472" : "none"}
+                    color="#caa472"
+                  />
+                ))}
+              </span>
+              <span className="rating-val">{reviewStats.averageRating}</span>
+              <span className="rating-count">({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})</span>
+              <span className="verified-dot" />
+              <span>Verified Buyers</span>
+            </div>
+          )}
 
           {/* PRICE ROW */}
           <div className="pdp-price-row">
