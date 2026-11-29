@@ -694,7 +694,7 @@
 .color-swatches-inline {
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 12px !important;
   flex-wrap: wrap !important;
   position: relative !important;
   z-index: 10 !important;
@@ -704,7 +704,7 @@
 .color-dot-btn {
   background: transparent !important;
   border: none !important;
-  padding: 3px !important;
+  padding: 4px !important;
   margin: 0 !important;
   cursor: pointer !important;
   display: inline-flex !important;
@@ -719,8 +719,8 @@
 }
 
 .color-circle {
-  width: 28px !important;
-  height: 28px !important;
+  width: 32px !important;
+  height: 32px !important;
   border-radius: 50% !important;
   border: 2px solid transparent !important;
   display: flex !important;
@@ -732,9 +732,9 @@
 }
 
 .color-dot-btn.is-selected .color-circle {
-  border-color: #fff !important;
-  transform: scale(1.15) !important;
-  box-shadow: 0 0 10px rgba(216, 190, 155, 0.5) !important;
+  border-color: #ffffff !important;
+  transform: scale(1.12) !important;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.45) !important;
 }
 
 .as-shown-plus {

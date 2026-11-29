@@ -161,12 +161,10 @@ export function CartProvider({children}) {
         api("/cart/sync", { method: "POST", body: JSON.stringify({ items: merged }) }).catch(() => {});
       }
       if (wRes.status === "fulfilled" && Array.isArray(wRes.value?.items)) {
-        const serverWish = wRes.value.items;
-        const setWish = new Set([...serverWish, ...wishlist]);
-        const mergedWish = Array.from(setWish);
-        setWishlist(mergedWish);
-        localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(mergedWish));
-        localStorage.setItem("enytm-wishlist", JSON.stringify(mergedWish));
+        const serverWish = wRes.value.items.map(x => (typeof x === "object" && x ? (x.id ?? x._id) : x)).filter(Boolean);
+        setWishlist(serverWish);
+        localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(serverWish));
+        localStorage.setItem("enytm-wishlist", JSON.stringify(serverWish));
       }
     } catch {} finally {
       initialLoadDone.current = true;
@@ -323,15 +321,61 @@ export function CartProvider({children}) {
       return updated;
     });
   };
-  const addToWishlist=id=>setWishlist(w=>{
+  const addToWishlist = (id) => setWishlist(w => {
     const list = Array.isArray(w) ? w : [];
-    const numId = Number(id) || id;
-    return list.some(x => String(x) === String(numId)) ? list : [...list, numId];
+    const targetId = typeof id === "object" && id ? (id.id ?? id._id) : id;
+    if (!targetId) return list;
+    const exists = list.some(x => String(x) === String(targetId));
+    if (exists) return list;
+    const updated = [...list, targetId];
+    try {
+      const uid = getActiveUserId();
+      localStorage.setItem("enytm-wishlist", JSON.stringify(updated));
+      if (uid && uid !== "anon") localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(updated));
+    } catch {}
+    return updated;
   });
-  const toggleWishlist=id=>setWishlist(w=>{
-    const list = Array.isArray(w) ? w : [];
-    return list.includes(id)?list.filter(x=>x!==id):[...list,id];
-  });
+
+  const removeFromWishlist = (id) => {
+    const targetId = typeof id === "object" && id ? (id.id ?? id._id) : id;
+    if (!targetId) return;
+    setWishlist(w => {
+      const list = Array.isArray(w) ? w : [];
+      const updated = list.filter(x => String(x) !== String(targetId));
+      try {
+        const uid = getActiveUserId();
+        localStorage.setItem("enytm-wishlist", JSON.stringify(updated));
+        if (uid && uid !== "anon") localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(updated));
+        const token = localStorage.getItem("enytm-token");
+        if (token) {
+          api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
+        }
+      } catch {}
+      return updated;
+    });
+  };
+
+  const toggleWishlist = (id) => {
+    const targetId = typeof id === "object" && id ? (id.id ?? id._id) : id;
+    if (!targetId) return;
+    setWishlist(w => {
+      const list = Array.isArray(w) ? w : [];
+      const exists = list.some(x => String(x) === String(targetId));
+      const updated = exists
+        ? list.filter(x => String(x) !== String(targetId))
+        : [...list, targetId];
+      try {
+        const uid = getActiveUserId();
+        localStorage.setItem("enytm-wishlist", JSON.stringify(updated));
+        if (uid && uid !== "anon") localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(updated));
+        const token = localStorage.getItem("enytm-token");
+        if (token) {
+          api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
+        }
+      } catch {}
+      return updated;
+    });
+  };
   const safeCart = Array.isArray(cart) ? cart : [];
   const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
   const selectedItems = useMemo(() => safeCart.filter(i => i.selected !== false), [safeCart]);
@@ -352,6 +396,7 @@ export function CartProvider({children}) {
       selectAll,
       removeFromCart,
       addToWishlist,
+      removeFromWishlist,
       toggleWishlist,
       clearCart,
       clearWishlist,

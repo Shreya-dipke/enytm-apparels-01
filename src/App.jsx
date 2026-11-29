@@ -4604,7 +4604,7 @@ function Account() {
 }
 function Wishlist() {
   const products = useProducts();
-  const { wishlist, toggleWishlist, addToCart } = useCart();
+  const { wishlist, toggleWishlist, removeFromWishlist, addToCart } = useCart();
   const [movedItems, setMovedItems] = useState({});
 
   const items = products.filter(p => wishlist.some(id => String(id) === String(p.id)));
@@ -4614,7 +4614,7 @@ function Wishlist() {
     addToCart(p, chosenSize);
     setMovedItems(prev => ({ ...prev, [p.id]: true }));
     setTimeout(() => {
-      toggleWishlist(p.id);
+      (removeFromWishlist || toggleWishlist)(p.id);
     }, 450);
   };
 
@@ -4653,7 +4653,7 @@ function Wishlist() {
                     <button
                       type="button"
                       className="wishlist-heart-btn"
-                      onClick={() => toggleWishlist(p.id)}
+                      onClick={() => (removeFromWishlist || toggleWishlist)(p.id)}
                       title="Remove from wishlist"
                       aria-label="Remove from wishlist"
                     >
@@ -4697,7 +4697,7 @@ function Wishlist() {
                       <button
                         type="button"
                         className="wishlist-remove-btn"
-                        onClick={() => toggleWishlist(p.id)}
+                        onClick={() => (removeFromWishlist || toggleWishlist)(p.id)}
                       >
                         <Trash2 size={14} />
                         <span>Remove</span>
@@ -5845,18 +5845,9 @@ function CustomizeTeePage() {
   const colors = [
     { id: "offwhite", name: "Off White", hex: "#f4f0e8", filter: "none", available: true },
     { id: "black", name: "Jet Black", hex: "#181818", filter: "none", available: true },
-    { id: "charcoal", name: "Vintage Charcoal", hex: "#2b2b2b", filter: "none", available: true },
-    { id: "olive", name: "Dark Olive Green", hex: "#2e3d30", filter: "none", available: true },
-    { id: "forest", name: "Forest Pine Green", hex: "#1b3322", filter: "none", available: true },
-    { id: "navy", name: "Midnight Navy", hex: "#182030", filter: "none", available: true },
-    { id: "coffee", name: "Dark Coffee", hex: "#3b2c26", filter: "none", available: true },
-    { id: "terracotta", name: "Terracotta Rust", hex: "#8a3e2e", filter: "none", available: true },
-    { id: "burgundy", name: "Deep Burgundy", hex: "#451722", filter: "none", available: true },
     { id: "beige", name: "Warm Beige", hex: "#cfbeaa", filter: "none", available: true },
-    { id: "sage", name: "Dusty Sage", hex: "#7c8c7c", filter: "none", available: true },
-    { id: "grey", name: "Slate Grey", hex: "#7a7a7a", filter: "none", available: true },
-    { id: "lavender", name: "Dusty Lilac", hex: "#7c748c", filter: "none", available: true },
-    { id: "powderblue", name: "Powder Blue", hex: "#6c88a4", filter: "none", available: true },
+    { id: "olive", name: "Dark Olive Green", hex: "#2e3d30", filter: "none", available: true },
+    { id: "coffee", name: "Dark Coffee", hex: "#3b2c26", filter: "none", available: true },
   ];
 
   const currentColorObj = colors.find((c) => c.id === selectedColor) || colors[0];
