@@ -589,14 +589,14 @@ function Home() {
             </div>
             <div className="film-lightbox-video-wrap">
               <video
-                src="/enytm-hero.mp4"
+                src="/enytm-luxury-film.mp4"
                 controls
                 autoPlay
                 playsInline
                 className="film-lightbox-video"
               >
+                <source src="/enytm-luxury-film.mp4" type="video/mp4" />
                 <source src="/enytm-hero.mp4" type="video/mp4" />
-                <source src="/enytm-hero_01.mp4" type="video/mp4" />
               </video>
             </div>
           </div>
