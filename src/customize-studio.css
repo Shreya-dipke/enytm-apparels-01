@@ -1134,10 +1134,12 @@
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  gap: 4px !important;
+  justify-content: center !important;
+  gap: 5px !important;
   cursor: pointer !important;
   color: #8e8a83 !important;
   transition: all 0.2s !important;
+  min-height: 56px !important;
 }
 
 .placement-mini-btn.is-selected {
