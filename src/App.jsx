@@ -6542,42 +6542,51 @@ function CustomizeTeePage() {
           return `• ${title}: ${d.name || "Custom Design"}`;
         });
 
-      const placementsSummaryText = activePlacementsList.length > 0
-        ? activePlacementsList.join("\n")
-        : (customText ? `• Custom Text: "${customText}"` : "• Plain Garment (No Artwork Added)");
+      // 4. Construct WhatsApp Message matching user specification
+      const previewLinksText = [
+        frontUrl ? `• Front View: ${frontUrl}` : "",
+        backUrl ? `• Back View: ${backUrl}` : "",
+        leftUrl ? `• Left Sleeve: ${leftUrl}` : "",
+        rightUrl ? `• Right Sleeve: ${rightUrl}` : ""
+      ].filter(Boolean).join("\n");
 
-      // 4. Construct WhatsApp Message with Specifications and all 4 HD Mockup Links
-      const text = `Hi ENYTM™️! 👋
+      const customizationDetailsText = hasAnyCustomization
+        ? (activePlacementsList.length > 0 ? activePlacementsList.join("\n") : `• Custom Print Design`) + (customText ? `\n• Custom Text: "${customText}"` : "")
+        : "I'd prefer to keep it simple and classy – just a plain T-shirt with no artwork or prints.";
 
-I want to customize my T-shirt.
+      const text = `Hey ENYTM! 👋
 
-Here are my details:
+I'd love to get a T-shirt customized by you! ❤️
 
-👕 Product: Boxy Fit Oversized T-Shirt
-💰 Blank T-shirt: ₹${baseTeePrice}
-🎨 Colour: ${currentColorObj.name}
-📏 Size: ${sizesText}
-🔢 Quantity: ${numTees}
+Here are my preferences:
 
-🖼️ Customized Placements:
-${placementsSummaryText}
-${customText ? `✍️ Custom Text: "${customText}"\n` : ""}
-🆔 Customization ID: ${customId}
+*👕 T-shirt Details*
+- Product: Boxy Fit Oversized T-Shirt
+- Colour: ${currentColorObj.name}
+- Size: ${sizesText}
+- Quantity: ${numTees}
 
-📸 HD Garment Mockup Images (Front, Back, Left, Right):
-${frontUrl ? `• Front View: ${frontUrl}\n` : ""}${backUrl ? `• Back View: ${backUrl}\n` : ""}${leftUrl ? `• Left Sleeve: ${leftUrl}\n` : ""}${rightUrl ? `• Right Sleeve: ${rightUrl}\n` : ""}
-(ℹ️ Note: High-res mockups have also been saved to my device downloads and attached)
+*🎨 Customization*
+${customizationDetailsText}
 
-💰 Price Breakdown:
-• Base T-shirt: ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})
-${hasAnyCustomization ? `• Customization Charges: ₹${customizationFee} (${numTees === 1 ? "1 Tee @ ₹79" : `${numTees} Tees @ ₹40/tee`})\n` : ""}• Shipping: FREE
-Total: ₹${orderTotal}
+*✨ T-shirt Preview*
+${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my T-shirt will look from the front, back, left and right sides? I'd love to have a look before confirming.
 
-Please check my design mockups and share the confirmation.
+*💰 Price Details*
+- T-shirt: ₹${baseTeePrice * numTees}${hasAnyCustomization ? `\n- Customization: ₹${customizationFee} (${numTees === 1 ? "₹79" : `${numTees} × ₹40`})` : ""}
+- Shipping: FREE
+- *Total: ₹${orderTotal}*
 
-Looking forward to my customized ENYTM™️ T-shirt!
+*💳 Payment*
+Could you please share the payment link or UPI details whenever convenient?
 
-MORE THAN A MOMENT.`;
+*🆔 Customization ID:* ${customId}
+
+Thank you! Looking forward to seeing my customized T-shirt. 😊
+
+Can't wait to wear my ENYTM!
+
+*MORE THAN A MOMENT.*`;
 
       window.open(`https://wa.me/919405815466?text=${encodeURIComponent(text)}`, "_blank");
       setShowConfirmModal(false);
