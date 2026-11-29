@@ -18064,9 +18064,9 @@ a.btn.outline {
 }
 
 .hero-eyebrow-text {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.28em;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
   color: #cbb89a;
   text-transform: uppercase;
   margin: 0 0 22px;
@@ -18090,18 +18090,18 @@ a.btn.outline {
 }
 
 .hero-accent-divider {
-  width: 38px;
-  height: 2px;
+  width: 48px;
+  height: 2.5px;
   background: #cbb89a;
-  margin: 12px 0 22px;
+  margin: 14px 0 24px;
 }
 
 .hero-subline-text {
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 17px;
+  line-height: 1.7;
   color: #ded9d0;
   margin: 0 0 34px;
-  max-width: 440px;
+  max-width: 460px;
   font-weight: 400;
 }
 
@@ -18120,9 +18120,9 @@ a.btn.outline {
   gap: 10px;
   background: #d8be9b;
   color: #0a0a0a;
-  padding: 15px 32px;
+  padding: 17px 36px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
