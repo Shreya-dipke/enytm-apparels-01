@@ -23995,3 +23995,35 @@ a.btn.outline {
 .view-back .tee-print-overlay.placement-sleeves {
   display: none !important;
 }
+
+
+/* Model Reference & Disclaimer Styling */
+.pdp-model-ref-disclaimer {
+  margin: 12px 0 6px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 2px solid #d8be9b;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pdp-model-ref-disclaimer p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #a8a49a;
+}
+
+.pdp-model-ref-disclaimer p strong {
+  color: #f5f0e8;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.pdp-model-ref-disclaimer.in-accordion {
+  margin: 12px 0;
+  background: rgba(216, 190, 155, 0.04);
+}

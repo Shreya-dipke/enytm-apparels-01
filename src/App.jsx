@@ -1512,6 +1512,16 @@ function ProductPage() {
                 </div>
               </div>
             )}
+
+            {/* MODEL REFERENCE & COLOR DISCLAIMER */}
+            <div className="pdp-model-ref-disclaimer">
+              <p className="pdp-model-info">
+                <strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.
+              </p>
+              <p className="pdp-disclaimer-info">
+                <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.
+              </p>
+            </div>
           </div>
 
           {/* ACTION BAR (QUANTITY + ADD TO BAG + BUY NOW) */}
@@ -1580,6 +1590,14 @@ function ProductPage() {
               </summary>
               <div className="acc-content">
                 <p>{product.description || "Crafted for comfort and daily wear with an architectural cut and clean finishes."}</p>
+                <div className="pdp-model-ref-disclaimer in-accordion">
+                  <p className="pdp-model-info">
+                    <strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.
+                  </p>
+                  <p className="pdp-disclaimer-info">
+                    <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.
+                  </p>
+                </div>
                 <div className="product-specs-banner-wrap">
                   <img
                     src="/enytm-product-specs.jpg"
@@ -7064,6 +7082,16 @@ Can't wait to wear my ENYTM!
                 </div>
               </div>
 
+              {/* MODEL REFERENCE & COLOR DISCLAIMER */}
+              <div className="studio-model-ref-disclaimer">
+                <p className="studio-model-info">
+                  <strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.
+                </p>
+                <p className="studio-disclaimer-info">
+                  <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.
+                </p>
+              </div>
+
               {/* DESIGN UPLOAD PANEL */}
               <div className="config-design-row">
                 {/* UPLOAD DROPZONE */}
@@ -7479,6 +7507,11 @@ Can't wait to wear my ENYTM!
               <p className="size-tip-note">
                 💡 <em>Tip: Our oversized tees are designed with relaxed chest ease. If you prefer a fitted streetwear cut, consider sizing down.</em>
               </p>
+
+              <div className="size-guide-model-notes">
+                <p><strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.</p>
+                <p><strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.</p>
+              </div>
             </div>
           </div>
         )}

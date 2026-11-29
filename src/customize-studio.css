@@ -3731,3 +3731,43 @@
   transform: scale(1.15) !important;
   border-color: #d8be9b !important;
 }
+
+
+/* Model Reference & Disclaimer Strip in Customization Studio */
+.studio-model-ref-disclaimer {
+  margin: 10px 0 16px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 2px solid #d8be9b;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.studio-model-ref-disclaimer p,
+.size-guide-model-notes p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #a8a49a;
+}
+
+.studio-model-ref-disclaimer p strong,
+.size-guide-model-notes p strong {
+  color: #f5f0e8;
+  font-weight: 600;
+}
+
+.size-guide-model-notes {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 2px solid #d8be9b;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
