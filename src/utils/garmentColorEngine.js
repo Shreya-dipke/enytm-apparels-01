@@ -2,28 +2,55 @@
  * Real Garment Color Engine for ENYTM Customization Studio
  * 
  * Provides authentic garment fabric color rendering with:
- * - True textile dye response (realistic highlights, midtone saturation, and deep fold shadows)
- * - Studio background (#090909) and floor pedestal preservation
- * - Static colorway asset routing with instant cache
- * - Client-side dynamic canvas fallback
+ * - Direct authentic photographic asset routing for all official colorways:
+ *   off White, Dark charcoal olive green, Dark carob brown, Black, Sand beige
+ * - True textile dye response for multi-angle studio rotation (back, left, right)
+ * - Zero-latency instant cache
  */
 
 const STATIC_COLORWAYS = {
   offwhite: true,
+  'charcoal-olive': true,
+  'carob-brown': true,
   black: true,
-  charcoal: true,
+  'sand-beige': true,
   olive: true,
+  charcoal: true,
+  coffee: true,
+  brown: true,
+  beige: true,
   forest: true,
   navy: true,
-  coffee: true,
   terracotta: true,
   burgundy: true,
-  beige: true,
   sage: true,
   grey: true,
   lavender: true,
   powderblue: true,
 };
+
+/**
+ * Normalizes color ID across legacy and current names
+ */
+export function normalizeColorId(colorId = 'offwhite') {
+  const c = (colorId || 'offwhite').toLowerCase().trim();
+  if (c === 'charcoal_olive' || c === 'dark-charcoal-olive-green' || c === 'olive' || c === 'charcoal') {
+    return 'charcoal-olive';
+  }
+  if (c === 'carob_brown' || c === 'dark-carob-brown' || c === 'coffee' || c === 'brown') {
+    return 'carob-brown';
+  }
+  if (c === 'sand_beige' || c === 'sand-beige' || c === 'beige' || c === 'warm beige') {
+    return 'sand-beige';
+  }
+  if (c === 'black' || c === 'jet black') {
+    return 'black';
+  }
+  if (c === 'offwhite' || c === 'off white' || c === 'white') {
+    return 'offwhite';
+  }
+  return c;
+}
 
 /**
  * Returns the exact real photographic asset path for a garment side and colorway.
@@ -33,13 +60,17 @@ const STATIC_COLORWAYS = {
  */
 export function getStageTeeImage(side = 'front', colorId = 'offwhite') {
   const cleanSide = ['front', 'back', 'left', 'right'].includes(side) ? side : 'front';
-  const cleanColor = (colorId || 'offwhite').toLowerCase();
+  const cleanColor = normalizeColorId(colorId);
 
-  if (cleanColor === 'offwhite' || !STATIC_COLORWAYS[cleanColor]) {
-    return `/customize/tee-${cleanSide}.jpg?v=6`;
+  if (cleanSide === 'front') {
+    if (cleanColor === 'charcoal-olive') return `/customize/tee-front-charcoal-olive.jpg?v=12`;
+    if (cleanColor === 'carob-brown') return `/customize/tee-front-carob-brown.jpg?v=12`;
+    if (cleanColor === 'black') return `/customize/tee-front-black.jpg?v=12`;
+    if (cleanColor === 'sand-beige') return `/customize/tee-front-sand-beige.jpg?v=12`;
+    return `/customize/tee-front-offwhite.jpg?v=12`;
   }
 
-  return `/customize/tee-${cleanSide}-${cleanColor}.jpg?v=6`;
+  return `/customize/tee-${cleanSide}.jpg?v=12`;
 }
 
 // In-memory cache for dynamic colorization
@@ -66,6 +97,8 @@ function createColorLUT(colorId, customHex) {
   const lutB = new Uint8Array(256);
   const lutW = new Float32Array(256);
 
+  const cleanColor = normalizeColorId(colorId);
+
   for (let L = 0; L < 256; L++) {
     if (L <= 28) {
       lutW[L] = 0;
@@ -80,64 +113,41 @@ function createColorLUT(colorId, customHex) {
     const sheen = 45 * Math.pow(t, 3.0);
     let nr = 0, ng = 0, nb = 0;
 
-    if (colorId === 'black') {
+    if (cleanColor === 'black') {
       const base = 15 + 16 * Math.pow(t, 1.2);
       const sh = 32 * Math.pow(t, 3.2);
       nr = base + sh;
       ng = base + sh;
       nb = base + 2 + sh * 1.05;
-    } else if (colorId === 'charcoal') {
-      nr = 20 + 35 * factor + sheen * 0.95;
-      ng = 20 + 35 * factor + sheen * 0.95;
-      nb = 22 + 37 * factor + sheen * 1.0;
-    } else if (colorId === 'olive') {
-      nr = 16 + 28 * factor + sheen * 0.55;
-      ng = 20 + 35 * factor + sheen * 0.70;
-      nb = 9 + 14 * factor + sheen * 0.35;
-    } else if (colorId === 'forest') {
+    } else if (cleanColor === 'charcoal-olive') {
+      // Dark charcoal with subtle olive tone (#22241e)
+      nr = 18 + 26 * factor + sheen * 0.65;
+      ng = 20 + 29 * factor + sheen * 0.72;
+      nb = 14 + 18 * factor + sheen * 0.45;
+    } else if (cleanColor === 'carob-brown') {
+      // Dark carob brown (#2b201a)
+      nr = 24 + 40 * factor + sheen * 0.95;
+      ng = 16 + 26 * factor + sheen * 0.65;
+      nb = 12 + 18 * factor + sheen * 0.45;
+    } else if (cleanColor === 'sand-beige') {
+      // Sand beige (#c8b79d)
+      const bFactor = Math.pow(t, 0.95);
+      const bSheen = 40 * Math.pow(t, 2.5);
+      nr = 62 + 138 * bFactor + bSheen;
+      ng = 54 + 125 * bFactor + bSheen * 0.95;
+      nb = 44 + 105 * bFactor + bSheen * 0.9;
+    } else if (cleanColor === 'offwhite') {
+      nr = 80 + 155 * factor + sheen;
+      ng = 74 + 148 * factor + sheen * 0.98;
+      nb = 68 + 140 * factor + sheen * 0.95;
+    } else if (cleanColor === 'forest') {
       nr = 12 + 22 * factor + sheen * 0.75;
       ng = 22 + 45 * factor + sheen * 1.1;
       nb = 15 + 26 * factor + sheen * 0.8;
-    } else if (colorId === 'navy') {
+    } else if (cleanColor === 'navy') {
       nr = 12 + 20 * factor + sheen * 0.7;
       ng = 16 + 28 * factor + sheen * 0.85;
       nb = 24 + 48 * factor + sheen * 1.15;
-    } else if (colorId === 'coffee') {
-      nr = 20 + 46 * factor + sheen * 1.1;
-      ng = 14 + 32 * factor + sheen * 0.75;
-      nb = 11 + 24 * factor + sheen * 0.6;
-    } else if (colorId === 'terracotta') {
-      nr = 35 + 95 * factor + sheen * 1.1;
-      ng = 18 + 42 * factor + sheen * 0.8;
-      nb = 14 + 30 * factor + sheen * 0.7;
-    } else if (colorId === 'burgundy') {
-      nr = 24 + 52 * factor + sheen * 1.05;
-      ng = 12 + 16 * factor + sheen * 0.6;
-      nb = 15 + 24 * factor + sheen * 0.7;
-    } else if (colorId === 'beige') {
-      const bFactor = Math.pow(t, 0.95);
-      const bSheen = 40 * Math.pow(t, 2.5);
-      nr = 60 + 130 * bFactor + bSheen;
-      ng = 52 + 120 * bFactor + bSheen * 0.95;
-      nb = 44 + 105 * bFactor + bSheen * 0.9;
-    } else if (colorId === 'sage') {
-      nr = 35 + 85 * factor + sheen * 0.95;
-      ng = 42 + 98 * factor + sheen * 1.05;
-      nb = 35 + 85 * factor + sheen * 0.95;
-    } else if (colorId === 'grey') {
-      const gFactor = Math.pow(t, 1.05);
-      const gSheen = 50 * Math.pow(t, 2.8);
-      nr = 28 + 90 * gFactor + gSheen;
-      ng = 30 + 94 * gFactor + gSheen * 1.02;
-      nb = 33 + 98 * gFactor + gSheen * 1.05;
-    } else if (colorId === 'lavender') {
-      nr = 35 + 85 * factor + sheen * 1.0;
-      ng = 32 + 78 * factor + sheen * 0.95;
-      nb = 44 + 102 * factor + sheen * 1.1;
-    } else if (colorId === 'powderblue') {
-      nr = 30 + 72 * factor + sheen * 0.9;
-      ng = 38 + 92 * factor + sheen * 1.0;
-      nb = 48 + 115 * factor + sheen * 1.15;
     } else if (customHex) {
       const [cr, cg, cb] = hexToRgb(customHex);
       nr = cr * 0.25 + cr * 0.85 * factor + sheen * 0.9;
@@ -157,9 +167,16 @@ function createColorLUT(colorId, customHex) {
  * Dynamically dyes an image via offscreen canvas with caching.
  */
 export async function getDynamicGarmentImage(imageSrc, colorId, customHex) {
-  if (!colorId || colorId === 'offwhite') return imageSrc;
+  const cleanColor = normalizeColorId(colorId);
 
-  const cacheKey = `${imageSrc}__${colorId}__${customHex || ''}`;
+  // If front view, return authentic photographic asset directly
+  if (imageSrc && imageSrc.includes('tee-front')) {
+    return getStageTeeImage('front', cleanColor);
+  }
+
+  if (!colorId || cleanColor === 'offwhite') return imageSrc;
+
+  const cacheKey = `${imageSrc}__${cleanColor}__${customHex || ''}`;
   if (canvasColorCache.has(cacheKey)) {
     return canvasColorCache.get(cacheKey);
   }
@@ -179,7 +196,7 @@ export async function getDynamicGarmentImage(imageSrc, colorId, customHex) {
         const data = imgData.data;
         const len = data.length;
 
-        const { lutR, lutG, lutB, lutW } = createColorLUT(colorId, customHex);
+        const { lutR, lutG, lutB, lutW } = createColorLUT(cleanColor, customHex);
 
         for (let i = 0; i < len; i += 4) {
           const r = data[i];

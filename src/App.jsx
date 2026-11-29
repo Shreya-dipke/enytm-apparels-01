@@ -5849,43 +5849,55 @@ function CustomizeTeePage() {
   }, [selectedElement, activePlacement]);
 
   // Asset paths with cache buster to guarantee fresh loads
-  const PLAIN_TEE_FRONT = "/customize/tee-front.jpg?v=4";
-  const PLAIN_TEE_BACK = "/customize/tee-back.jpg?v=4";
-  const PLAIN_TEE_LEFT = "/customize/tee-left.jpg?v=4";
-  const PLAIN_TEE_RIGHT = "/customize/tee-right.jpg?v=4";
+  const PLAIN_TEE_FRONT = "/customize/tee-front-offwhite.jpg?v=12";
+  const PLAIN_TEE_BACK = "/customize/tee-back.jpg?v=12";
+  const PLAIN_TEE_LEFT = "/customize/tee-left.jpg?v=12";
+  const PLAIN_TEE_RIGHT = "/customize/tee-right.jpg?v=12";
 
-  const getStageTeeImage = (side) => {
+  const getStageTeeImage = (side, colorId = selectedColor) => {
     if (side === "back") return PLAIN_TEE_BACK;
     if (side === "left") return PLAIN_TEE_LEFT;
     if (side === "right") return PLAIN_TEE_RIGHT;
-    return PLAIN_TEE_FRONT;
+
+    // Authentic photographic colorways for the front view
+    const c = (colorId || "offwhite").toLowerCase();
+    if (c === "charcoal-olive" || c === "olive" || c === "charcoal") return "/customize/tee-front-charcoal-olive.jpg?v=12";
+    if (c === "carob-brown" || c === "coffee" || c === "brown") return "/customize/tee-front-carob-brown.jpg?v=12";
+    if (c === "black") return "/customize/tee-front-black.jpg?v=12";
+    if (c === "sand-beige" || c === "beige") return "/customize/tee-front-sand-beige.jpg?v=12";
+    return "/customize/tee-front-offwhite.jpg?v=12";
   };
   const STUDIO_ARTWORK = "/customize/mountain-artwork-pure.png?v=2";
 
-  // Garment Colors - Authentic real garment colorways (no CSS filters, true fabric dyeing)
+  // Garment Colors - Official ENYTM oversized tee colorways
   const colors = [
-    { id: "offwhite", name: "Off White", hex: "#f4f0e8", filter: "none", available: true },
-    { id: "black", name: "Jet Black", hex: "#181818", filter: "none", available: true },
-    { id: "beige", name: "Warm Beige", hex: "#cfbeaa", filter: "none", available: true },
-    { id: "olive", name: "Olive Green", hex: "#324021", filter: "none", available: true },
-    { id: "coffee", name: "Dark Coffee", hex: "#3b2c26", filter: "none", available: true },
+    { id: "offwhite", name: "off White", hex: "#ebddd0", filter: "none", available: true },
+    { id: "charcoal-olive", name: "Dark charcoal olive green", hex: "#22241e", filter: "none", available: true },
+    { id: "carob-brown", name: "Dark carob brown", hex: "#2b201a", filter: "none", available: true },
+    { id: "black", name: "Black", hex: "#141414", filter: "none", available: true },
+    { id: "sand-beige", name: "Sand beige", hex: "#c8b79d", filter: "none", available: true },
   ];
 
   const currentColorObj = colors.find((c) => c.id === selectedColor) || colors[0];
 
   // Real Garment Color States
-  const [activeStageTeeSrc, setActiveStageTeeSrc] = useState(() => getStageTeeImage("front"));
+  const [activeStageTeeSrc, setActiveStageTeeSrc] = useState(() => getStageTeeImage("front", "offwhite"));
   const [thumbImages, setThumbImages] = useState({
-    front: PLAIN_TEE_FRONT,
+    front: getStageTeeImage("front", "offwhite"),
     back: PLAIN_TEE_BACK,
     left: PLAIN_TEE_LEFT,
     right: PLAIN_TEE_RIGHT,
   });
 
-  // Dynamically dyes the garment fabric with true colorways (preserving studio background)
+  // Sets the active stage tee: direct real photography for front, dynamic garment dye for other angles
   useEffect(() => {
     let isCancelled = false;
-    const baseSrc = getStageTeeImage(viewSide);
+    if (viewSide === "front") {
+      setActiveStageTeeSrc(getStageTeeImage("front", selectedColor));
+      return;
+    }
+
+    const baseSrc = getStageTeeImage(viewSide, selectedColor);
     if (selectedColor === "offwhite") {
       setActiveStageTeeSrc(baseSrc);
     } else {
@@ -5902,9 +5914,12 @@ function CustomizeTeePage() {
 
   // Sync gallery thumbnails with active garment colorway
   useEffect(() => {
+    let isCancelled = false;
+    const frontImg = getStageTeeImage("front", selectedColor);
+
     if (selectedColor === "offwhite") {
       setThumbImages({
-        front: PLAIN_TEE_FRONT,
+        front: frontImg,
         back: PLAIN_TEE_BACK,
         left: PLAIN_TEE_LEFT,
         right: PLAIN_TEE_RIGHT,
@@ -5912,15 +5927,15 @@ function CustomizeTeePage() {
       return;
     }
 
-    let isCancelled = false;
-    const views = ["front", "back", "left", "right"];
+    const views = ["back", "left", "right"];
     views.forEach(async (v) => {
-      const src = getStageTeeImage(v);
+      const src = getStageTeeImage(v, selectedColor);
       const dyed = await getDynamicGarmentImage(src, selectedColor);
       if (!isCancelled && dyed) {
         setThumbImages((prev) => ({ ...prev, [v]: dyed }));
       }
     });
+    setThumbImages((prev) => ({ ...prev, front: frontImg }));
 
     return () => {
       isCancelled = true;
@@ -6289,10 +6304,12 @@ function CustomizeTeePage() {
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     // 2. Base Garment with Real Fabric Dyeing for targetSide
-    const rawTeeSrc = getStageTeeImage(targetSide);
-    const dyedTeeSrc = selectedColor === "offwhite"
+    const rawTeeSrc = getStageTeeImage(targetSide, selectedColor);
+    const dyedTeeSrc = targetSide === "front"
       ? rawTeeSrc
-      : await getDynamicGarmentImage(rawTeeSrc, selectedColor);
+      : selectedColor === "offwhite"
+        ? rawTeeSrc
+        : await getDynamicGarmentImage(rawTeeSrc, selectedColor);
 
     const teeImg = await loadImageAsync(dyedTeeSrc);
     if (teeImg) {
@@ -7024,10 +7041,10 @@ Can't wait to wear my ENYTM!
                           className="color-circle"
                           style={{
                             backgroundColor: c.hex,
-                            border: ["offwhite", "beige"].includes(c.id) ? "1px solid rgba(255,255,255,0.4)" : "1px solid rgba(255,255,255,0.1)",
+                            border: ["offwhite", "sand-beige", "beige"].includes(c.id) ? "1px solid rgba(255,255,255,0.4)" : "1px solid rgba(255,255,255,0.1)",
                           }}
                         >
-                          {isSel && <Check size={11} className={["offwhite", "beige"].includes(c.id) ? "dark-check" : "light-check"} />}
+                          {isSel && <Check size={11} className={["offwhite", "sand-beige", "beige"].includes(c.id) ? "dark-check" : "light-check"} />}
                         </span>
                       </button>
                     );
