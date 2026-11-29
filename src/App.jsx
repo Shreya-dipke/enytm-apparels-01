@@ -412,9 +412,13 @@ function ProductCard({ product }) {
             className={`card-add-to-cart-btn ${added ? "added" : ""}`}
             onClick={add}
             disabled={outOfStock}
+            aria-label={outOfStock ? "Out of Stock" : added ? "Added to Cart" : `Add ${product.name} to Cart`}
           >
-            <ShoppingCart size={15} />
-            <span>{outOfStock ? "Out of Stock" : added ? "Added to Cart ✓" : "Add to Cart"}</span>
+            <ShoppingCart size={14} className="btn-cart-icon" />
+            <span className="btn-cart-text">
+              {outOfStock ? "OUT OF STOCK" : added ? "ADDED TO CART ✓" : "ADD TO CART"}
+            </span>
+            {!outOfStock && !added && <ArrowRight size={13} className="btn-cart-arrow" />}
           </button>
         )}
       </div>
