@@ -6202,10 +6202,10 @@ function CustomizeTeePage() {
   const baseTeePrice = selectedFabric === "280gsm" ? 599 : (selectedFabric === "french-terry" || selectedFabric === "300gsm") ? 699 : 499;
   const fabricGsmLabel = selectedFabric === "280gsm" ? "280 GSM" : (selectedFabric === "french-terry" || selectedFabric === "300gsm") ? "300 GSM" : "240 GSM";
   const fabricName = selectedFabric === "280gsm"
-    ? "Heavyweight Luxury (280 GSM)"
+    ? "Boxy Fit Oversized T-Shirt (280 GSM)"
     : (selectedFabric === "french-terry" || selectedFabric === "300gsm")
-      ? "French Terry Streetwear (300 GSM)"
-      : "Premium Combed Cotton (240 GSM)";
+      ? "Boxy Fit Oversized T-Shirt (300 GSM)"
+      : "Boxy Fit Oversized T-Shirt";
   const numTees = Math.max(1, quantity);
 
   const hasFrontPrint = Boolean(
@@ -6557,7 +6557,7 @@ I want to customize my T-shirt.
 
 Here are my details:
 
-👕 Product: Oversized T-shirt
+👕 Product: Boxy Fit Oversized T-Shirt
 🧵 Fabric: ${fabricName}
 💰 Blank T-shirt (${fabricGsmLabel}): ₹${baseTeePrice}
 🎨 Colour: ${currentColorObj.name}
@@ -7021,9 +7021,9 @@ MORE THAN A MOMENT.`;
                       value={selectedFabric}
                       onChange={(e) => setSelectedFabric(e.target.value)}
                     >
-                      <option value="240gsm">Premium Combed Cotton (240 GSM) - ₹499</option>
-                      <option value="280gsm">Heavyweight Luxury (280 GSM) - ₹599</option>
-                      <option value="french-terry">French Terry Streetwear (300 GSM) - ₹699</option>
+                      <option value="240gsm">Boxy Fit Oversized T-Shirt - ₹499</option>
+                      <option value="280gsm">Boxy Fit Oversized T-Shirt (280 GSM) - ₹599</option>
+                      <option value="french-terry">Boxy Fit Oversized T-Shirt (300 GSM) - ₹699</option>
                     </select>
                     <ChevronDown size={14} className="select-chevron" />
                   </div>
@@ -7240,7 +7240,7 @@ MORE THAN A MOMENT.`;
               {/* ROW 5: DETAILED ORDER SUMMARY BREAKDOWN */}
               <div className="order-summary-breakdown-card">
                 <div className="summary-line-item">
-                  <span>Base {currentColorObj.name} T-Shirt ({fabricGsmLabel}) × {numTees}</span>
+                  <span>Base {currentColorObj.name} {fabricName} × {numTees}</span>
                   <span>₹{baseTeePrice * numTees}</span>
                 </div>
                 {hasFrontPrint && (
@@ -7410,7 +7410,7 @@ MORE THAN A MOMENT.`;
               <div className="confirm-specs-list">
                 <div className="spec-row">
                   <span>Product:</span>
-                  <strong>Oversized Streetwear T-Shirt</strong>
+                  <strong>Boxy Fit Oversized T-Shirt</strong>
                 </div>
                 <div className="spec-row">
                   <span>Fabric:</span>
