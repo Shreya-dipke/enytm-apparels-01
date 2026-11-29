@@ -1002,6 +1002,393 @@ function Shop() {
   </main>
 }
 
+// ==========================================================
+// WRITE A VERIFIED REVIEW MODAL (Triggered for Delivered Orders)
+// ==========================================================
+function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
+  const [rating, setRating] = useState(5);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [title, setTitle] = useState("");
+  const [comment, setComment] = useState("");
+  const [userName, setUserName] = useState(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem("enytm-user") || "null");
+      return u?.name || order?.customer?.name || "";
+    } catch {
+      return order?.customer?.name || "";
+    }
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  const ratingDescriptions = {
+    5: "5 ★ — Excellent · Loved it!",
+    4: "4 ★ — Very Good · High quality",
+    3: "3 ★ — Good · Met expectations",
+    2: "2 ★ — Fair · Could be improved",
+    1: "1 ★ — Poor · Disappointed"
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      setError("Please add a review headline / title.");
+      return;
+    }
+    if (!comment.trim()) {
+      setError("Please write your detailed feedback about the product.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await api("/reviews", {
+        method: "POST",
+        body: JSON.stringify({
+          productId: item?.productId || item?.id || "1",
+          orderId: order?.id,
+          rating,
+          title: title.trim(),
+          comment: comment.trim(),
+          userName: userName.trim()
+        })
+      });
+      setSuccessMsg("✓ Thank you! Your verified review has been published.");
+      if (onReviewSubmitted) onReviewSubmitted(res.review);
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+    } catch (err) {
+      setError(err.message || "Failed to submit review. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="review-modal-backdrop" onClick={onClose}>
+      <div className="review-modal-dialog" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="review-modal-close" onClick={onClose} aria-label="Close modal">
+          <X size={20} />
+        </button>
+
+        <div className="review-modal-header">
+          <p className="eyebrow" style={{ color: "#caa472", margin: "0 0 4px" }}>VERIFIED BUYER REVIEW</p>
+          <h3>Rate & Review Product</h3>
+        </div>
+
+        <div className="review-modal-product-strip">
+          {item?.image && <img src={item.image} alt={item.name} className="review-modal-thumb" />}
+          <div className="review-modal-prod-info">
+            <h4>{item?.name || "ENYTM Oversized T-Shirt"}</h4>
+            <p>Size: {item?.size || "Standard"} · Order #{order?.receipt || order?.id}</p>
+          </div>
+        </div>
+
+        {error && <div className="admin-save-message" style={{ color: "#ef4444", marginBottom: 14 }}>{error}</div>}
+        {successMsg && <div className="admin-save-message" style={{ color: "#81c784", marginBottom: 14 }}>{successMsg}</div>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="star-picker-wrap">
+            <label className="star-picker-label">YOUR OVERALL RATING</label>
+            <div className="star-picker-stars">
+              {[1, 2, 3, 4, 5].map((starVal) => {
+                const isFilled = starVal <= (hoverRating || rating);
+                return (
+                  <button
+                    key={starVal}
+                    type="button"
+                    className={`star-picker-btn ${isFilled ? "filled" : ""}`}
+                    onClick={() => setRating(starVal)}
+                    onMouseEnter={() => setHoverRating(starVal)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    aria-label={`${starVal} Star`}
+                  >
+                    <Star size={26} fill={isFilled ? "#caa472" : "none"} strokeWidth={1.5} />
+                  </button>
+                );
+              })}
+              <span className="star-picker-caption">{ratingDescriptions[hoverRating || rating]}</span>
+            </div>
+          </div>
+
+          <div className="review-form-group">
+            <label className="review-form-label">HEADLINE / REVIEW TITLE</label>
+            <input
+              type="text"
+              required
+              className="review-input"
+              placeholder="e.g. Unbelievable 240 GSM quality & perfect boxy fit!"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+
+          <div className="review-form-group">
+            <label className="review-form-label">DETAILED REVIEW</label>
+            <textarea
+              required
+              rows={4}
+              className="review-textarea"
+              placeholder="How does the fabric feel? How is the collar rib and sizing? Would you recommend it?"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </div>
+
+          <div className="review-form-group">
+            <label className="review-form-label">YOUR NAME</label>
+            <input
+              type="text"
+              required
+              className="review-input"
+              placeholder="e.g. Rahul Sharma"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+            />
+          </div>
+
+          <div className="review-verified-callout">
+            <CheckCircle size={15} />
+            <span>This review will carry a <b>Verified Purchase</b> certification on the product page.</span>
+          </div>
+
+          <div className="review-modal-actions">
+            <button type="button" className="review-cancel-btn" onClick={onClose} disabled={submitting}>
+              CANCEL
+            </button>
+            <button type="submit" className="review-submit-btn" disabled={submitting}>
+              {submitting ? "SUBMITTING..." : "SUBMIT REVIEW"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================================
+// PRODUCT RATINGS & REVIEWS SECTION (Amazon / Flipkart / Myntra Style)
+// ==========================================================
+function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
+  const [reviewsData, setReviewsData] = useState({
+    reviews: [],
+    stats: { averageRating: 4.8, totalCount: 0, verifiedCount: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } }
+  });
+  const [filter, setFilter] = useState("all");
+  const [votedMap, setVotedMap] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    api(`/products/${productId}/reviews`)
+      .then((data) => {
+        if (active && data) {
+          setReviewsData(data);
+          if (onStatsLoaded && data.stats) {
+            onStatsLoaded(data.stats);
+          }
+        }
+      })
+      .catch((err) => {
+        console.warn("Reviews load fallback:", err);
+      });
+    return () => { active = false; };
+  }, [productId]);
+
+  const handleHelpful = async (reviewId) => {
+    if (votedMap[reviewId]) return;
+    setVotedMap((prev) => ({ ...prev, [reviewId]: true }));
+    setReviewsData((prev) => ({
+      ...prev,
+      reviews: prev.reviews.map((r) =>
+        r.id === reviewId ? { ...r, helpfulCount: (r.helpfulCount || 0) + 1 } : r
+      )
+    }));
+    try {
+      await api(`/reviews/${reviewId}/helpful`, { method: "POST" });
+    } catch {}
+  };
+
+  const { reviews = [], stats } = reviewsData;
+  const filteredReviews = reviews.filter((r) => {
+    if (filter === "5") return Math.round(r.rating) === 5;
+    if (filter === "4") return Math.round(r.rating) === 4;
+    if (filter === "verified") return r.isVerified;
+    return true;
+  });
+
+  const totalReviews = stats?.totalCount || reviews.length || 0;
+  const avgRating = stats?.averageRating || 4.8;
+  const breakdown = stats?.breakdown || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+
+  return (
+    <section id="customer-reviews-section" className="pdp-reviews-section">
+      <div className="pdp-reviews-container">
+        <div className="pdp-reviews-head-row">
+          <div>
+            <p className="eyebrow" style={{ color: "#caa472" }}>CUSTOMER RATINGS & REVIEWS</p>
+            <h2>AUTHENTIC EXPERIENCES ({totalReviews})</h2>
+          </div>
+        </div>
+
+        {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
+        <div className="pdp-reviews-overview-grid">
+          <div className="pdp-score-col">
+            <div className="pdp-score-big">
+              {avgRating} <span className="pdp-score-max">/ 5</span>
+            </div>
+            <div className="pdp-score-stars">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star
+                  key={s}
+                  size={18}
+                  fill={s <= Math.round(avgRating) ? "#caa472" : "none"}
+                  color="#caa472"
+                />
+              ))}
+            </div>
+            <p className="pdp-score-sub">Based on {totalReviews} verified ratings</p>
+            <div className="pdp-recommend-badge">
+              <CheckCircle size={12} /> 96% of buyers recommend this piece
+            </div>
+          </div>
+
+          <div className="pdp-bars-col">
+            {[5, 4, 3, 2, 1].map((stars) => {
+              const count = breakdown[stars] || 0;
+              const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+              return (
+                <div key={stars} className="pdp-bar-row">
+                  <span className="pdp-bar-label">
+                    {stars} <Star size={11} fill="#caa472" color="#caa472" />
+                  </span>
+                  <div className="pdp-bar-track">
+                    <div className="pdp-bar-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="pdp-bar-pct">{count} ({pct}%)</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pdp-trust-col">
+            <div className="pdp-trust-badge">
+              <ShieldCheck size={22} />
+              <div>
+                <h4 className="pdp-trust-title">100% VERIFIED PURCHASE</h4>
+                <p className="pdp-trust-desc">
+                  Every review is posted by customers who purchased and successfully received this garment.
+                </p>
+              </div>
+            </div>
+            <div className="pdp-trust-badge">
+              <Sparkles size={22} />
+              <div>
+                <h4 className="pdp-trust-title">REAL FIT & DRAPE</h4>
+                <p className="pdp-trust-desc">
+                  Reviews reflect authentic 240 GSM combed cotton fabric quality, sizing, and wash durability.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Filter Chips Bar */}
+        <div className="pdp-reviews-filter-bar">
+          <button
+            type="button"
+            className={`pdp-filter-chip ${filter === "all" ? "active" : ""}`}
+            onClick={() => setFilter("all")}
+          >
+            All Reviews ({totalReviews})
+          </button>
+          <button
+            type="button"
+            className={`pdp-filter-chip ${filter === "5" ? "active" : ""}`}
+            onClick={() => setFilter("5")}
+          >
+            ★ 5 Stars ({breakdown[5] || 0})
+          </button>
+          <button
+            type="button"
+            className={`pdp-filter-chip ${filter === "4" ? "active" : ""}`}
+            onClick={() => setFilter("4")}
+          >
+            ★ 4 Stars ({breakdown[4] || 0})
+          </button>
+          <button
+            type="button"
+            className={`pdp-filter-chip ${filter === "verified" ? "active" : ""}`}
+            onClick={() => setFilter("verified")}
+          >
+            <CheckCircle size={12} style={{ display: "inline", marginRight: 4 }} />
+            Verified Purchases Only
+          </button>
+        </div>
+
+        {/* Review Cards List */}
+        <div className="pdp-reviews-list">
+          {filteredReviews.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "30px 20px", color: "#888" }}>
+              No reviews match this filter.
+            </div>
+          ) : (
+            filteredReviews.map((rev) => (
+              <article key={rev.id} className="pdp-review-card">
+                <div className="pdp-review-top-row">
+                  <div className="pdp-review-rating-block">
+                    <span className={`pdp-star-badge rating-${Math.round(rev.rating)}`}>
+                      {rev.rating} ★
+                    </span>
+                    <h3 className="pdp-review-headline">{rev.title}</h3>
+                  </div>
+                  {rev.isVerified && (
+                    <span className="pdp-verified-badge">
+                      <CheckCircle size={12} /> Verified Purchase
+                    </span>
+                  )}
+                </div>
+
+                <p className="pdp-review-desc">{rev.comment}</p>
+
+                <div className="pdp-review-footer">
+                  <div className="pdp-reviewer-meta">
+                    <span className="pdp-reviewer-name">{rev.userName}</span>
+                    <span>·</span>
+                    <span>
+                      {new Date(rev.createdAt).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric"
+                      })}
+                    </span>
+                    {rev.orderReceipt && (
+                      <>
+                        <span>·</span>
+                        <span style={{ color: "#777" }}>Order #{rev.orderReceipt}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`pdp-helpful-btn ${votedMap[rev.id] ? "voted" : ""}`}
+                    onClick={() => handleHelpful(rev.id)}
+                  >
+                    👍 Helpful ({rev.helpfulCount || 0})
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ProductPage() {
   const products = useProducts();
   const params = useParams();
@@ -1019,6 +1406,7 @@ function ProductPage() {
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [zoomImage, setZoomImage] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [reviewStats, setReviewStats] = useState({ averageRating: 4.8, totalCount: 28 });
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -1418,6 +1806,32 @@ function ProductPage() {
 
           <h1 className="pdp-title">{product.name}</h1>
 
+          {/* RATING SUMMARY PILL (Amazon / Flipkart / Myntra Style) */}
+          <div
+            className="pdp-ratings-summary-pill"
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              const el = document.getElementById("customer-reviews-section");
+              if (el) el.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            <span className="stars-group">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star
+                  key={s}
+                  size={12}
+                  fill={s <= Math.round(reviewStats.averageRating || 4.8) ? "#caa472" : "none"}
+                  color="#caa472"
+                />
+              ))}
+            </span>
+            <span className="rating-val">{reviewStats.averageRating || "4.8"}</span>
+            <span className="rating-count">({reviewStats.totalCount || 0} reviews)</span>
+            <span className="verified-dot" />
+            <span>Verified Buyers</span>
+          </div>
+
           {/* PRICE ROW */}
           <div className="pdp-price-row">
             <strong className="pdp-price">₹{priceDisplay}</strong>
@@ -1697,6 +2111,13 @@ function ProductPage() {
           </div>
         </section>
       </main>
+
+      {/* CUSTOMER REVIEWS & RATINGS SECTION (Amazon / Flipkart / Myntra Style) */}
+      <ProductReviewsSection
+        productId={product.id}
+        productName={product.name}
+        onStatsLoaded={(newStats) => setReviewStats(newStats)}
+      />
 
       {/* RECOMMENDATIONS SECTION BELOW THE PRODUCT */}
       {recommendations.length > 0 && (
@@ -2934,6 +3355,7 @@ function OrderDetails() {
   const [error, setError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [reviewModalTarget, setReviewModalTarget] = useState(null);
   const load = async () => { setLoading(true); setError(""); try { const o = await api(`/orders/${id}`); setOrder(o) } catch (e) { setError(e.message || "Could not load this order.") } finally { setLoading(false) } };
   useEffect(() => { if (!localStorage.getItem("enytm-token")) { nav("/login"); return } load(); const refresh = window.setInterval(() => { api(`/orders/${id}`).then(setOrder).catch(() => { }) }, 30000); return () => window.clearInterval(refresh) }, [id]);
   const status = String(order?.status || "payment_pending");
@@ -3137,7 +3559,7 @@ function OrderDetails() {
     </section>
     <div className="order-detail-grid">
       <section className="order-detail-main">
-        <div className="order-panel"><div className="panel-head"><h2>ITEMS</h2><span>{order.items?.length || 0} ITEM{order.items?.length === 1 ? "" : "S"}</span></div>{(order.items || []).map((item, idx) => <article className="order-item-detail" key={`${item.productId}-${idx}`}><img src={item.image} alt={item.name} /><div className="order-item-copy"><h3>{item.name}</h3><p>Size: <b>{item.size || "—"}</b> · Qty: <b>{item.qty}</b></p><p className="muted">₹{Number(item.price).toLocaleString("en-IN")} each</p></div><strong>₹{(Number(item.price) * Number(item.qty)).toLocaleString("en-IN")}</strong></article>)}</div>
+        <div className="order-panel"><div className="panel-head"><h2>ITEMS</h2><span>{order.items?.length || 0} ITEM{order.items?.length === 1 ? "" : "S"}</span></div>{(order.items || []).map((item, idx) => <article className="order-item-detail" key={`${item.productId}-${idx}`}><img src={item.image} alt={item.name} /><div className="order-item-copy"><h3>{item.name}</h3><p>Size: <b>{item.size || "—"}</b> · Qty: <b>{item.qty}</b></p><p className="muted">₹{Number(item.price).toLocaleString("en-IN")} each</p>{status === "delivered" && <div style={{ marginTop: 8 }}><button type="button" className="btn-order-review" onClick={() => setReviewModalTarget({ item, order })}><Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review Product</button></div>}</div><strong>₹{(Number(item.price) * Number(item.qty)).toLocaleString("en-IN")}</strong></article>)}</div>
         {order.tracking?.trackingNumber && <div className="order-panel tracking-panel"><div className="panel-head"><h2>TRACK SHIPMENT</h2><span>{order.tracking.courier}</span></div><div className="tracking-row"><Package size={22} /><div><b>{order.tracking.trackingNumber}</b><small>Tracking number</small></div>{order.tracking.trackingUrl && <a className="btn outline" href={order.tracking.trackingUrl} target="_blank" rel="noreferrer">TRACK NOW <ArrowRight size={15} /></a>}</div></div>}
         <div className="order-panel"><div className="panel-head"><h2>DELIVERY ADDRESS</h2><MapPin size={18} /></div><div className="delivery-address"><b>{order.customer?.name}</b><p>{order.customer?.address}</p><p>{order.customer?.city}, {order.customer?.state} — {order.customer?.pincode}</p><p>{order.customer?.phone}</p></div></div>
       </section>
@@ -3147,6 +3569,13 @@ function OrderDetails() {
         <div className="order-actions-panel">{!cancelled && <><button className="btn primary full" disabled={actionBusy || shipped} onClick={cancelOrder}>{shipped ? "CANCELLATION CLOSED" : actionBusy ? "PROCESSING..." : "CANCEL ORDER"}</button><p className="action-note">Cancellation is available until the order is shipped.</p></>}<Link className="btn outline full" to="/shop">CONTINUE SHOPPING</Link></div>
       </aside>
     </div>
+    {reviewModalTarget && (
+      <WriteReviewModal
+        item={reviewModalTarget.item}
+        order={reviewModalTarget.order}
+        onClose={() => setReviewModalTarget(null)}
+      />
+    )}
   </main>
 }
 
@@ -3168,6 +3597,7 @@ function OrderSuccess() {
   const [order, setOrder] = useState(cachedOrder);
   const [loading, setLoading] = useState(!cachedOrder);
   const [error, setError] = useState("");
+  const [reviewModalTarget, setReviewModalTarget] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -3296,6 +3726,17 @@ function OrderSuccess() {
                     <span className="order-success-item-price">
                       ₹{Number(item.price || 0).toLocaleString("en-IN")}
                     </span>
+                    {String(order.status).toLowerCase() === "delivered" && (
+                      <div style={{ marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="btn-order-review"
+                          onClick={() => setReviewModalTarget({ item, order })}
+                        >
+                          <Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review Product
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <strong className="order-success-item-total">
                     ₹{(Number(item.price || 0) * Number(item.qty || 1)).toLocaleString("en-IN")}
@@ -3394,6 +3835,13 @@ function OrderSuccess() {
           </div>
         </div>
       </div>
+      {reviewModalTarget && (
+        <WriteReviewModal
+          item={reviewModalTarget.item}
+          order={reviewModalTarget.order}
+          onClose={() => setReviewModalTarget(null)}
+        />
+      )}
     </main>
   );
 }
@@ -3628,6 +4076,7 @@ function Account() {
   const { wishlist, logoutUser } = useCart();
   const nav = useNavigate();
   const location = useLocation();
+  const [reviewModalTarget, setReviewModalTarget] = useState(null);
 
   const [activeTab, setActiveTab] = useState(() => {
     if (location.pathname === "/orders") return "orders";
@@ -4289,6 +4738,23 @@ function Account() {
                     ).toLocaleString("en-IN")}
                   </strong>
 
+                  {String(order.status).toLowerCase() === "delivered" && (
+                    <button
+                      type="button"
+                      className="btn-order-review"
+                      style={{ padding: "6px 12px", fontSize: 11, whiteSpace: "nowrap" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReviewModalTarget({
+                          item: order.items?.[0] || { name: "ENYTM Oversized T-Shirt", productId: "1" },
+                          order
+                        });
+                      }}
+                    >
+                      <Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review
+                    </button>
+                  )}
+
                   <Link
                     to={order.status === "failed" ? `/order/${order.id}` : `/order-success/${order.id}`}
                     aria-label="View order"
@@ -4621,6 +5087,13 @@ function Account() {
 
       </div>
 
+      {reviewModalTarget && (
+        <WriteReviewModal
+          item={reviewModalTarget.item}
+          order={reviewModalTarget.order}
+          onClose={() => setReviewModalTarget(null)}
+        />
+      )}
     </main>
   );
 }

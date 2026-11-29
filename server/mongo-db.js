@@ -23,7 +23,8 @@ const COLLECTIONS = [
   "pendingOtps",
   "passwordResetOtps",
   "walletTopups",
-  "customDesigns"
+  "customDesigns",
+  "reviews"
 ];
 
 class MongoDatabase {
@@ -52,7 +53,8 @@ class MongoDatabase {
       pendingOtps: [],
       passwordResetOtps: [],
       walletTopups: [],
-      customDesigns: []
+      customDesigns: [],
+      reviews: []
     };
   }
 

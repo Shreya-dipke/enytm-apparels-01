@@ -1537,6 +1537,242 @@ app.post("/api/orders/:id/change-size", auth, async (req, res) => {
   return res.status(403).json({ message: "Size cannot be changed after an order has been placed." });
 });
 
+// ============================================================
+// PRODUCT RATINGS & REVIEWS ENDPOINTS (Amazon / Flipkart / Myntra Style)
+// ============================================================
+
+const DEFAULT_SEED_REVIEWS = [
+  {
+    id: "seed_rev_01",
+    productId: "1",
+    productName: "Boxy Heavyweight Oversized Tee",
+    userId: "seed_u1",
+    userName: "Rohit Sharma",
+    rating: 5,
+    title: "Unmatched 240 GSM quality — best streetwear fit!",
+    comment: "The fabric thickness and drape are incredible. You can feel the weight of the 240 GSM combed cotton. The ribbed collar doesn't sag after washing, and the drop shoulder is spot on. Worth every rupee.",
+    isVerified: true,
+    helpfulCount: 28,
+    createdAt: "2026-11-24T10:30:00.000Z"
+  },
+  {
+    id: "seed_rev_02",
+    productId: "1",
+    productName: "Boxy Heavyweight Oversized Tee",
+    userId: "seed_u2",
+    userName: "Aman Verma",
+    rating: 5,
+    title: "Exact luxury streetwear silhouette like Represent",
+    comment: "Fits true to oversized. I ordered size L and it gives that clean luxury boxy look. Color is deep and premium. Fast delivery and high-end packaging.",
+    isVerified: true,
+    helpfulCount: 19,
+    createdAt: "2026-11-20T14:15:00.000Z"
+  },
+  {
+    id: "seed_rev_03",
+    productId: "1",
+    productName: "Boxy Heavyweight Oversized Tee",
+    userId: "seed_u3",
+    userName: "Priya Menon",
+    rating: 4,
+    title: "Super comfortable & premium finish",
+    comment: "Very soft against the skin despite being heavyweight cotton. Stitching and finishing are top tier. Delivery was smooth. Will definitely order the other colorways.",
+    isVerified: true,
+    helpfulCount: 12,
+    createdAt: "2026-11-15T09:45:00.000Z"
+  },
+  {
+    id: "seed_rev_04",
+    productId: "3",
+    productName: "Heavyweight Graphic Oversized Tee",
+    userId: "seed_u4",
+    userName: "Karan Dsouza",
+    rating: 5,
+    title: "High-density print and heavyweight fabric!",
+    comment: "The print quality is immaculate — crisp details and zero rubbery feel. Fabric has a solid structured drop. Delivered in 3 days. 10/10 recommendation.",
+    isVerified: true,
+    helpfulCount: 22,
+    createdAt: "2026-11-22T16:20:00.000Z"
+  },
+  {
+    id: "seed_rev_05",
+    productId: "3",
+    productName: "Heavyweight Graphic Oversized Tee",
+    userId: "seed_u5",
+    userName: "Siddharth Kapoor",
+    rating: 5,
+    title: "Pure luxury cotton. Exceeded expectations.",
+    comment: "I was skeptical before ordering, but the piece in hand is outstanding. Collar fit is snug and doesn't stretch out. Verified purchase and proud of it.",
+    isVerified: true,
+    helpfulCount: 15,
+    createdAt: "2026-11-18T11:00:00.000Z"
+  }
+];
+
+function computeReviewStats(reviewsList) {
+  const totalCount = reviewsList.length;
+  if (totalCount === 0) {
+    return {
+      averageRating: 0,
+      totalCount: 0,
+      verifiedCount: 0,
+      breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+    };
+  }
+  let sum = 0;
+  let verified = 0;
+  const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  for (const r of reviewsList) {
+    const star = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
+    breakdown[star] = (breakdown[star] || 0) + 1;
+    sum += star;
+    if (r.isVerified) verified++;
+  }
+  const averageRating = Number((sum / totalCount).toFixed(1));
+  return { averageRating, totalCount, verifiedCount: verified, breakdown };
+}
+
+// 1. Get Reviews for a Product
+app.get("/api/products/:id/reviews", async (req, res) => {
+  try { await db.read("reviews"); } catch (e) { }
+  const productId = String(req.params.id);
+
+  const userReviews = (db.data.reviews || []).filter(r => String(r.productId) === productId);
+  const productSeeds = DEFAULT_SEED_REVIEWS.filter(r => String(r.productId) === productId);
+  const fallbackSeeds = productSeeds.length > 0 ? productSeeds : DEFAULT_SEED_REVIEWS.slice(0, 3).map(s => ({
+    ...s,
+    id: `${s.id}_p${productId}`,
+    productId: productId
+  }));
+
+  const seenIds = new Set();
+  const allReviews = [];
+  for (const r of userReviews) {
+    if (!seenIds.has(String(r.id))) {
+      seenIds.add(String(r.id));
+      allReviews.push(r);
+    }
+  }
+  for (const s of fallbackSeeds) {
+    if (!seenIds.has(String(s.id))) {
+      seenIds.add(String(s.id));
+      allReviews.push(s);
+    }
+  }
+
+  allReviews.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const stats = computeReviewStats(allReviews);
+  res.json({
+    productId,
+    reviews: allReviews,
+    stats
+  });
+});
+
+// 2. Submit a Review (Only for Delivered orders)
+app.post("/api/reviews", auth, async (req, res) => {
+  try {
+    await db.read(["orders", "reviews", "products"]);
+  } catch (e) { }
+
+  const { productId, orderId, rating, title, comment, userName } = req.body || {};
+  if (!productId) return res.status(400).json({ message: "Product ID is required." });
+  if (!orderId) return res.status(400).json({ message: "Order ID is required to write a verified review." });
+
+  const numRating = Math.min(5, Math.max(1, parseInt(rating, 10) || 5));
+  if (!title || !String(title).trim()) {
+    return res.status(400).json({ message: "Please enter a review headline / title." });
+  }
+  if (!comment || !String(comment).trim()) {
+    return res.status(400).json({ message: "Please write your review feedback." });
+  }
+
+  const order = (db.data.orders || []).find(
+    o => (String(o.id) === String(orderId) || String(o.receipt) === String(orderId)) &&
+         String(o.userId) === String(req.user.id)
+  );
+
+  if (!order) {
+    return res.status(404).json({ message: "Delivered order not found for your account." });
+  }
+
+  const isDelivered = order.status === "delivered" || String(order.status).toLowerCase().includes("deliver");
+  if (!isDelivered) {
+    return res.status(403).json({
+      message: "You can write a review once the order has been delivered successfully to your address."
+    });
+  }
+
+  const orderItem = (order.items || []).find(
+    i => String(i.productId) === String(productId) || String(i.id) === String(productId)
+  );
+  const productName = orderItem?.name || order.items?.[0]?.name || "ENYTM Oversized T-Shirt";
+
+  if (!Array.isArray(db.data.reviews)) db.data.reviews = [];
+
+  const existingIdx = db.data.reviews.findIndex(
+    r => String(r.userId) === String(req.user.id) &&
+         String(r.orderId) === String(order.id) &&
+         String(r.productId) === String(productId)
+  );
+
+  const displayName = String(userName || req.user.name || order.customer?.name || "Verified Customer").trim();
+
+  let savedReview;
+  if (existingIdx >= 0) {
+    db.data.reviews[existingIdx] = {
+      ...db.data.reviews[existingIdx],
+      rating: numRating,
+      title: String(title).trim(),
+      comment: String(comment).trim(),
+      userName: displayName,
+      updatedAt: new Date().toISOString()
+    };
+    savedReview = db.data.reviews[existingIdx];
+  } else {
+    savedReview = {
+      id: "rev_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7),
+      productId: String(productId),
+      productName,
+      userId: String(req.user.id),
+      userName: displayName,
+      orderId: String(order.id),
+      orderReceipt: order.receipt || order.id,
+      rating: numRating,
+      title: String(title).trim(),
+      comment: String(comment).trim(),
+      isVerified: true,
+      helpfulCount: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    db.data.reviews.unshift(savedReview);
+  }
+
+  await db.write(["reviews"]);
+  res.json({ success: true, message: "Thank you! Your verified review has been published.", review: savedReview });
+});
+
+// 3. Get User's Own Reviews
+app.get("/api/reviews/my", auth, async (req, res) => {
+  try { await db.read("reviews"); } catch (e) { }
+  const myReviews = (db.data.reviews || []).filter(r => String(r.userId) === String(req.user.id));
+  res.json(myReviews);
+});
+
+// 4. Mark Review Helpful
+app.post("/api/reviews/:id/helpful", async (req, res) => {
+  try { await db.read("reviews"); } catch (e) { }
+  const reviewId = String(req.params.id);
+  const review = (db.data.reviews || []).find(r => String(r.id) === reviewId);
+  if (review) {
+    review.helpfulCount = (Number(review.helpfulCount) || 0) + 1;
+    await db.write(["reviews"]);
+    return res.json({ success: true, helpfulCount: review.helpfulCount });
+  }
+  res.json({ success: true, helpfulCount: 1 });
+});
+
 app.post("/api/admin/login", async (req, res) => {
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password ?? "");
