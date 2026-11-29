@@ -1581,7 +1581,7 @@ app.get("/api/products/:id/reviews", async (req, res) => {
   });
 });
 
-// 2. Submit a Review (Only for Delivered orders)
+// 2. Submit a Review (Direct Review with Login Required, or via Delivered Order)
 app.post("/api/reviews", auth, async (req, res) => {
   try {
     await db.read(["orders", "reviews", "products"]);
@@ -1589,7 +1589,6 @@ app.post("/api/reviews", auth, async (req, res) => {
 
   const { productId, orderId, rating, title, comment, userName } = req.body || {};
   if (!productId) return res.status(400).json({ message: "Product ID is required." });
-  if (!orderId) return res.status(400).json({ message: "Order ID is required to write a verified review." });
 
   const numRating = Math.min(5, Math.max(1, parseInt(rating, 10) || 5));
   if (!title || !String(title).trim()) {
@@ -1599,36 +1598,41 @@ app.post("/api/reviews", auth, async (req, res) => {
     return res.status(400).json({ message: "Please write your review feedback." });
   }
 
-  const order = (db.data.orders || []).find(
-    o => (String(o.id) === String(orderId) || String(o.receipt) === String(orderId)) &&
-         String(o.userId) === String(req.user.id)
-  );
+  let verifiedOrder = null;
+  let isVerified = false;
 
-  if (!order) {
-    return res.status(404).json({ message: "Delivered order not found for your account." });
+  if (orderId) {
+    verifiedOrder = (db.data.orders || []).find(
+      o => (String(o.id) === String(orderId) || String(o.receipt) === String(orderId)) &&
+           String(o.userId) === String(req.user.id)
+    );
+    if (verifiedOrder && (verifiedOrder.status === "delivered" || String(verifiedOrder.status).toLowerCase().includes("deliver"))) {
+      isVerified = true;
+    }
+  } else {
+    // Check if logged-in user previously ordered and received this piece
+    const customerDeliveredOrder = (db.data.orders || []).find(
+      o => String(o.userId) === String(req.user.id) &&
+           (o.status === "delivered" || String(o.status).toLowerCase().includes("deliver")) &&
+           (o.items || []).some(i => String(i.productId) === String(productId) || String(i.id) === String(productId))
+    );
+    if (customerDeliveredOrder) {
+      verifiedOrder = customerDeliveredOrder;
+      isVerified = true;
+    }
   }
 
-  const isDelivered = order.status === "delivered" || String(order.status).toLowerCase().includes("deliver");
-  if (!isDelivered) {
-    return res.status(403).json({
-      message: "You can write a review once the order has been delivered successfully to your address."
-    });
-  }
-
-  const orderItem = (order.items || []).find(
-    i => String(i.productId) === String(productId) || String(i.id) === String(productId)
-  );
-  const productName = orderItem?.name || order.items?.[0]?.name || "ENYTM Oversized T-Shirt";
+  const catalogProduct = (db.data.products || []).find(p => String(p.id) === String(productId));
+  const productName = catalogProduct?.name || verifiedOrder?.items?.[0]?.name || "ENYTM Oversized T-Shirt";
 
   if (!Array.isArray(db.data.reviews)) db.data.reviews = [];
 
   const existingIdx = db.data.reviews.findIndex(
     r => String(r.userId) === String(req.user.id) &&
-         String(r.orderId) === String(order.id) &&
          String(r.productId) === String(productId)
   );
 
-  const displayName = String(userName || req.user.name || order.customer?.name || "Verified Customer").trim();
+  const displayName = String(userName || req.user.name || verifiedOrder?.customer?.name || "ENYTM Member").trim();
 
   let savedReview;
   if (existingIdx >= 0) {
@@ -1638,6 +1642,9 @@ app.post("/api/reviews", auth, async (req, res) => {
       title: String(title).trim(),
       comment: String(comment).trim(),
       userName: displayName,
+      isVerified: isVerified || db.data.reviews[existingIdx].isVerified || false,
+      orderId: verifiedOrder?.id || db.data.reviews[existingIdx].orderId || null,
+      orderReceipt: verifiedOrder?.receipt || db.data.reviews[existingIdx].orderReceipt || null,
       updatedAt: new Date().toISOString()
     };
     savedReview = db.data.reviews[existingIdx];
@@ -1648,12 +1655,12 @@ app.post("/api/reviews", auth, async (req, res) => {
       productName,
       userId: String(req.user.id),
       userName: displayName,
-      orderId: String(order.id),
-      orderReceipt: order.receipt || order.id,
+      orderId: verifiedOrder?.id || null,
+      orderReceipt: verifiedOrder?.receipt || null,
       rating: numRating,
       title: String(title).trim(),
       comment: String(comment).trim(),
-      isVerified: true,
+      isVerified,
       helpfulCount: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -1662,7 +1669,7 @@ app.post("/api/reviews", auth, async (req, res) => {
   }
 
   await db.write(["reviews"]);
-  res.json({ success: true, message: "Thank you! Your verified review has been published.", review: savedReview });
+  res.json({ success: true, message: "Thank you! Your review has been published.", review: savedReview });
 });
 
 // 3. Get User's Own Reviews

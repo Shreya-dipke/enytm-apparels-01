@@ -1078,7 +1078,9 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
         </button>
 
         <div className="review-modal-header">
-          <p className="eyebrow" style={{ color: "#caa472", margin: "0 0 4px" }}>VERIFIED BUYER REVIEW</p>
+          <p className="eyebrow" style={{ color: "#caa472", margin: "0 0 4px" }}>
+            {order?.id ? "VERIFIED BUYER REVIEW" : "MEMBER REVIEW"}
+          </p>
           <h3>Rate & Review Product</h3>
         </div>
 
@@ -1086,7 +1088,7 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
           {item?.image && <img src={item.image} alt={item.name} className="review-modal-thumb" />}
           <div className="review-modal-prod-info">
             <h4>{item?.name || "ENYTM Oversized T-Shirt"}</h4>
-            <p>Size: {item?.size || "Standard"} · Order #{order?.receipt || order?.id}</p>
+            <p>{item?.size ? `Size: ${item.size}` : "Architectural Streetwear"}{order?.receipt || order?.id ? ` · Order #${order.receipt || order.id}` : " · Verified Member Account"}</p>
           </div>
         </div>
 
@@ -1155,7 +1157,11 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
 
           <div className="review-verified-callout">
             <CheckCircle size={15} />
-            <span>This review will carry a <b>Verified Purchase</b> certification on the product page.</span>
+            <span>
+              {order?.id
+                ? <>This review will carry a <b>Verified Purchase</b> certification on the product page.</>
+                : <>This review will be published as an authenticated <b>ENYTM Member Review</b>.</>}
+            </span>
           </div>
 
           <div className="review-modal-actions">
@@ -1175,13 +1181,16 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
 // ==========================================================
 // PRODUCT RATINGS & REVIEWS SECTION (Amazon / Flipkart / Myntra Style)
 // ==========================================================
-function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
+function ProductReviewsSection({ productId, productName, productImage, onStatsLoaded }) {
   const [reviewsData, setReviewsData] = useState({
     reviews: [],
     stats: { averageRating: 0, totalCount: 0, verifiedCount: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } }
   });
   const [filter, setFilter] = useState("all");
   const [votedMap, setVotedMap] = useState({});
+  const [showWriteModal, setShowWriteModal] = useState(false);
+  const nav = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     let active = true;
@@ -1199,6 +1208,60 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
       });
     return () => { active = false; };
   }, [productId]);
+
+  // If user just logged in to review, auto-open review modal
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("writeReview") === "1") {
+        const token = localStorage.getItem("enytm-token");
+        if (token) {
+          setShowWriteModal(true);
+          const url = new URL(window.location.href);
+          url.searchParams.delete("writeReview");
+          window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
+        }
+      }
+    } catch { }
+  }, []);
+
+  const handleOpenWriteReview = () => {
+    const token = localStorage.getItem("enytm-token");
+    if (!token) {
+      sessionStorage.setItem("enytm-after-login", `${location.pathname}?writeReview=1`);
+      nav("/login");
+      return;
+    }
+    setShowWriteModal(true);
+  };
+
+  const handleNewReviewSubmitted = (newReview) => {
+    setReviewsData((prev) => {
+      const newReviews = [newReview, ...(prev.reviews || []).filter((r) => r.id !== newReview.id)];
+      const totalCount = newReviews.length;
+      const sum = newReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+      const averageRating = totalCount > 0 ? (sum / totalCount).toFixed(1) : "5.0";
+      const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+      newReviews.forEach((r) => {
+        const star = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
+        breakdown[star] = (breakdown[star] || 0) + 1;
+      });
+      const verifiedCount = newReviews.filter((r) => r.isVerified).length;
+      const updatedStats = {
+        averageRating: Number(averageRating),
+        totalCount,
+        verifiedCount,
+        breakdown
+      };
+      if (onStatsLoaded) {
+        onStatsLoaded(updatedStats);
+      }
+      return {
+        reviews: newReviews,
+        stats: updatedStats
+      };
+    });
+  };
 
   const handleHelpful = async (reviewId) => {
     if (votedMap[reviewId]) return;
@@ -1228,23 +1291,47 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
   const positiveCount = (breakdown[5] || 0) + (breakdown[4] || 0);
   const recommendPct = totalReviews > 0 ? Math.round((positiveCount / totalReviews) * 100) : 0;
 
-  // Do not render empty review block if product has no reviews yet
-  if (totalReviews === 0) {
-    return null;
-  }
-
   return (
     <section id="customer-reviews-section" className="pdp-reviews-section">
       <div className="pdp-reviews-container">
         <div className="pdp-reviews-head-row">
           <div>
-            <p className="eyebrow" style={{ color: "#caa472" }}>RATINGS & REVIEWS</p>
-            <h2>CUSTOMER REVIEWS ({totalReviews})</h2>
+            <p className="eyebrow" style={{ color: "#caa472" }}>RATINGS &amp; REVIEWS</p>
+            <h2>{totalReviews > 0 ? `CUSTOMER REVIEWS (${totalReviews})` : "CUSTOMER REVIEWS"}</h2>
           </div>
+          <button
+            type="button"
+            className="pdp-write-review-btn"
+            onClick={handleOpenWriteReview}
+          >
+            <Star size={14} fill="#caa472" color="#caa472" />
+            <span>Rate &amp; Write Review</span>
+          </button>
         </div>
 
-        {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
-        <div className="pdp-reviews-overview-grid">
+        {totalReviews === 0 ? (
+          <div className="pdp-no-reviews-box" style={{ textAlign: "center", padding: "48px 24px", background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(202,164,114,0.22)", borderRadius: "14px", margin: "16px 0" }}>
+            <div style={{ display: "inline-flex", padding: 14, borderRadius: "50%", background: "rgba(202,164,114,0.08)", marginBottom: 14 }}>
+              <Star size={26} color="#caa472" strokeWidth={1.5} />
+            </div>
+            <h3 style={{ fontSize: 16, color: "#f5f2eb", letterSpacing: "0.08em", margin: "0 0 8px", textTransform: "uppercase" }}>No Reviews Yet</h3>
+            <p style={{ color: "#8a8479", fontSize: 13, maxWidth: 440, margin: "0 auto 20px", lineHeight: 1.6 }}>
+              Be the first to review this piece! Share your feedback on the fabric weight, boxy drape, and fit with the ENYTM community.
+            </p>
+            <button
+              type="button"
+              className="pdp-write-review-btn"
+              style={{ margin: "0 auto" }}
+              onClick={handleOpenWriteReview}
+            >
+              <Star size={14} fill="#caa472" color="#caa472" />
+              <span>Write the First Review</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
+            <div className="pdp-reviews-overview-grid">
               <div className="pdp-score-col">
                 <div className="pdp-score-big">
                   {avgRating} <span className="pdp-score-max">/ 5</span>
@@ -1259,7 +1346,7 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
                     />
                   ))}
                 </div>
-                <p className="pdp-score-sub">Based on {totalReviews} {totalReviews === 1 ? "verified rating" : "verified ratings"}</p>
+                <p className="pdp-score-sub">Based on {totalReviews} {totalReviews === 1 ? "rating" : "ratings"}</p>
                 {recommendPct > 0 && (
                   <div className="pdp-recommend-badge">
                     <CheckCircle size={12} /> {recommendPct}% of buyers recommend this piece
@@ -1289,16 +1376,16 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
                 <div className="pdp-trust-badge">
                   <ShieldCheck size={22} />
                   <div>
-                    <h4 className="pdp-trust-title">100% VERIFIED PURCHASE</h4>
+                    <h4 className="pdp-trust-title">100% REAL EXPERIENCES</h4>
                     <p className="pdp-trust-desc">
-                      Every review is posted by customers who purchased and successfully received this garment.
+                      Every review is contributed by logged-in customers sharing authentic wear and sizing experience.
                     </p>
                   </div>
                 </div>
                 <div className="pdp-trust-badge">
                   <Sparkles size={22} />
                   <div>
-                    <h4 className="pdp-trust-title">REAL FIT & DRAPE</h4>
+                    <h4 className="pdp-trust-title">REAL FIT &amp; DRAPE</h4>
                     <p className="pdp-trust-desc">
                       Reviews reflect authentic 240 GSM combed cotton fabric quality, sizing, and wash durability.
                     </p>
@@ -1396,7 +1483,17 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
                 ))
               )}
             </div>
+          </>
+        )}
       </div>
+
+      {showWriteModal && (
+        <WriteReviewModal
+          item={{ id: productId, productId: productId, name: productName, image: productImage }}
+          onClose={() => setShowWriteModal(false)}
+          onReviewSubmitted={handleNewReviewSubmitted}
+        />
+      )}
     </section>
   );
 }
@@ -1826,33 +1923,42 @@ function ProductPage() {
 
           <h1 className="pdp-title">{product.name}</h1>
 
-          {/* RATING SUMMARY PILL (Only shown when verified reviews exist) */}
-          {reviewStats.totalCount > 0 && (
-            <div
-              className="pdp-ratings-summary-pill"
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                const el = document.getElementById("customer-reviews-section");
-                if (el) el.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              <span className="stars-group">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star
-                    key={s}
-                    size={12}
-                    fill={s <= Math.round(reviewStats.averageRating || 5) ? "#caa472" : "none"}
-                    color="#caa472"
-                  />
-                ))}
-              </span>
-              <span className="rating-val">{reviewStats.averageRating}</span>
-              <span className="rating-count">({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})</span>
-              <span className="verified-dot" />
-              <span>Verified Buyers</span>
-            </div>
-          )}
+          {/* RATING SUMMARY PILL (Amazon / Flipkart / Myntra Style) */}
+          <div
+            className="pdp-ratings-summary-pill"
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              const el = document.getElementById("customer-reviews-section");
+              if (el) el.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            {reviewStats.totalCount > 0 ? (
+              <>
+                <span className="stars-group">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={12}
+                      fill={s <= Math.round(reviewStats.averageRating || 5) ? "#caa472" : "none"}
+                      color="#caa472"
+                    />
+                  ))}
+                </span>
+                <span className="rating-val">{reviewStats.averageRating}</span>
+                <span className="rating-count">({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})</span>
+                <span className="verified-dot" />
+                <span>Customer Reviews</span>
+              </>
+            ) : (
+              <>
+                <Star size={12} fill="#caa472" color="#caa472" />
+                <span className="rating-val" style={{ color: "#caa472", fontWeight: 700 }}>Rate &amp; Write Review</span>
+                <span className="verified-dot" />
+                <span style={{ fontSize: 11, color: "#d2c8be" }}>Be the first to review</span>
+              </>
+            )}
+          </div>
 
           {/* PRICE ROW */}
           <div className="pdp-price-row">
@@ -2138,6 +2244,7 @@ function ProductPage() {
       <ProductReviewsSection
         productId={product.id}
         productName={product.name}
+        productImage={product.image || product.images?.[0]}
         onStatsLoaded={(newStats) => setReviewStats(newStats)}
       />
 

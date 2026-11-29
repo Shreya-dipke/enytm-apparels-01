@@ -24214,6 +24214,32 @@ a.btn.outline {
   margin: 4px 0 0 !important;
 }
 
+.pdp-write-review-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: linear-gradient(135deg, rgba(202, 164, 114, 0.15) 0%, rgba(164, 126, 79, 0.22) 100%) !important;
+  border: 1px solid rgba(202, 164, 114, 0.45) !important;
+  color: #f7e7ce !important;
+  padding: 10px 22px !important;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  transition: all 0.25s ease !important;
+  text-decoration: none !important;
+}
+
+.pdp-write-review-btn:hover {
+  background: linear-gradient(135deg, #caa472 0%, #a47e4f 100%) !important;
+  border-color: #caa472 !important;
+  color: #11100e !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(202, 164, 114, 0.25) !important;
+}
+
 /* Overview Breakdown Grid (Amazon / Flipkart / Myntra Style) */
 .pdp-reviews-overview-grid {
   display: grid !important;
