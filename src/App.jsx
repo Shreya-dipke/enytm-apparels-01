@@ -1178,7 +1178,7 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
 function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
   const [reviewsData, setReviewsData] = useState({
     reviews: [],
-    stats: { averageRating: 4.8, totalCount: 0, verifiedCount: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } }
+    stats: { averageRating: 0, totalCount: 0, verifiedCount: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } }
   });
   const [filter, setFilter] = useState("all");
   const [votedMap, setVotedMap] = useState({});
@@ -1211,7 +1211,7 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
     }));
     try {
       await api(`/reviews/${reviewId}/helpful`, { method: "POST" });
-    } catch {}
+    } catch { }
   };
 
   const { reviews = [], stats } = reviewsData;
@@ -1223,8 +1223,10 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
   });
 
   const totalReviews = stats?.totalCount || reviews.length || 0;
-  const avgRating = stats?.averageRating || 4.8;
+  const avgRating = stats?.averageRating || 0;
   const breakdown = stats?.breakdown || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  const positiveCount = (breakdown[5] || 0) + (breakdown[4] || 0);
+  const recommendPct = totalReviews > 0 ? Math.round((positiveCount / totalReviews) * 100) : 0;
 
   return (
     <section id="customer-reviews-section" className="pdp-reviews-section">
@@ -1236,157 +1238,173 @@ function ProductReviewsSection({ productId, productName, onStatsLoaded }) {
           </div>
         </div>
 
-        {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
-        <div className="pdp-reviews-overview-grid">
-          <div className="pdp-score-col">
-            <div className="pdp-score-big">
-              {avgRating} <span className="pdp-score-max">/ 5</span>
+        {totalReviews === 0 ? (
+          <div className="pdp-no-reviews-box" style={{ textAlign: "center", padding: "48px 24px", background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(202,164,114,0.22)", borderRadius: "14px", margin: "20px 0" }}>
+            <div style={{ display: "inline-flex", padding: 14, borderRadius: "50%", background: "rgba(202,164,114,0.08)", marginBottom: 14 }}>
+              <Star size={28} color="#caa472" strokeWidth={1.5} />
             </div>
-            <div className="pdp-score-stars">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  size={18}
-                  fill={s <= Math.round(avgRating) ? "#caa472" : "none"}
-                  color="#caa472"
-                />
-              ))}
-            </div>
-            <p className="pdp-score-sub">Based on {totalReviews} verified ratings</p>
-            <div className="pdp-recommend-badge">
-              <CheckCircle size={12} /> 96% of buyers recommend this piece
-            </div>
+            <h3 style={{ fontSize: 16, color: "#f5f2eb", letterSpacing: "0.08em", margin: "0 0 6px" }}>NO REVIEWS YET</h3>
+            <p style={{ color: "#8a8479", fontSize: 13, maxWidth: 420, margin: "0 auto", lineHeight: 1.5 }}>
+              Be the first to review this piece! Once your order has been delivered, you can submit an authentic verified review directly from your delivered order.
+            </p>
           </div>
-
-          <div className="pdp-bars-col">
-            {[5, 4, 3, 2, 1].map((stars) => {
-              const count = breakdown[stars] || 0;
-              const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
-              return (
-                <div key={stars} className="pdp-bar-row">
-                  <span className="pdp-bar-label">
-                    {stars} <Star size={11} fill="#caa472" color="#caa472" />
-                  </span>
-                  <div className="pdp-bar-track">
-                    <div className="pdp-bar-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="pdp-bar-pct">{count} ({pct}%)</span>
+        ) : (
+          <>
+            {/* OVERVIEW BREAKDOWN GRID (Amazon / Flipkart / Myntra Style) */}
+            <div className="pdp-reviews-overview-grid">
+              <div className="pdp-score-col">
+                <div className="pdp-score-big">
+                  {avgRating} <span className="pdp-score-max">/ 5</span>
                 </div>
-              );
-            })}
-          </div>
+                <div className="pdp-score-stars">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={18}
+                      fill={s <= Math.round(avgRating) ? "#caa472" : "none"}
+                      color="#caa472"
+                    />
+                  ))}
+                </div>
+                <p className="pdp-score-sub">Based on {totalReviews} {totalReviews === 1 ? "verified rating" : "verified ratings"}</p>
+                {recommendPct > 0 && (
+                  <div className="pdp-recommend-badge">
+                    <CheckCircle size={12} /> {recommendPct}% of buyers recommend this piece
+                  </div>
+                )}
+              </div>
 
-          <div className="pdp-trust-col">
-            <div className="pdp-trust-badge">
-              <ShieldCheck size={22} />
-              <div>
-                <h4 className="pdp-trust-title">100% VERIFIED PURCHASE</h4>
-                <p className="pdp-trust-desc">
-                  Every review is posted by customers who purchased and successfully received this garment.
-                </p>
+              <div className="pdp-bars-col">
+                {[5, 4, 3, 2, 1].map((stars) => {
+                  const count = breakdown[stars] || 0;
+                  const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+                  return (
+                    <div key={stars} className="pdp-bar-row">
+                      <span className="pdp-bar-label">
+                        {stars} <Star size={11} fill="#caa472" color="#caa472" />
+                      </span>
+                      <div className="pdp-bar-track">
+                        <div className="pdp-bar-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="pdp-bar-pct">{count} ({pct}%)</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pdp-trust-col">
+                <div className="pdp-trust-badge">
+                  <ShieldCheck size={22} />
+                  <div>
+                    <h4 className="pdp-trust-title">100% VERIFIED PURCHASE</h4>
+                    <p className="pdp-trust-desc">
+                      Every review is posted by customers who purchased and successfully received this garment.
+                    </p>
+                  </div>
+                </div>
+                <div className="pdp-trust-badge">
+                  <Sparkles size={22} />
+                  <div>
+                    <h4 className="pdp-trust-title">REAL FIT & DRAPE</h4>
+                    <p className="pdp-trust-desc">
+                      Reviews reflect authentic 240 GSM combed cotton fabric quality, sizing, and wash durability.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="pdp-trust-badge">
-              <Sparkles size={22} />
-              <div>
-                <h4 className="pdp-trust-title">REAL FIT & DRAPE</h4>
-                <p className="pdp-trust-desc">
-                  Reviews reflect authentic 240 GSM combed cotton fabric quality, sizing, and wash durability.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Filter Chips Bar */}
-        <div className="pdp-reviews-filter-bar">
-          <button
-            type="button"
-            className={`pdp-filter-chip ${filter === "all" ? "active" : ""}`}
-            onClick={() => setFilter("all")}
-          >
-            All Reviews ({totalReviews})
-          </button>
-          <button
-            type="button"
-            className={`pdp-filter-chip ${filter === "5" ? "active" : ""}`}
-            onClick={() => setFilter("5")}
-          >
-            ★ 5 Stars ({breakdown[5] || 0})
-          </button>
-          <button
-            type="button"
-            className={`pdp-filter-chip ${filter === "4" ? "active" : ""}`}
-            onClick={() => setFilter("4")}
-          >
-            ★ 4 Stars ({breakdown[4] || 0})
-          </button>
-          <button
-            type="button"
-            className={`pdp-filter-chip ${filter === "verified" ? "active" : ""}`}
-            onClick={() => setFilter("verified")}
-          >
-            <CheckCircle size={12} style={{ display: "inline", marginRight: 4 }} />
-            Verified Purchases Only
-          </button>
-        </div>
-
-        {/* Review Cards List */}
-        <div className="pdp-reviews-list">
-          {filteredReviews.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "30px 20px", color: "#888" }}>
-              No reviews match this filter.
+            {/* Filter Chips Bar */}
+            <div className="pdp-reviews-filter-bar">
+              <button
+                type="button"
+                className={`pdp-filter-chip ${filter === "all" ? "active" : ""}`}
+                onClick={() => setFilter("all")}
+              >
+                All Reviews ({totalReviews})
+              </button>
+              <button
+                type="button"
+                className={`pdp-filter-chip ${filter === "5" ? "active" : ""}`}
+                onClick={() => setFilter("5")}
+              >
+                ★ 5 Stars ({breakdown[5] || 0})
+              </button>
+              <button
+                type="button"
+                className={`pdp-filter-chip ${filter === "4" ? "active" : ""}`}
+                onClick={() => setFilter("4")}
+              >
+                ★ 4 Stars ({breakdown[4] || 0})
+              </button>
+              <button
+                type="button"
+                className={`pdp-filter-chip ${filter === "verified" ? "active" : ""}`}
+                onClick={() => setFilter("verified")}
+              >
+                <CheckCircle size={12} style={{ display: "inline", marginRight: 4 }} />
+                Verified Purchases Only
+              </button>
             </div>
-          ) : (
-            filteredReviews.map((rev) => (
-              <article key={rev.id} className="pdp-review-card">
-                <div className="pdp-review-top-row">
-                  <div className="pdp-review-rating-block">
-                    <span className={`pdp-star-badge rating-${Math.round(rev.rating)}`}>
-                      {rev.rating} ★
-                    </span>
-                    <h3 className="pdp-review-headline">{rev.title}</h3>
-                  </div>
-                  {rev.isVerified && (
-                    <span className="pdp-verified-badge">
-                      <CheckCircle size={12} /> Verified Purchase
-                    </span>
-                  )}
+
+            {/* Review Cards List */}
+            <div className="pdp-reviews-list">
+              {filteredReviews.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "30px 20px", color: "#888" }}>
+                  No reviews match this filter.
                 </div>
+              ) : (
+                filteredReviews.map((rev) => (
+                  <article key={rev.id} className="pdp-review-card">
+                    <div className="pdp-review-top-row">
+                      <div className="pdp-review-rating-block">
+                        <span className={`pdp-star-badge rating-${Math.round(rev.rating)}`}>
+                          {rev.rating} ★
+                        </span>
+                        <h3 className="pdp-review-headline">{rev.title}</h3>
+                      </div>
+                      {rev.isVerified && (
+                        <span className="pdp-verified-badge">
+                          <CheckCircle size={12} /> Verified Purchase
+                        </span>
+                      )}
+                    </div>
 
-                <p className="pdp-review-desc">{rev.comment}</p>
+                    <p className="pdp-review-desc">{rev.comment}</p>
 
-                <div className="pdp-review-footer">
-                  <div className="pdp-reviewer-meta">
-                    <span className="pdp-reviewer-name">{rev.userName}</span>
-                    <span>·</span>
-                    <span>
-                      {new Date(rev.createdAt).toLocaleDateString("en-IN", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric"
-                      })}
-                    </span>
-                    {rev.orderReceipt && (
-                      <>
+                    <div className="pdp-review-footer">
+                      <div className="pdp-reviewer-meta">
+                        <span className="pdp-reviewer-name">{rev.userName}</span>
                         <span>·</span>
-                        <span style={{ color: "#777" }}>Order #{rev.orderReceipt}</span>
-                      </>
-                    )}
-                  </div>
+                        <span>
+                          {new Date(rev.createdAt).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric"
+                          })}
+                        </span>
+                        {rev.orderReceipt && (
+                          <>
+                            <span>·</span>
+                            <span style={{ color: "#777" }}>Order #{rev.orderReceipt}</span>
+                          </>
+                        )}
+                      </div>
 
-                  <button
-                    type="button"
-                    className={`pdp-helpful-btn ${votedMap[rev.id] ? "voted" : ""}`}
-                    onClick={() => handleHelpful(rev.id)}
-                  >
-                    👍 Helpful ({rev.helpfulCount || 0})
-                  </button>
-                </div>
-              </article>
-            ))
-          )}
-        </div>
+                      <button
+                        type="button"
+                        className={`pdp-helpful-btn ${votedMap[rev.id] ? "voted" : ""}`}
+                        onClick={() => handleHelpful(rev.id)}
+                      >
+                        👍 Helpful ({rev.helpfulCount || 0})
+                      </button>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </>
+        )}
       </div>
     </section>
   );
@@ -1409,7 +1427,7 @@ function ProductPage() {
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [zoomImage, setZoomImage] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [reviewStats, setReviewStats] = useState({ averageRating: 4.8, totalCount: 28 });
+  const [reviewStats, setReviewStats] = useState({ averageRating: 0, totalCount: 0 });
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -1827,20 +1845,29 @@ function ProductPage() {
               if (el) el.scrollIntoView({ behavior: "smooth" });
             }}
           >
-            <span className="stars-group">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  size={12}
-                  fill={s <= Math.round(reviewStats.averageRating || 4.8) ? "#caa472" : "none"}
-                  color="#caa472"
-                />
-              ))}
-            </span>
-            <span className="rating-val">{reviewStats.averageRating || "4.8"}</span>
-            <span className="rating-count">({reviewStats.totalCount || 0} reviews)</span>
-            <span className="verified-dot" />
-            <span>Verified Buyers</span>
+            {reviewStats.totalCount > 0 ? (
+              <>
+                <span className="stars-group">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={12}
+                      fill={s <= Math.round(reviewStats.averageRating || 5) ? "#caa472" : "none"}
+                      color="#caa472"
+                    />
+                  ))}
+                </span>
+                <span className="rating-val">{reviewStats.averageRating}</span>
+                <span className="rating-count">({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})</span>
+                <span className="verified-dot" />
+                <span>Verified Buyers</span>
+              </>
+            ) : (
+              <>
+                <Star size={12} color="#caa472" />
+                <span style={{ fontSize: 11, color: "#d2c8be" }}>No reviews yet · Verified customer reviews</span>
+              </>
+            )}
           </div>
 
           {/* PRICE ROW */}

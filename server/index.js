@@ -1538,76 +1538,8 @@ app.post("/api/orders/:id/change-size", auth, async (req, res) => {
 });
 
 // ============================================================
-// PRODUCT RATINGS & REVIEWS ENDPOINTS (Amazon / Flipkart / Myntra Style)
+// PRODUCT RATINGS & REVIEWS ENDPOINTS (Real Customer Reviews Only)
 // ============================================================
-
-const DEFAULT_SEED_REVIEWS = [
-  {
-    id: "seed_rev_01",
-    productId: "1",
-    productName: "Boxy Heavyweight Oversized Tee",
-    userId: "seed_u1",
-    userName: "Rohit Sharma",
-    rating: 5,
-    title: "Unmatched 240 GSM quality — best streetwear fit!",
-    comment: "The fabric thickness and drape are incredible. You can feel the weight of the 240 GSM combed cotton. The ribbed collar doesn't sag after washing, and the drop shoulder is spot on. Worth every rupee.",
-    isVerified: true,
-    helpfulCount: 28,
-    createdAt: "2026-11-24T10:30:00.000Z"
-  },
-  {
-    id: "seed_rev_02",
-    productId: "1",
-    productName: "Boxy Heavyweight Oversized Tee",
-    userId: "seed_u2",
-    userName: "Aman Verma",
-    rating: 5,
-    title: "Exact luxury streetwear silhouette like Represent",
-    comment: "Fits true to oversized. I ordered size L and it gives that clean luxury boxy look. Color is deep and premium. Fast delivery and high-end packaging.",
-    isVerified: true,
-    helpfulCount: 19,
-    createdAt: "2026-11-20T14:15:00.000Z"
-  },
-  {
-    id: "seed_rev_03",
-    productId: "1",
-    productName: "Boxy Heavyweight Oversized Tee",
-    userId: "seed_u3",
-    userName: "Priya Menon",
-    rating: 4,
-    title: "Super comfortable & premium finish",
-    comment: "Very soft against the skin despite being heavyweight cotton. Stitching and finishing are top tier. Delivery was smooth. Will definitely order the other colorways.",
-    isVerified: true,
-    helpfulCount: 12,
-    createdAt: "2026-11-15T09:45:00.000Z"
-  },
-  {
-    id: "seed_rev_04",
-    productId: "3",
-    productName: "Heavyweight Graphic Oversized Tee",
-    userId: "seed_u4",
-    userName: "Karan Dsouza",
-    rating: 5,
-    title: "High-density print and heavyweight fabric!",
-    comment: "The print quality is immaculate — crisp details and zero rubbery feel. Fabric has a solid structured drop. Delivered in 3 days. 10/10 recommendation.",
-    isVerified: true,
-    helpfulCount: 22,
-    createdAt: "2026-11-22T16:20:00.000Z"
-  },
-  {
-    id: "seed_rev_05",
-    productId: "3",
-    productName: "Heavyweight Graphic Oversized Tee",
-    userId: "seed_u5",
-    userName: "Siddharth Kapoor",
-    rating: 5,
-    title: "Pure luxury cotton. Exceeded expectations.",
-    comment: "I was skeptical before ordering, but the piece in hand is outstanding. Collar fit is snug and doesn't stretch out. Verified purchase and proud of it.",
-    isVerified: true,
-    helpfulCount: 15,
-    createdAt: "2026-11-18T11:00:00.000Z"
-  }
-];
 
 function computeReviewStats(reviewsList) {
   const totalCount = reviewsList.length;
@@ -1632,39 +1564,19 @@ function computeReviewStats(reviewsList) {
   return { averageRating, totalCount, verifiedCount: verified, breakdown };
 }
 
-// 1. Get Reviews for a Product
+// 1. Get Reviews for a Product (Real Reviews Only)
 app.get("/api/products/:id/reviews", async (req, res) => {
   try { await db.read("reviews"); } catch (e) { }
   const productId = String(req.params.id);
 
-  const userReviews = (db.data.reviews || []).filter(r => String(r.productId) === productId);
-  const productSeeds = DEFAULT_SEED_REVIEWS.filter(r => String(r.productId) === productId);
-  const fallbackSeeds = productSeeds.length > 0 ? productSeeds : DEFAULT_SEED_REVIEWS.slice(0, 3).map(s => ({
-    ...s,
-    id: `${s.id}_p${productId}`,
-    productId: productId
-  }));
+  const realReviews = (db.data.reviews || [])
+    .filter(r => String(r.productId) === productId)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  const seenIds = new Set();
-  const allReviews = [];
-  for (const r of userReviews) {
-    if (!seenIds.has(String(r.id))) {
-      seenIds.add(String(r.id));
-      allReviews.push(r);
-    }
-  }
-  for (const s of fallbackSeeds) {
-    if (!seenIds.has(String(s.id))) {
-      seenIds.add(String(s.id));
-      allReviews.push(s);
-    }
-  }
-
-  allReviews.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  const stats = computeReviewStats(allReviews);
+  const stats = computeReviewStats(realReviews);
   res.json({
     productId,
-    reviews: allReviews,
+    reviews: realReviews,
     stats
   });
 });
