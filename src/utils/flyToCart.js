@@ -68,7 +68,7 @@ export function flyToCart({
 
     // Fallback placeholder image if none found
     if (!resolvedImg) {
-      resolvedImg = "/offwhite-front.png";
+      resolvedImg = "/customize/tee-front-offwhite.jpg";
     }
 
     // 4. Create Container Portal if not existing
@@ -92,7 +92,7 @@ export function flyToCart({
     imgEl.className = "enytm-flying-img";
     imgEl.onerror = () => {
       // Fallback if image fails to load
-      imgEl.src = "/offwhite-front.png";
+      imgEl.src = "/customize/tee-front-offwhite.jpg";
     };
 
     flyEl.appendChild(imgEl);

@@ -6363,10 +6363,10 @@ function CustomizeTeePage() {
   }, [selectedElement, activePlacement]);
 
   // Asset paths with cache buster to guarantee fresh loads
-  const PLAIN_TEE_FRONT = "/customize/tee-front-offwhite.jpg?v=12";
-  const PLAIN_TEE_BACK = "/customize/tee-back.jpg?v=12";
-  const PLAIN_TEE_LEFT = "/customize/tee-left.jpg?v=12";
-  const PLAIN_TEE_RIGHT = "/customize/tee-right.jpg?v=12";
+  const PLAIN_TEE_FRONT = "/customize/tee-front-offwhite.jpg?v=14";
+  const PLAIN_TEE_BACK = "/customize/tee-back.jpg?v=14";
+  const PLAIN_TEE_LEFT = "/customize/tee-left.jpg?v=14";
+  const PLAIN_TEE_RIGHT = "/customize/tee-right.jpg?v=14";
 
   const getStageTeeImage = (side, colorId = selectedColor) => {
     if (side === "back") return PLAIN_TEE_BACK;
@@ -6375,11 +6375,11 @@ function CustomizeTeePage() {
 
     // Authentic photographic colorways for the front view
     const c = (colorId || "offwhite").toLowerCase();
-    if (c === "charcoal-olive" || c === "olive" || c === "charcoal") return "/customize/tee-front-charcoal-olive.jpg?v=12";
-    if (c === "carob-brown" || c === "coffee" || c === "brown") return "/customize/tee-front-carob-brown.jpg?v=12";
-    if (c === "black") return "/customize/tee-front-black.jpg?v=12";
-    if (c === "sand-beige" || c === "beige") return "/customize/tee-front-sand-beige.jpg?v=12";
-    return "/customize/tee-front-offwhite.jpg?v=12";
+    if (c === "charcoal-olive" || c === "olive" || c === "charcoal") return "/customize/tee-front-charcoal-olive.jpg?v=14";
+    if (c === "carob-brown" || c === "coffee" || c === "brown") return "/customize/tee-front-carob-brown.jpg?v=14";
+    if (c === "black") return "/customize/tee-front-black.jpg?v=14";
+    if (c === "sand-beige" || c === "beige") return "/customize/tee-front-sand-beige.jpg?v=14";
+    return "/customize/tee-front-offwhite.jpg?v=14";
   };
   const STUDIO_ARTWORK = "/customize/mountain-artwork-pure.png?v=2";
 
