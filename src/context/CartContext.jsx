@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { api } from "../api";
+import { flyToCart } from "../utils/flyToCart";
 export const CartContext = createContext();
 
 function getActiveUserId() {
@@ -210,10 +211,20 @@ export function CartProvider({children}) {
     }
   }, [wishlist]);
 
-  const addToCart = (product, size = "M") => {
+  const addToCart = (product, size = "M", options = {}) => {
     const prodId = product?.id ?? product?._id;
     const key = `${prodId}-${size}`;
     unmarkCartKeyDeleted(key);
+
+    // Trigger Luxury Fly-To-Cart Animation
+    if (options.triggerFly !== false) {
+      flyToCart({
+        imageUrl: options.image || product?.image,
+        startElement: options.startElement,
+        event: options.event
+      });
+    }
+
     setCart(items => {
       const list = Array.isArray(items) ? items : [];
       const old = list.find(i => i.key === key);

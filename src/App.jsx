@@ -266,8 +266,8 @@ function Navbar({ onSearch }) {
 
         <div className="nav-actions">
           <button type="button" className="icon-btn nav-action-desktop" onClick={onSearch} aria-label="Search"><Search /></button>
-          <Link className="icon-btn badge-icon nav-wishlist-btn nav-action-desktop" to="/wishlist" aria-label="Wishlist"><Heart />{token && safeWishlist.length > 0 && <b>{safeWishlist.length}</b>}</Link>
-          <Link className="icon-btn badge-icon nav-action-desktop" to="/cart" aria-label="Cart"><ShoppingBag />{token && cartCount > 0 && <b>{cartCount}</b>}</Link>
+          <Link className="icon-btn badge-icon nav-wishlist-btn nav-action-desktop" to="/wishlist" aria-label="Wishlist"><Heart />{safeWishlist.length > 0 && <b>{safeWishlist.length}</b>}</Link>
+          <Link className="icon-btn badge-icon nav-action-desktop nav-cart-target" to="/cart" aria-label="Cart"><ShoppingBag />{cartCount > 0 && <b>{cartCount}</b>}</Link>
           <Link className="icon-btn" aria-label="Account" title={token ? "My Account & Orders" : "Login"} to={token ? "/account" : "/login"}><User /></Link>
         </div>
       </div>
@@ -291,16 +291,16 @@ function Navbar({ onSearch }) {
             title="Wishlist"
           >
             <Heart size={18} />
-            {token && safeWishlist.length > 0 && <b>{safeWishlist.length}</b>}
+            {safeWishlist.length > 0 && <b>{safeWishlist.length}</b>}
           </Link>
           <Link
             to="/cart"
-            className="mobile-subnav-btn badge-icon"
+            className="mobile-subnav-btn badge-icon nav-cart-target"
             aria-label="Shopping Cart"
             title="Cart"
           >
             <ShoppingBag size={18} />
-            {token && cartCount > 0 && <b>{cartCount}</b>}
+            {cartCount > 0 && <b>{cartCount}</b>}
           </Link>
         </div>
       </div>
@@ -336,7 +336,10 @@ function ProductCard({ product }) {
       e.stopPropagation();
     }
     if (outOfStock || isComingSoon) return;
-    addToCart(product, "M");
+    addToCart(product, "M", {
+      startElement: e?.currentTarget,
+      image: normalizeImageUrl(product.image) || product.image
+    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
@@ -1561,12 +1564,20 @@ function ProductPage() {
     }
   };
 
-  const add = () => {
+  const add = (e) => {
     if (!product || outOfStock) return;
     if (qty > stock) { setQty(stock); return; }
     if (outOfStock || isSizeOutOfStock) return;
     if (qty > sizeStockVal) { setQty(Math.max(1, sizeStockVal)); return; }
-    for (let i = 0; i < qty; i++) addToCart(product, size);
+    const activeImg = safeGallery[active] || product.image;
+    const startEl = e?.currentTarget || document.querySelector(".pdp-add-btn");
+    for (let i = 0; i < qty; i++) {
+      addToCart(product, size, {
+        triggerFly: i === 0,
+        startElement: startEl,
+        image: activeImg
+      });
+    }
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
@@ -5104,9 +5115,12 @@ function Wishlist() {
 
   const items = products.filter(p => wishlist.some(id => String(id) === String(p.id)));
 
-  const handleMoveToCart = (p) => {
+  const handleMoveToCart = (p, e) => {
     const chosenSize = (p.sizes && p.sizes.length > 0) ? p.sizes[0] : "M";
-    addToCart(p, chosenSize);
+    addToCart(p, chosenSize, {
+      startElement: e?.currentTarget,
+      image: normalizeImageUrl(p.image) || p.image
+    });
     setMovedItems(prev => ({ ...prev, [p.id]: true }));
     setTimeout(() => {
       (removeFromWishlist || toggleWishlist)(p.id);
@@ -5183,7 +5197,7 @@ function Wishlist() {
                       <button
                         type="button"
                         className="wishlist-move-btn"
-                        onClick={() => handleMoveToCart(p)}
+                        onClick={(e) => handleMoveToCart(p, e)}
                         disabled={isMoved}
                       >
                         <ShoppingCart size={15} />
@@ -6992,7 +7006,10 @@ function CustomizeTeePage() {
       isCustom: true,
     };
 
-    addToCart(customItem, sizeTee1);
+    addToCart(customItem, sizeTee1, {
+      image: PLAIN_TEE_FRONT,
+      startElement: document.querySelector(".customize-canvas-area, .customize-studio, .mobile-sticky-whatsapp-btn")
+    });
     setAddedToast(true);
     setTimeout(() => setAddedToast(false), 2400);
     setShowConfirmModal(false);
