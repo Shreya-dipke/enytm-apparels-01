@@ -7131,9 +7131,14 @@ MORE THAN A MOMENT.`;
               <div className="config-placement-size-row">
                 <div className="placement-selector-block">
                   <div className="label-with-hint">
-                    <label className="config-label">
-                      Print Placement <HelpCircle size={12} className="info-icon" />
-                    </label>
+                    <div className="placement-header-left">
+                      <label className="config-label">
+                        Print Placement <HelpCircle size={12} className="info-icon" />
+                      </label>
+                      <span className="single-printing-cost-pill">
+                        Printing Cost: ₹{numTees > 1 ? "40/tee" : "79"}
+                      </span>
+                    </div>
                     <span className="placement-interactive-hint">Moveable print</span>
                   </div>
                   <div className="placement-icons-row five-options">
@@ -7141,35 +7146,30 @@ MORE THAN A MOMENT.`;
                       {
                         id: "front-center",
                         label: "Front (Center)",
-                        price: 79,
                         side: "front",
                         renderRect: () => <rect x="14" y="14" width="8" height="6" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "back-center",
                         label: "Back Center",
-                        price: 99,
                         side: "back",
                         renderRect: () => <rect x="13.5" y="12" width="9" height="11" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "sleeve-left",
                         label: "Left Sleeve",
-                        price: 39,
                         side: "left",
                         renderRect: () => <rect x="4" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "sleeve-right",
                         label: "Right Sleeve",
-                        price: 39,
                         side: "right",
                         renderRect: () => <rect x="27" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "right-logo",
                         label: "Right Logo",
-                        price: 39,
                         side: "front",
                         renderRect: () => <rect x="20" y="14" width="4" height="4" rx="1" fill="#d8be9b" />,
                       },
@@ -7203,7 +7203,6 @@ MORE THAN A MOMENT.`;
                             {p.renderRect()}
                           </svg>
                           <span className="placement-label-text">{p.label}</span>
-                          <span className="placement-price-tag">{numTees > 1 ? "+₹40/tee" : "+₹79"}</span>
                         </button>
                       );
                     })}

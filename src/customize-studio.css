@@ -1159,13 +1159,29 @@
   text-align: center !important;
 }
 
-.placement-price-tag {
-  font-size: 10px !important;
+.placement-header-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+
+.single-printing-cost-pill {
+  font-size: 11px !important;
   font-weight: 700 !important;
   color: #d8be9b !important;
-  line-height: 1 !important;
-  margin-top: 2px !important;
-  opacity: 0.9 !important;
+  background: rgba(216, 190, 155, 0.1) !important;
+  border: 1px solid rgba(216, 190, 155, 0.28) !important;
+  border-radius: 4px !important;
+  padding: 2px 8px !important;
+  letter-spacing: 0.02em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1.3 !important;
+}
+
+.placement-price-tag {
+  display: none !important;
 }
 
 .placement-mini-btn.is-selected .placement-price-tag {
