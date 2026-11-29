@@ -6363,23 +6363,34 @@ function CustomizeTeePage() {
   }, [selectedElement, activePlacement]);
 
   // Asset paths with cache buster to guarantee fresh loads
-  const PLAIN_TEE_FRONT = "/customize/tee-front-offwhite.jpg?v=14";
-  const PLAIN_TEE_BACK = "/customize/tee-back.jpg?v=14";
-  const PLAIN_TEE_LEFT = "/customize/tee-left.jpg?v=14";
-  const PLAIN_TEE_RIGHT = "/customize/tee-right.jpg?v=14";
+  const PLAIN_TEE_FRONT = "/customize/tee-front-offwhite.jpg?v=15";
+  const PLAIN_TEE_BACK = "/customize/tee-back.jpg?v=15";
+  const PLAIN_TEE_LEFT = "/customize/tee-left.jpg?v=15";
+  const PLAIN_TEE_RIGHT = "/customize/tee-right.jpg?v=15";
 
   const getStageTeeImage = (side, colorId = selectedColor) => {
-    if (side === "back") return PLAIN_TEE_BACK;
-    if (side === "left") return PLAIN_TEE_LEFT;
-    if (side === "right") return PLAIN_TEE_RIGHT;
+    const c = (colorId || "offwhite").toLowerCase();
+    const isOlive = c === "charcoal-olive" || c === "olive" || c === "charcoal";
+
+    if (side === "back") {
+      if (isOlive) return "/customize/tee-back-charcoal-olive.jpg?v=15";
+      return PLAIN_TEE_BACK;
+    }
+    if (side === "left") {
+      if (isOlive) return "/customize/tee-left-charcoal-olive.jpg?v=15";
+      return PLAIN_TEE_LEFT;
+    }
+    if (side === "right") {
+      if (isOlive) return "/customize/tee-right-charcoal-olive.jpg?v=15";
+      return PLAIN_TEE_RIGHT;
+    }
 
     // Authentic photographic colorways for the front view
-    const c = (colorId || "offwhite").toLowerCase();
-    if (c === "charcoal-olive" || c === "olive" || c === "charcoal") return "/customize/tee-front-charcoal-olive.jpg?v=14";
-    if (c === "carob-brown" || c === "coffee" || c === "brown") return "/customize/tee-front-carob-brown.jpg?v=14";
-    if (c === "black") return "/customize/tee-front-black.jpg?v=14";
-    if (c === "sand-beige" || c === "beige") return "/customize/tee-front-sand-beige.jpg?v=14";
-    return "/customize/tee-front-offwhite.jpg?v=14";
+    if (isOlive) return "/customize/tee-front-charcoal-olive.jpg?v=15";
+    if (c === "carob-brown" || c === "coffee" || c === "brown") return "/customize/tee-front-carob-brown.jpg?v=15";
+    if (c === "black") return "/customize/tee-front-black.jpg?v=15";
+    if (c === "sand-beige" || c === "beige") return "/customize/tee-front-sand-beige.jpg?v=15";
+    return "/customize/tee-front-offwhite.jpg?v=15";
   };
   const STUDIO_ARTWORK = "/customize/mountain-artwork-pure.png?v=2";
 
@@ -6403,16 +6414,13 @@ function CustomizeTeePage() {
     right: PLAIN_TEE_RIGHT,
   });
 
-  // Sets the active stage tee: direct real photography for front, dynamic garment dye for other angles
+  // Sets the active stage tee: direct real photography for front & colors with full photosets, dynamic garment dye for others
   useEffect(() => {
     let isCancelled = false;
-    if (viewSide === "front") {
-      setActiveStageTeeSrc(getStageTeeImage("front", selectedColor));
-      return;
-    }
-
     const baseSrc = getStageTeeImage(viewSide, selectedColor);
-    if (selectedColor === "offwhite") {
+    const isDirectPhoto = viewSide === "front" || selectedColor === "offwhite" || selectedColor === "charcoal-olive";
+
+    if (isDirectPhoto) {
       setActiveStageTeeSrc(baseSrc);
     } else {
       getDynamicGarmentImage(baseSrc, selectedColor).then((dyedSrc) => {
@@ -6431,12 +6439,12 @@ function CustomizeTeePage() {
     let isCancelled = false;
     const frontImg = getStageTeeImage("front", selectedColor);
 
-    if (selectedColor === "offwhite") {
+    if (selectedColor === "offwhite" || selectedColor === "charcoal-olive") {
       setThumbImages({
         front: frontImg,
-        back: PLAIN_TEE_BACK,
-        left: PLAIN_TEE_LEFT,
-        right: PLAIN_TEE_RIGHT,
+        back: getStageTeeImage("back", selectedColor),
+        left: getStageTeeImage("left", selectedColor),
+        right: getStageTeeImage("right", selectedColor),
       });
       return;
     }
@@ -6819,11 +6827,9 @@ function CustomizeTeePage() {
 
     // 2. Base Garment with Real Fabric Dyeing for targetSide
     const rawTeeSrc = getStageTeeImage(targetSide, selectedColor);
-    const dyedTeeSrc = targetSide === "front"
+    const dyedTeeSrc = targetSide === "front" || selectedColor === "offwhite" || selectedColor === "charcoal-olive"
       ? rawTeeSrc
-      : selectedColor === "offwhite"
-        ? rawTeeSrc
-        : await getDynamicGarmentImage(rawTeeSrc, selectedColor);
+      : await getDynamicGarmentImage(rawTeeSrc, selectedColor);
 
     const teeImg = await loadImageAsync(dyedTeeSrc);
     if (teeImg) {
