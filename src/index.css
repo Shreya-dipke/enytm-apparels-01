@@ -11145,6 +11145,7 @@ a.btn.outline {
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
+  object-position: center top !important;
   display: block !important;
   filter: none !important;
   opacity: 1 !important;
@@ -15449,6 +15450,7 @@ a.btn.outline {
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
+  object-position: center top !important;
   display: block !important;
   filter: none !important;
   opacity: 1 !important;
@@ -15509,7 +15511,7 @@ a.btn.outline {
 
   .category-tile.category-tile-v2 {
     border-radius: 14px !important;
-    aspect-ratio: 16 / 10 !important;
+    aspect-ratio: 16 / 11 !important;
     height: auto !important;
     min-height: auto !important;
   }
@@ -15524,7 +15526,7 @@ a.btn.outline {
 
   .categories-three-col> :nth-child(3) {
     grid-column: 1 / -1 !important;
-    aspect-ratio: 2.35 / 1 !important;
+    aspect-ratio: 1.6 / 1 !important;
     border-radius: 16px !important;
   }
 
@@ -15532,7 +15534,7 @@ a.btn.outline {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
-    object-position: center !important;
+    object-position: center top !important;
   }
 
   .cat-tile-label-row {
