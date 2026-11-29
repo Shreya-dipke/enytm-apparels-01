@@ -91,9 +91,9 @@ function createColorLUT(colorId, customHex) {
       ng = 20 + 35 * factor + sheen * 0.95;
       nb = 22 + 37 * factor + sheen * 1.0;
     } else if (colorId === 'olive') {
-      nr = 22 + 58 * factor + sheen * 0.85;
-      ng = 26 + 68 * factor + sheen * 1.0;
-      nb = 2 + 5 * factor + sheen * 0.15;
+      nr = 16 + 28 * factor + sheen * 0.55;
+      ng = 20 + 35 * factor + sheen * 0.70;
+      nb = 9 + 14 * factor + sheen * 0.35;
     } else if (colorId === 'forest') {
       nr = 12 + 22 * factor + sheen * 0.75;
       ng = 22 + 45 * factor + sheen * 1.1;

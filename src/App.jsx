@@ -1211,25 +1211,25 @@ function ProductPage() {
           <h2 style={{ fontSize: "16px", letterSpacing: ".15em", color: "#f5f5f2", margin: "16px 0 20px" }}>LOADING PIECE...</h2>
           <div style={{ width: "48px", height: "2px", background: "#222", overflow: "hidden", position: "relative" }}>
             <div style={{ width: "100%", height: "100%", background: "#d4af37", animation: "pulse 1.2s infinite ease-in-out" }} />
-                {/* MOBILE STICKY BOTTOM ACTION BAR */}
-        <div className="customize-mobile-sticky-bar">
-          <div className="mobile-sticky-price">
-            <span className="mobile-price-lbl">Total</span>
-            <span className="mobile-price-val">₹{orderTotal}</span>
+            {/* MOBILE STICKY BOTTOM ACTION BAR */}
+            <div className="customize-mobile-sticky-bar">
+              <div className="mobile-sticky-price">
+                <span className="mobile-price-lbl">Total</span>
+                <span className="mobile-price-val">₹{orderTotal}</span>
+              </div>
+              <button
+                type="button"
+                className="mobile-sticky-whatsapp-btn"
+                onClick={() => setShowConfirmModal(true)}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
+                </svg>
+                <span>Send on WhatsApp</span>
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            className="mobile-sticky-whatsapp-btn"
-            onClick={() => setShowConfirmModal(true)}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z"/>
-            </svg>
-            <span>Send on WhatsApp</span>
-          </button>
-        </div>
-      </div>
-    </main>
+        </main>
       );
     }
     return (
@@ -5845,7 +5845,7 @@ function CustomizeTeePage() {
     { id: "offwhite", name: "Off White", hex: "#f4f0e8", filter: "none", available: true },
     { id: "black", name: "Jet Black", hex: "#181818", filter: "none", available: true },
     { id: "beige", name: "Warm Beige", hex: "#cfbeaa", filter: "none", available: true },
-    { id: "olive", name: "Olive Green", hex: "#363e03", filter: "none", available: true },
+    { id: "olive", name: "Olive Green", hex: "#324021", filter: "none", available: true },
     { id: "coffee", name: "Dark Coffee", hex: "#3b2c26", filter: "none", available: true },
   ];
 
@@ -5967,7 +5967,7 @@ function CustomizeTeePage() {
         setDraftToast(true);
         setTimeout(() => setDraftToast(false), 2600);
       }
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   const saveCurrentDraft = () => {
@@ -5990,7 +5990,7 @@ function CustomizeTeePage() {
       localStorage.setItem("enytm_custom_draft", JSON.stringify(draft));
       setDraftToast(true);
       setTimeout(() => setDraftToast(false), 2400);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Push State to History
@@ -6133,7 +6133,7 @@ function CustomizeTeePage() {
     localStorage.removeItem("enytm_custom_draft");
   };
 
-    // Upload handler - saves artwork directly to the active placement
+  // Upload handler - saves artwork directly to the active placement
   const handleFileUpload = (file) => {
     if (!file) return;
     if (file.size > 50 * 1024 * 1024) {
@@ -6298,11 +6298,11 @@ function CustomizeTeePage() {
     // 3. Placement Layout Configurations
     const placementConfigs = {
       "front-center": { left: 0.50, top: 0.27, width: 0.32, height: 0.32 },
-      "back-center":  { left: 0.50, top: 0.31, width: 0.36, height: 0.42 },
-      "sleeve-left":  { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
+      "back-center": { left: 0.50, top: 0.31, width: 0.36, height: 0.42 },
+      "sleeve-left": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
       "sleeve-right": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
-      "sleeves":      { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
-      "right-logo":   { left: 0.63, top: 0.27, width: 0.13, height: 0.13 },
+      "sleeves": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
+      "right-logo": { left: 0.63, top: 0.27, width: 0.13, height: 0.13 },
     };
 
     // 4. Render Active Graphics for this Angle
@@ -6925,7 +6925,7 @@ MORE THAN A MOMENT.`;
 
                   </div>
 
-                  
+
                 </div>
 
                 {/* VIEW SIDE PILL (FRONT / BACK / LEFT / RIGHT) */}
@@ -6945,7 +6945,7 @@ MORE THAN A MOMENT.`;
                   ))}
                 </div>
 
-                </div>
+              </div>
             </div>
           </div>
 
@@ -6963,7 +6963,7 @@ MORE THAN A MOMENT.`;
                     Design your own premium oversized T-shirt with your artwork, text or logo.
                   </p>
                 </div>
-                              </div>
+              </div>
 
               {/* ROW 1: T-SHIRT COLOR */}
               <div className="config-field-group color-field-group">
@@ -7056,63 +7056,63 @@ MORE THAN A MOMENT.`;
               </div>
 
               {/* DESIGN UPLOAD PANEL */}
-                <div className="config-design-row">
-                  {/* UPLOAD DROPZONE */}
-                  <div className="add-design-card">
-                    <div className="label-with-active-tag">
+              <div className="config-design-row">
+                {/* UPLOAD DROPZONE */}
+                <div className="add-design-card">
+                  <div className="label-with-active-tag">
                     <label className="config-label">
                       Design for {activePlacement === "front-center" ? "Front (Center)" : activePlacement === "back-center" ? "Back Center" : activePlacement === "sleeve-left" ? "Left Sleeve" : activePlacement === "sleeve-right" ? "Right Sleeve" : activePlacement === "sleeves" ? "Sleeves" : "Right Logo"}
                     </label>
                     <span className="current-target-tag">Target Placement</span>
                   </div>
-                    {!uploadedDesign ? (
-                      <div
-                        className={`upload-dropzone-v2 ${isDragging ? "is-dragging" : ""}`}
-                        onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setIsDragging(true);
-                        }}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDrop={onDrop}
+                  {!uploadedDesign ? (
+                    <div
+                      className={`upload-dropzone-v2 ${isDragging ? "is-dragging" : ""}`}
+                      onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDragging(true);
+                      }}
+                      onDragLeave={() => setIsDragging(false)}
+                      onDrop={onDrop}
+                    >
+                      <UploadCloud size={24} className="upload-icon" />
+                      <p className="upload-prompt-text">
+                        Drag & drop your artwork here or click to browse
+                      </p>
+                      <div className="format-pills-row">
+                        <span className="format-pill">PNG</span>
+                        <span className="format-pill">JPG</span>
+                        <span className="format-pill">SVG</span>
+                        <span className="format-pill">PDF</span>
+                        <span className="format-pill">300 DPI Rec.</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="uploaded-file-banner">
+                      {uploadedDesign.isImage && (
+                        <img
+                          src={uploadedDesign.dataUrl}
+                          alt="Design Preview"
+                          className="uploaded-thumb"
+                        />
+                      )}
+                      <div className="uploaded-meta">
+                        <p className="file-name-text">{uploadedDesign.name}</p>
+                        <span className="file-size-text">{uploadedDesign.size}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="file-remove-btn"
+                        onClick={() => setUploadedDesign(null)}
+                        title="Remove artwork"
                       >
-                        <UploadCloud size={24} className="upload-icon" />
-                        <p className="upload-prompt-text">
-                          Drag & drop your artwork here or click to browse
-                        </p>
-                        <div className="format-pills-row">
-                          <span className="format-pill">PNG</span>
-                          <span className="format-pill">JPG</span>
-                          <span className="format-pill">SVG</span>
-                          <span className="format-pill">PDF</span>
-                          <span className="format-pill">300 DPI Rec.</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="uploaded-file-banner">
-                        {uploadedDesign.isImage && (
-                          <img
-                            src={uploadedDesign.dataUrl}
-                            alt="Design Preview"
-                            className="uploaded-thumb"
-                          />
-                        )}
-                        <div className="uploaded-meta">
-                          <p className="file-name-text">{uploadedDesign.name}</p>
-                          <span className="file-size-text">{uploadedDesign.size}</span>
-                        </div>
-                        <button
-                          type="button"
-                          className="file-remove-btn"
-                          onClick={() => setUploadedDesign(null)}
-                          title="Remove artwork"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
+              </div>
 
               {/* HIDDEN FILE INPUT */}
               <input
@@ -7141,30 +7141,35 @@ MORE THAN A MOMENT.`;
                       {
                         id: "front-center",
                         label: "Front (Center)",
+                        price: 79,
                         side: "front",
                         renderRect: () => <rect x="14" y="14" width="8" height="6" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "back-center",
                         label: "Back Center",
+                        price: 99,
                         side: "back",
                         renderRect: () => <rect x="13.5" y="12" width="9" height="11" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "sleeve-left",
                         label: "Left Sleeve",
+                        price: 39,
                         side: "left",
                         renderRect: () => <rect x="4" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "sleeve-right",
                         label: "Right Sleeve",
+                        price: 39,
                         side: "right",
                         renderRect: () => <rect x="27" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "right-logo",
                         label: "Right Logo",
+                        price: 39,
                         side: "front",
                         renderRect: () => <rect x="20" y="14" width="4" height="4" rx="1" fill="#d8be9b" />,
                       },
@@ -7198,6 +7203,7 @@ MORE THAN A MOMENT.`;
                             {p.renderRect()}
                           </svg>
                           <span className="placement-label-text">{p.label}</span>
+                          <span className="placement-price-tag">{numTees > 1 ? "+₹40/tee" : "+₹79"}</span>
                         </button>
                       );
                     })}
@@ -7243,7 +7249,7 @@ MORE THAN A MOMENT.`;
                     onClick={() => setShowConfirmModal(true)}
                   >
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-                      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z"/>
+                      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
                     </svg>
                     <span>Order on WhatsApp →</span>
                   </button>
@@ -7413,7 +7419,7 @@ MORE THAN A MOMENT.`;
                   onClick={handleWhatsAppOrder}
                 >
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z"/>
+                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
                   </svg>
                   <span>{isSavingDesign ? "Saving & Preparing WhatsApp..." : "Send Everything on WhatsApp →"}</span>
                 </button>
