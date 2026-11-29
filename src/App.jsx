@@ -5353,7 +5353,6 @@ function CustomizeTeePage() {
   const [viewSide, setViewSide] = useState("front"); // "front", "back", "left", "right"
   const [selectedThumb, setSelectedThumb] = useState(0);
   const [selectedColor, setSelectedColor] = useState("offwhite");
-  const [selectedFabric, setSelectedFabric] = useState("240gsm");
   const [packageType, setPackageType] = useState("single"); // "single" (1 tee), "double" (2 tees)
   const [sizeTee1, setSizeTee1] = useState("L");
   const [sizeTee2, setSizeTee2] = useState("M");
@@ -6189,23 +6188,15 @@ function CustomizeTeePage() {
   };
 
   // Pricing formula matching exact specifications:
-  // Base T-Shirt by Fabric GSM:
-  // 240 GSM: ₹499
-  // 280 GSM: ₹599
-  // 300 GSM (French Terry): ₹699
+  // Base T-Shirt: ₹499
   // Placements:
   // Front Print: ₹79
   // Right Logo: ₹39
   // Back Print: ₹99
   // Left Sleeve: ₹39
   // Right Sleeve: ₹39
-  const baseTeePrice = selectedFabric === "280gsm" ? 599 : (selectedFabric === "french-terry" || selectedFabric === "300gsm") ? 699 : 499;
-  const fabricGsmLabel = selectedFabric === "280gsm" ? "280 GSM" : (selectedFabric === "french-terry" || selectedFabric === "300gsm") ? "300 GSM" : "240 GSM";
-  const fabricName = selectedFabric === "280gsm"
-    ? "Boxy Fit Oversized T-Shirt (280 GSM)"
-    : (selectedFabric === "french-terry" || selectedFabric === "300gsm")
-      ? "Boxy Fit Oversized T-Shirt (300 GSM)"
-      : "Boxy Fit Oversized T-Shirt";
+  const baseTeePrice = 499;
+  const fabricName = "Boxy Fit Oversized T-Shirt";
   const numTees = Math.max(1, quantity);
 
   const hasFrontPrint = Boolean(
@@ -6426,7 +6417,6 @@ function CustomizeTeePage() {
         body: JSON.stringify({
           color: currentColorObj.name,
           fabric: fabricName,
-          fabricGsm: fabricGsmLabel,
           sizes: [sizeTee1],
           quantity: numTees,
           placement,
@@ -6558,8 +6548,7 @@ I want to customize my T-shirt.
 Here are my details:
 
 👕 Product: Boxy Fit Oversized T-Shirt
-🧵 Fabric: ${fabricName}
-💰 Blank T-shirt (${fabricGsmLabel}): ₹${baseTeePrice}
+💰 Blank T-shirt: ₹${baseTeePrice}
 🎨 Colour: ${currentColorObj.name}
 📏 Size: ${sizesText}
 🔢 Quantity: ${numTees}
@@ -6574,7 +6563,7 @@ ${frontUrl ? `• Front View: ${frontUrl}\n` : ""}${backUrl ? `• Back View: ${
 (ℹ️ Note: High-res mockups have also been saved to my device downloads and attached)
 
 💰 Price Breakdown:
-• Base T-shirt (${fabricGsmLabel}): ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})
+• Base T-shirt: ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})
 ${hasFrontPrint ? `• Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)\n` : ""}${hasLogoPrint ? `• Right Logo Print: ₹${logoPrintFee * numTees} (${numTees} × ₹39)\n` : ""}${hasBackPrint ? `• Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)\n` : ""}${hasLeftSleeve ? `• Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)\n` : ""}${hasRightSleeve ? `• Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)\n` : ""}• Shipping: FREE
 Total: ₹${orderTotal}
 
@@ -7009,23 +6998,30 @@ MORE THAN A MOMENT.`;
                 </div>
               </div>
 
-              {/* ROW 2: FABRIC & QUANTITY (BALANCED PAIR) */}
-              <div className="config-fabric-qty-row">
-                <div className="config-field-group fabric-col">
-                  <label className="config-label">
-                    Fabric <HelpCircle size={12} className="info-icon" />
-                  </label>
-                  <div className="select-wrapper">
-                    <select
-                      className="custom-select"
-                      value={selectedFabric}
-                      onChange={(e) => setSelectedFabric(e.target.value)}
+              {/* ROW 2: SIZE SELECTION & QUANTITY (BALANCED ROW) */}
+              <div className="config-size-qty-row">
+                <div className="config-field-group size-field-group">
+                  <div className="label-with-action">
+                    <label className="config-label">Select Size</label>
+                    <button
+                      type="button"
+                      className="size-guide-modal-btn"
+                      onClick={() => setShowSizeGuide(true)}
                     >
-                      <option value="240gsm">Boxy Fit Oversized T-Shirt - ₹499</option>
-                      <option value="280gsm">Boxy Fit Oversized T-Shirt (280 GSM) - ₹599</option>
-                      <option value="french-terry">Boxy Fit Oversized T-Shirt (300 GSM) - ₹699</option>
-                    </select>
-                    <ChevronDown size={14} className="select-chevron" />
+                      <Ruler size={12} /> <span>Size Guide</span>
+                    </button>
+                  </div>
+                  <div className="size-pills-row">
+                    {["S", "M", "L", "XL", "XXL"].map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        className={`size-pill-btn ${sizeTee1 === sz ? "is-selected" : ""}`}
+                        onClick={() => setSizeTee1(sz)}
+                      >
+                        {sz}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -7050,32 +7046,6 @@ MORE THAN A MOMENT.`;
                       <Plus size={13} />
                     </button>
                   </div>
-                </div>
-              </div>
-
-              {/* ROW 3: SIZE SELECTION (FULL WIDTH) */}
-              <div className="config-field-group size-field-group">
-                <div className="label-with-action">
-                  <label className="config-label">Select Size</label>
-                  <button
-                    type="button"
-                    className="size-guide-modal-btn"
-                    onClick={() => setShowSizeGuide(true)}
-                  >
-                    <Ruler size={12} /> <span>Size Guide</span>
-                  </button>
-                </div>
-                <div className="size-pills-row">
-                  {["S", "M", "L", "XL", "XXL"].map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      className={`size-pill-btn ${sizeTee1 === sz ? "is-selected" : ""}`}
-                      onClick={() => setSizeTee1(sz)}
-                    >
-                      {sz}
-                    </button>
-                  ))}
                 </div>
               </div>
 
@@ -7240,7 +7210,7 @@ MORE THAN A MOMENT.`;
               {/* ROW 5: DETAILED ORDER SUMMARY BREAKDOWN */}
               <div className="order-summary-breakdown-card">
                 <div className="summary-line-item">
-                  <span>Base {currentColorObj.name} {fabricName} × {numTees}</span>
+                  <span>Base {currentColorObj.name} Boxy Fit Tee × {numTees}</span>
                   <span>₹{baseTeePrice * numTees}</span>
                 </div>
                 {hasFrontPrint && (
@@ -7413,8 +7383,8 @@ MORE THAN A MOMENT.`;
                   <strong>Boxy Fit Oversized T-Shirt</strong>
                 </div>
                 <div className="spec-row">
-                  <span>Fabric:</span>
-                  <strong>{fabricName} (Base: ₹{baseTeePrice})</strong>
+                  <span>Base Price:</span>
+                  <strong>₹{baseTeePrice}</strong>
                 </div>
                 <div className="spec-row">
                   <span>Garment Color:</span>
