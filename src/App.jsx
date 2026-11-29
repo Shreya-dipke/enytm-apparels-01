@@ -6188,14 +6188,14 @@ function CustomizeTeePage() {
   };
 
   // Pricing formula matching exact specifications:
-  // Base T-Shirt: ₹499
+  // Base T-Shirt: ₹799
   // Placements:
   // Front Print: ₹79
   // Right Logo: ₹39
   // Back Print: ₹99
   // Left Sleeve: ₹39
   // Right Sleeve: ₹39
-  const baseTeePrice = 499;
+  const baseTeePrice = 799;
   const fabricName = "Boxy Fit Oversized T-Shirt";
   const numTees = Math.max(1, quantity);
 
