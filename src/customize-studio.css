@@ -1181,7 +1181,13 @@
 }
 
 .placement-price-tag {
-  display: none !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #d8be9b !important;
+  line-height: 1 !important;
+  margin-top: 3px !important;
+  opacity: 0.9 !important;
+  display: block !important;
 }
 
 .placement-mini-btn.is-selected .placement-price-tag {

@@ -6881,19 +6881,25 @@ function CustomizeTeePage() {
     (uploadedDesign && uploadedDesign.dataUrl)
   );
 
-  // Customization pricing: ₹79 for first T-shirt; +₹40 per additional T-shirt from 2nd
-  // eg: 1 tee: base + 79; 2 tees: (2 * base) + 119; 3 tees: (3 * base) + 159
+  // 1. Customization base handling fee: ₹79 for first T-shirt; +₹40 per additional T-shirt from 2nd
+  // eg: 1 tee: 79; 2 tees: 119; 3 tees: 159
   const customizationFee = hasAnyCustomization
     ? (numTees >= 1 ? 79 + (numTees - 1) * 40 : 0)
     : 0;
   const customizationFeePerTee = numTees > 0 ? customizationFee / numTees : 0;
-  const frontPrintFee = customizationFee;
-  const logoPrintFee = 0;
-  const backPrintFee = 0;
-  const leftSleeveFee = 0;
-  const rightSleeveFee = 0;
-  const printPlacementFee = 0;
-  const orderTotal = (baseTeePrice * numTees) + customizationFee;
+
+  // 2. Separate print placement charges (Front: ₹79, Logo: ₹39, Back: ₹99, Sleeves: ₹39 each):
+  const frontPrintFee = hasFrontPrint ? 79 : 0;
+  const logoPrintFee = hasLogoPrint ? 39 : 0;
+  const backPrintFee = hasBackPrint ? 99 : 0;
+  const leftSleeveFee = hasLeftSleeve ? 39 : 0;
+  const rightSleeveFee = hasRightSleeve ? 39 : 0;
+
+  const totalPrintsFeePerTee = frontPrintFee + logoPrintFee + backPrintFee + leftSleeveFee + rightSleeveFee;
+  const printPlacementFee = totalPrintsFeePerTee * numTees;
+
+  // 3. Order Total: Base tees + Customization fee + Separate print placement charges
+  const orderTotal = (baseTeePrice * numTees) + customizationFee + printPlacementFee;
 
   // State for download mockup indicator
   const [isDownloadingMockup, setIsDownloadingMockup] = useState(false);
@@ -7234,7 +7240,7 @@ ${customizationDetailsText}
 ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my T-shirt will look from the front, back, left and right sides? I'd love to have a look before confirming.
 
 *💰 Price Details*
-- T-shirt: ₹${baseTeePrice * numTees}${hasAnyCustomization ? `\n- Customization: ₹${customizationFee} (${numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})` : ""}
+- Base T-shirt: ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})${hasAnyCustomization ? `\n- Customization Fee: ₹${customizationFee} (${numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})` : ""}${hasFrontPrint ? `\n- Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)` : ""}${hasLogoPrint ? `\n- Right Logo Print: ₹${logoPrintFee * numTees} (${numTees} × ₹39)` : ""}${hasBackPrint ? `\n- Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)` : ""}${hasLeftSleeve ? `\n- Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasRightSleeve ? `\n- Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)` : ""}
 - Shipping: FREE
 - *Total: ₹${orderTotal}*
 
@@ -7816,7 +7822,7 @@ Can't wait to wear my ENYTM!
                         Print Placement <HelpCircle size={12} className="info-icon" />
                       </label>
                       <span className="single-printing-cost-pill">
-                        Printing Cost: {numTees === 1 ? "₹79" : `₹${customizationFee} (₹79 + ₹40/add'l)`}
+                        Customization Fee: {numTees === 1 ? "₹79" : `₹${customizationFee} (₹79 + ₹40/add'l)`}
                       </span>
                     </div>
                     <span className="placement-interactive-hint">Moveable print</span>
@@ -7826,30 +7832,35 @@ Can't wait to wear my ENYTM!
                       {
                         id: "front-center",
                         label: "Front (Center)",
+                        price: 79,
                         side: "front",
                         renderRect: () => <rect x="14" y="14" width="8" height="6" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "back-center",
                         label: "Back Center",
+                        price: 99,
                         side: "back",
                         renderRect: () => <rect x="13.5" y="12" width="9" height="11" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "sleeve-left",
                         label: "Left Sleeve",
+                        price: 39,
                         side: "left",
                         renderRect: () => <rect x="4" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "sleeve-right",
                         label: "Right Sleeve",
+                        price: 39,
                         side: "right",
                         renderRect: () => <rect x="27" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
                       },
                       {
                         id: "right-logo",
                         label: "Right Logo",
+                        price: 39,
                         side: "front",
                         renderRect: () => <rect x="20" y="14" width="4" height="4" rx="1" fill="#d8be9b" />,
                       },
@@ -7883,6 +7894,7 @@ Can't wait to wear my ENYTM!
                             {p.renderRect()}
                           </svg>
                           <span className="placement-label-text">{p.label}</span>
+                          <span className="placement-price-tag">+₹{p.price}</span>
                         </button>
                       );
                     })}
@@ -7902,6 +7914,36 @@ Can't wait to wear my ENYTM!
                   <div className="summary-line-item">
                     <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? `: ₹79 + ${numTees - 1} × ₹40` : ""})</span>
                     <span>+₹{customizationFee}</span>
+                  </div>
+                )}
+                {hasFrontPrint && (
+                  <div className="summary-line-item">
+                    <span>Front (Center) Print ({numTees} × ₹79)</span>
+                    <span>+₹{frontPrintFee * numTees}</span>
+                  </div>
+                )}
+                {hasLogoPrint && (
+                  <div className="summary-line-item">
+                    <span>Right Logo Print ({numTees} × ₹39)</span>
+                    <span>+₹{logoPrintFee * numTees}</span>
+                  </div>
+                )}
+                {hasBackPrint && (
+                  <div className="summary-line-item">
+                    <span>Back Center Print ({numTees} × ₹99)</span>
+                    <span>+₹{backPrintFee * numTees}</span>
+                  </div>
+                )}
+                {hasLeftSleeve && (
+                  <div className="summary-line-item">
+                    <span>Left Sleeve Print ({numTees} × ₹39)</span>
+                    <span>+₹{leftSleeveFee * numTees}</span>
+                  </div>
+                )}
+                {hasRightSleeve && (
+                  <div className="summary-line-item">
+                    <span>Right Sleeve Print ({numTees} × ₹39)</span>
+                    <span>+₹{rightSleeveFee * numTees}</span>
                   </div>
                 )}
                 <div className="summary-line-item highlight-delivery">
@@ -8049,8 +8091,38 @@ Can't wait to wear my ENYTM!
                 </div>
                 {hasAnyCustomization && (
                   <div className="spec-row">
-                    <span>Customization Charges:</span>
+                    <span>Customization Fee:</span>
                     <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})</strong>
+                  </div>
+                )}
+                {hasFrontPrint && (
+                  <div className="spec-row">
+                    <span>Front (Center) Print:</span>
+                    <strong>+₹{frontPrintFee * numTees} ({numTees} × ₹79)</strong>
+                  </div>
+                )}
+                {hasLogoPrint && (
+                  <div className="spec-row">
+                    <span>Right Logo Print:</span>
+                    <strong>+₹{logoPrintFee * numTees} ({numTees} × ₹39)</strong>
+                  </div>
+                )}
+                {hasBackPrint && (
+                  <div className="spec-row">
+                    <span>Back Center Print:</span>
+                    <strong>+₹{backPrintFee * numTees} ({numTees} × ₹99)</strong>
+                  </div>
+                )}
+                {hasLeftSleeve && (
+                  <div className="spec-row">
+                    <span>Left Sleeve Print:</span>
+                    <strong>+₹{leftSleeveFee * numTees} ({numTees} × ₹39)</strong>
+                  </div>
+                )}
+                {hasRightSleeve && (
+                  <div className="spec-row">
+                    <span>Right Sleeve Print:</span>
+                    <strong>+₹{rightSleeveFee * numTees} ({numTees} × ₹39)</strong>
                   </div>
                 )}
                 <div className="spec-row">
