@@ -7240,7 +7240,7 @@ ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my 
 
 *💰 Price Details*
 - Base T-shirt: ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})
-- Customization Fee: ₹${customizationFee} (${numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})${hasFrontPrint ? `\n- Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)` : ""}${hasLogoPrint ? `\n- Right Logo Print: ₹${logoPrintFee * numTees} (${numTees} × ₹39)` : ""}${hasBackPrint ? `\n- Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)` : ""}${hasLeftSleeve ? `\n- Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasRightSleeve ? `\n- Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)` : ""}
+- Customization Fee: ₹${customizationFee} (${numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})${hasFrontPrint ? `\n- Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)` : ""}${hasLogoPrint ? `\n- Right Logo Print: ₹${logoPrintFee * numTees} (${numTees} × ₹39)` : ""}${hasBackPrint ? `\n- Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)` : ""}${hasLeftSleeve ? `\n- Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasRightSleeve ? `\n- Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)` : ""}
 - Shipping: FREE
 - *Total: ₹${orderTotal}*
 
@@ -7822,7 +7822,7 @@ Can't wait to wear my ENYTM!
                         Print Placement <HelpCircle size={12} className="info-icon" />
                       </label>
                       <span className="single-printing-cost-pill">
-                        Customization Fee: {numTees === 1 ? "₹79" : `₹${customizationFee} (₹79 + ₹40/add'l)`}
+                        Customization Fee: {numTees === 1 ? "₹79" : `₹${customizationFee} (${numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})`}
                       </span>
                     </div>
                     <span className="placement-interactive-hint">Moveable print</span>
@@ -7911,7 +7911,7 @@ Can't wait to wear my ENYTM!
                   <span>₹{baseTeePrice * numTees}</span>
                 </div>
                 <div className="summary-line-item">
-                  <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? `: ₹79 + ${numTees - 1} × ₹40` : ""})</span>
+                  <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? `: ${numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`}` : ""})</span>
                   <span>+₹{customizationFee}</span>
                 </div>
                 {hasFrontPrint && (
@@ -8089,7 +8089,7 @@ Can't wait to wear my ENYTM!
                 </div>
                 <div className="spec-row">
                   <span>Customization Fee:</span>
-                  <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})</strong>
+                  <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})</strong>
                 </div>
                 {hasFrontPrint && (
                   <div className="spec-row">
