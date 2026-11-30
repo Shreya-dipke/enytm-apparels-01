@@ -1,3 +1,4 @@
+
 import dns from "dns";
 try { dns.setDefaultResultOrder("ipv4first"); } catch (e) { }
 if (process.platform === "win32") {
@@ -9,17 +10,13 @@ import { db } from "./mongo-db.js";
 async function updateSample() {
   const mongo = await db.connect();
   const col = mongo.collection("products");
-  const p1 = (await col.findOne({ id: 2 })) || (await col.findOne({}));
-  if (!p1) {
-    console.log("No product found to seed.");
-    return;
-  }
-  const pId = p1.id;
+  const p1 = await col.findOne({ id: 1 });
+  if (!p1) return;
 
   const colorVariants = [
     {
       id: "var-sm-ow",
-      productId: pId,
+      productId: 1,
       colorName: "Off White",
       colorHex: "#F2E9DA",
       colorFamily: "White",
@@ -48,7 +45,7 @@ async function updateSample() {
     },
     {
       id: "var-sm-oc",
-      productId: pId,
+      productId: 1,
       colorName: "Dark Olive Charcoal",
       colorHex: "#14170D",
       colorFamily: "Olive",
@@ -77,7 +74,7 @@ async function updateSample() {
     },
     {
       id: "var-sm-cb",
-      productId: pId,
+      productId: 1,
       colorName: "Dark Carob Brown",
       colorHex: "#1F1511",
       colorFamily: "Brown",
@@ -106,7 +103,7 @@ async function updateSample() {
     },
     {
       id: "var-sm-jb",
-      productId: pId,
+      productId: 1,
       colorName: "Jet Black",
       colorHex: "#101010",
       colorFamily: "Black",
@@ -117,12 +114,11 @@ async function updateSample() {
       primaryImage: "/customize/tee-front-black.jpg",
       image: "/customize/tee-front-black.jpg",
       images: [
-        "/customize/tee-front-black.jpg",
-        "/customize/tee-back.jpg"
+        "/customize/tee-front-black.jpg"
       ],
       video: "",
       sizes: ["S", "M", "L", "XL", "XXL"],
-      sizeStock: { XS: 0, S: 6, M: 10, L: 10, XL: 4, XXL: 2 },
+      sizeStock: { XS: 0, S: 5, M: 10, L: 10, XL: 5, XXL: 2 },
       sizeSkus: { S: "ENY-SM-JB-S", M: "ENY-SM-JB-M", L: "ENY-SM-JB-L", XL: "ENY-SM-JB-XL", XXL: "ENY-SM-JB-XXL" },
       sizeEnabled: { XS: false, S: true, M: true, L: true, XL: true, XXL: true },
       stock: 32,
@@ -133,27 +129,24 @@ async function updateSample() {
     }
   ];
 
-  const totalStock = colorVariants.reduce((sum, v) => sum + (v.stock || 0), 0);
+  const totalStock = colorVariants.reduce((sum, v) => sum + v.stock, 0);
 
-  await col.updateOne(
-    { id: pId },
-    {
-      $set: {
-        configType: "multi-color",
-        defaultVariantId: "var-sm-ow",
-        colorVariants: colorVariants,
-        stock: totalStock,
-        color: "Off White",
-        updatedAt: new Date().toISOString()
-      }
+  await col.updateOne({ id: 1 }, {
+    $set: {
+      configType: "multi",
+      colorVariants,
+      defaultVariantId: "var-sm-ow",
+      stock: totalStock,
+      image: "/customize/tee-front-offwhite.jpg",
+      images: colorVariants[0].images
     }
-  );
+  });
 
-  console.log(`Updated Product #${pId} (${p1.name}) with 4 color variants. Total Stock: ${totalStock}`);
+  delete db.cacheTimestamps["products"];
+  console.log("Product #1 updated with 4 color variants! Total stock:", totalStock);
   process.exit(0);
 }
-
 updateSample().catch(err => {
-  console.error("Update sample failed:", err);
+  console.error(err);
   process.exit(1);
 });
