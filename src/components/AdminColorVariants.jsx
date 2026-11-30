@@ -319,19 +319,6 @@ export default function AdminColorVariants({
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }} onClick={e => e.stopPropagation()}>
-                  {/* DUPLICATE BUTTON */}
-                  {configType === "multi" && (
-                    <button
-                      type="button"
-                      className="admin-text-btn"
-                      title="Duplicate Variant (clones sizes & resets stock to 0)"
-                      onClick={() => duplicate(v)}
-                      style={{ padding: "5px 10px", fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px", color: "#aaa" }}
-                    >
-                      <Copy size={12} /> Duplicate
-                    </button>
-                  )}
-
                   {/* REMOVE BUTTON */}
                   {configType === "multi" && variants.length > 1 && (
                     <button
@@ -660,16 +647,6 @@ export default function AdminColorVariants({
                   {/* VARIANT FOOTER ACTIONS */}
                   <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", borderTop: "1px solid #242424", paddingTop: "14px" }}>
                     <div style={{ display: "flex", gap: "8px" }}>
-                      {configType === "multi" && (
-                        <button
-                          type="button"
-                          className="btn outline"
-                          style={{ padding: "6px 12px", fontSize: "10px" }}
-                          onClick={() => duplicate(v)}
-                        >
-                          <Copy size={11} /> DUPLICATE
-                        </button>
-                      )}
                       {configType === "multi" && variants.length > 1 && (
                         <button
                           type="button"
