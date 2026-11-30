@@ -625,7 +625,7 @@ function Home() {
         {/* Background media: wide clean model image for desktop, mobile banner for mobile */}
         <div className="hero-bg-container">
           <picture className="hero-responsive-pic">
-            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign.jpg" />
+            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign-v2.jpg" />
             <img
               src="/enytm-hero-desktop.jpg"
               alt="ENYTM - Your Everyday. Redefined."
