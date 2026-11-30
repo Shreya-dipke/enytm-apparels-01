@@ -82,7 +82,7 @@ import "./index.css";
 import "./customize-studio.css";
 import { getDynamicGarmentImage } from "./utils/garmentColorEngine";
 import AdminColorVariants from "./components/AdminColorVariants";
-import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify } from "./utils/variantHelpers";
+import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify, DEFAULT_SIZES } from "./utils/variantHelpers";
 
 let globalProductsCache = (() => {
   try {
@@ -9250,7 +9250,7 @@ function AdminProducts({ products, reload }) {
   const [message, setMessage] = useState("");
   const [isAddingNewCategory, setIsAddingNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
-  const [expandedProductIds, setExpandedProductIds] = useState(new Set());
+  const [expandedProductIds, setExpandedProductIds] = useState({});
   const [adminSearch, setAdminSearch] = useState("");
   const [adminCategoryFilter, setAdminCategoryFilter] = useState("all");
 
@@ -9269,12 +9269,11 @@ function AdminProducts({ products, reload }) {
   }, [products, p.category]);
 
   const toggleExpand = (productId) => {
-    setExpandedProductIds(prev => {
-      const next = new Set(prev);
-      if (next.has(productId)) next.delete(productId);
-      else next.add(productId);
-      return next;
-    });
+    const key = String(productId);
+    setExpandedProductIds(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
   };
 
   const startEdit = (product) => {
@@ -9725,7 +9724,8 @@ function AdminProducts({ products, reload }) {
               .map((product) => {
                 const norm = normalizeProduct(product);
                 const pVariants = norm.colorVariants || [];
-                const isExpanded = expandedProductIds.has(product.id);
+                const prodKey = String(product.id ?? product._id);
+                const isExpanded = Boolean(expandedProductIds[prodKey]);
                 const discount = Number(product.oldPrice) > Number(product.price)
                   ? Math.round((1 - Number(product.price) / Number(product.oldPrice)) * 100)
                   : 0;
@@ -9800,27 +9800,41 @@ function AdminProducts({ products, reload }) {
                       </td>
 
                       {/* VARIANTS ACCORDION BUTTON */}
-                      <td>
+                      <td
+                        onClick={() => toggleExpand(prodKey)}
+                        style={{ cursor: "pointer", userSelect: "none" }}
+                        title="Click to expand/collapse color variants"
+                      >
                         <button
                           type="button"
-                          onClick={() => toggleExpand(product.id)}
+                          className="icon-btn admin-variant-pill-btn"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleExpand(prodKey);
+                          }}
                           style={{
-                            padding: "4px 10px",
+                            padding: "5px 12px",
                             fontSize: "11px",
                             fontWeight: "800",
-                            background: isExpanded ? "#c5b398" : "#222",
-                            color: isExpanded ? "#000" : "#c5b398",
-                            border: "1px solid #444",
-                            borderRadius: "2px",
+                            background: isExpanded ? "#c5b398 !important" : "#1e1e1e !important",
+                            color: isExpanded ? "#000000 !important" : "#c5b398 !important",
+                            border: isExpanded ? "1px solid #c5b398 !important" : "1px solid #444 !important",
+                            borderRadius: "3px",
                             cursor: "pointer",
                             display: "inline-flex",
                             alignItems: "center",
                             gap: "6px",
-                            letterSpacing: ".06em"
+                            letterSpacing: ".06em",
+                            transition: "all 0.15s ease"
                           }}
                         >
-                          <span>{pVariants.length} {pVariants.length === 1 ? "COLOR" : "COLORS"}</span>
-                          <span>{isExpanded ? "▲" : "▼"}</span>
+                          <span style={{ color: "inherit", fontWeight: "inherit" }}>
+                            {pVariants.length} {pVariants.length === 1 ? "COLOR" : "COLORS"}
+                          </span>
+                          <span style={{ color: "inherit", fontWeight: "bold" }}>
+                            {isExpanded ? "▲" : "▼"}
+                          </span>
                         </button>
                       </td>
 
