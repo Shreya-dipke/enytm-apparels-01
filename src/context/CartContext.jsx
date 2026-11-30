@@ -213,13 +213,22 @@ export function CartProvider({children}) {
 
   const addToCart = (product, size = "M", options = {}) => {
     const prodId = product?.id ?? product?._id;
-    const key = `${prodId}-${size}`;
+    const variantId = options.variantId || product?.selectedVariantId || product?.variantId || "default";
+    const key = `${prodId}-${variantId}-${size}`;
     unmarkCartKeyDeleted(key);
+
+    const itemPrice = typeof options.price !== "undefined"
+      ? Number(options.price)
+      : (product?.priceOverride ? Number(product.priceOverride) : Number(product?.price || 0));
+    const itemImage = options.image || product?.primaryImage || product?.image;
+    const colorName = options.colorName || product?.colorName || null;
+    const colorHex = options.colorHex || product?.colorHex || null;
+    const variantSku = options.variantSku || product?.sku || null;
 
     // Trigger Luxury Fly-To-Cart Animation
     if (options.triggerFly !== false) {
       flyToCart({
-        imageUrl: options.image || product?.image,
+        imageUrl: itemImage,
         startElement: options.startElement,
         event: options.event
       });
@@ -230,7 +239,20 @@ export function CartProvider({children}) {
       const old = list.find(i => i.key === key);
       const updated = old
         ? list.map(i => i.key === key ? { ...i, qty: i.qty + 1, selected: true } : i)
-        : [...list, { ...product, id: prodId, size, qty: 1, key, selected: true }];
+        : [...list, {
+            ...product,
+            id: prodId,
+            variantId,
+            variantSku,
+            colorName,
+            colorHex,
+            price: itemPrice,
+            image: itemImage,
+            size,
+            qty: 1,
+            key,
+            selected: true
+          }];
 
       // Immediately write to local storage so page reload never loses the newly added item
       try {
@@ -272,7 +294,8 @@ export function CartProvider({children}) {
     const list = Array.isArray(items) ? items : [];
     const target = list.find(i => i.key === key);
     if (!target || !newSize || target.size === newSize) return list;
-    const newKey = `${target.id}-${newSize}`;
+    const variantId = target.variantId || "default";
+    const newKey = `${target.id}-${variantId}-${newSize}`;
     unmarkCartKeyDeleted(newKey);
     const existing = list.find(i => i.key === newKey);
     let updated;

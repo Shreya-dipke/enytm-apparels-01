@@ -81,6 +81,8 @@ import { api } from "./api";
 import "./index.css";
 import "./customize-studio.css";
 import { getDynamicGarmentImage } from "./utils/garmentColorEngine";
+import AdminColorVariants from "./components/AdminColorVariants";
+import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify } from "./utils/variantHelpers";
 
 let globalProductsCache = (() => {
   try {
@@ -324,12 +326,67 @@ function Navbar({ onSearch }) {
 function ProductCard({ product }) {
   const { addToCart, wishlist, toggleWishlist } = useCart();
   const [added, setAdded] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Derive swatches from product or its variants
+  const swatches = useMemo(() => {
+    if (Array.isArray(product?.swatches) && product.swatches.length) return product.swatches;
+    if (Array.isArray(product?.colorVariants) && product.colorVariants.length) {
+      return product.colorVariants.filter(v => v.isActive !== false).map(v => ({
+        id: v.id,
+        colorName: v.colorName,
+        colorHex: v.colorHex,
+        slug: v.slug,
+        primaryImage: v.primaryImage || (v.images && v.images[0]) || "",
+        images: v.images || [],
+        price: v.priceOverride ? Number(v.priceOverride) : product.price,
+        oldPrice: v.mrpOverride ? Number(v.mrpOverride) : product.oldPrice,
+        sku: v.sku
+      }));
+    }
+    return [];
+  }, [product]);
+
+  const [activeSlug, setActiveSlug] = useState(
+    product?.variantSlug || (swatches[0]?.slug) || null
+  );
+
+  useEffect(() => {
+    if (product?.variantSlug) {
+      setActiveSlug(product.variantSlug);
+    } else if (swatches.length && !activeSlug) {
+      setActiveSlug(swatches[0]?.slug);
+    }
+  }, [product?.variantSlug, swatches]);
+
   if (!product) return null;
+
+  const currentVariant = swatches.find(s => s.slug === activeSlug) || swatches[0] || null;
   const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
   const liked = safeWishlist.includes(product.id);
   const isComingSoon = Boolean(product.comingSoon || product.category === "Hoodies" || product.category === "Sweatshirts" || product.category === "Lowers");
-  const stock = Math.max(0, Number(product.stock || 0));
+  
+  const currentStock = currentVariant?.stock ?? product.stock ?? 0;
+  const stock = Math.max(0, Number(currentStock));
   const outOfStock = !isComingSoon && stock <= 0;
+
+  const currentPrice = currentVariant?.price ? Number(currentVariant.price) : Number(product.price || 0);
+  const currentOldPrice = currentVariant?.oldPrice ? Number(currentVariant.oldPrice) : Number(product.oldPrice || 0);
+  const hasDiscount = !isComingSoon && currentOldPrice > currentPrice;
+  const discountPct = hasDiscount ? Math.round(((currentOldPrice - currentPrice) / currentOldPrice) * 100) : 0;
+
+  const primaryImg = currentVariant?.primaryImage || product.image || "";
+  const secondaryImg = (currentVariant?.images && currentVariant.images[1]) || product.image2 || null;
+  const displayImg = (isHovered && secondaryImg) ? secondaryImg : primaryImg;
+
+  const targetProductId = product.parentId || product.id;
+  const targetColorSlug = currentVariant?.slug || product.variantSlug || "";
+  const pdpLink = `/product/${targetProductId}${targetColorSlug ? `?color=${targetColorSlug}` : ""}`;
+
+  const displayTitle = currentVariant?.colorName && swatches.length > 1
+    ? `${product.baseName || product.name.split(" — ")[0]} — ${currentVariant.colorName}`
+    : product.name;
+
   const add = (e) => {
     if (e) {
       e.preventDefault();
@@ -337,17 +394,24 @@ function ProductCard({ product }) {
     }
     if (outOfStock || isComingSoon) return;
     addToCart(product, "M", {
+      variantId: currentVariant?.id,
+      colorName: currentVariant?.colorName,
+      colorHex: currentVariant?.colorHex,
+      variantSku: currentVariant?.sku,
+      price: currentPrice,
       startElement: e?.currentTarget,
-      image: normalizeImageUrl(product.image) || product.image
+      image: normalizeImageUrl(displayImg) || displayImg
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
   };
-  const hasDiscount = !isComingSoon && Number(product.oldPrice) > Number(product.price);
-  const discountPct = hasDiscount ? Math.round(((Number(product.oldPrice) - Number(product.price)) / Number(product.oldPrice)) * 100) : 0;
 
   return (
-    <article className={`product-card ${isComingSoon ? "product-coming-soon" : ""}`}>
+    <article
+      className={`product-card ${isComingSoon ? "product-coming-soon" : ""}`}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="product-image">
         {product.badge && !outOfStock && !isComingSoon ? (
           <span className="product-badge">{product.badge}</span>
@@ -370,10 +434,10 @@ function ProductCard({ product }) {
           <Heart size={16} fill={liked ? "currentColor" : "none"} />
         </button>
 
-        <Link to={`/product/${product.id}`} className="product-card-img-link">
+        <Link to={pdpLink} className="product-card-img-link">
           <img
-            src={normalizeImageUrl(product.image) || ""}
-            alt={product.name}
+            src={normalizeImageUrl(displayImg) || ""}
+            alt={displayTitle}
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -393,14 +457,56 @@ function ProductCard({ product }) {
       </div>
 
       <div className="product-info">
-        <Link to={`/product/${product.id}`} className="product-card-title-link">
-          <h3>{product.name}</h3>
+        {/* COLOR SWATCHES BAR ON CARD */}
+        {swatches.length > 1 && (
+          <div className="product-card-swatches-row" style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", flexWrap: "wrap" }}>
+            {swatches.slice(0, 5).map(s => {
+              const isSelected = s.slug === activeSlug;
+              return (
+                <button
+                  key={s.id || s.slug}
+                  type="button"
+                  className={`card-color-dot ${isSelected ? "active" : ""}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setActiveSlug(s.slug);
+                  }}
+                  onMouseEnter={() => setActiveSlug(s.slug)}
+                  title={s.colorName}
+                  style={{
+                    width: isSelected ? "13px" : "11px",
+                    height: isSelected ? "13px" : "11px",
+                    borderRadius: "50%",
+                    backgroundColor: s.colorHex || "#141414",
+                    border: isSelected ? "2px solid #c5b398" : "1px solid rgba(255,255,255,0.3)",
+                    boxShadow: isSelected ? "0 0 4px rgba(197,179,152,0.6)" : "none",
+                    cursor: "pointer",
+                    padding: 0,
+                    transition: "all 0.15s ease"
+                  }}
+                />
+              );
+            })}
+            {swatches.length > 5 && (
+              <span style={{ fontSize: "9px", color: "#888", fontWeight: "700" }}>
+                +{swatches.length - 5}
+              </span>
+            )}
+            <span style={{ fontSize: "9.5px", color: "#aaa", marginLeft: "auto", textTransform: "uppercase", letterSpacing: ".04em" }}>
+              {currentVariant?.colorName || ""}
+            </span>
+          </div>
+        )}
+
+        <Link to={pdpLink} className="product-card-title-link">
+          <h3>{displayTitle}</h3>
         </Link>
 
         <div className="product-card-pricing-row">
           <div className="product-card-prices">
-            <strong>₹{Number(product.price).toLocaleString("en-IN")}</strong>
-            {hasDiscount && <del>₹{Number(product.oldPrice).toLocaleString("en-IN")}</del>}
+            <strong>₹{currentPrice.toLocaleString("en-IN")}</strong>
+            {hasDiscount && <del>₹{currentOldPrice.toLocaleString("en-IN")}</del>}
           </div>
           {hasDiscount && (
             <span className="product-discount-pill">
@@ -415,7 +521,7 @@ function ProductCard({ product }) {
             className={`card-add-to-cart-btn ${added ? "added" : ""}`}
             onClick={add}
             disabled={outOfStock}
-            aria-label={outOfStock ? "Out of Stock" : added ? "Added to Cart" : `Add ${product.name} to Cart`}
+            aria-label={outOfStock ? "Out of Stock" : added ? "Added to Cart" : `Add ${displayTitle} to Cart`}
           >
             <ShoppingCart size={14} className="btn-cart-icon" />
             <span className="btn-cart-text">
@@ -848,11 +954,19 @@ function Shop() {
   const requested = params.get("category") || "All";
   const [sort, setSort] = useState("featured");
   const [category, setCategory] = useState(requested);
+  const [selectedColor, setSelectedColor] = useState("all");
+  const [selectedSize, setSelectedSize] = useState("all");
   const [viewMode, setViewMode] = useState("grid");
   const resultsRef = useRef(null);
+
   useEffect(() => {
     setCategory(requested);
   }, [requested]);
+
+  const flattenedCatalog = useMemo(() => {
+    return flattenProductsForStorefront(products);
+  }, [products]);
+
   const categoryKey = (value) => {
     const s = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     if (!s || s === "all") return "all";
@@ -863,15 +977,34 @@ function Shop() {
     if (s.includes("baggy") || s.includes("lower") || s.includes("trouser") || s.includes("pant")) return "baggy";
     return s;
   };
+
   const categoryTitle = category === "All" ? "SHOP ALL" : category === "Oversized" || categoryKey(category) === "oversized" ? "OVERSIZED TEES" : categoryKey(category) === "polos" ? "PREMIUM POLOS" : categoryKey(category) === "hoodies" ? "OVERSIZED HOODIES" : categoryKey(category) === "sweatshirts" ? "SWEATSHIRTS" : categoryKey(category) === "baggy" ? "LOWERS" : "SHOP ALL";
+
+  const availableColors = useMemo(() => {
+    const map = new Map();
+    flattenedCatalog.forEach(c => {
+      if (c.colorName && !map.has(c.colorName.toLowerCase())) {
+        map.set(c.colorName.toLowerCase(), { name: c.colorName, hex: c.colorHex });
+      }
+    });
+    return Array.from(map.values());
+  }, [flattenedCatalog]);
+
   const shown = useMemo(() => {
-    let list = categoryKey(category) === "all" ? [...products] : products.filter(p => categoryKey(p.category) === categoryKey(category));
+    let list = categoryKey(category) === "all" ? [...flattenedCatalog] : flattenedCatalog.filter(p => categoryKey(p.category) === categoryKey(category));
+    if (selectedColor !== "all") {
+      list = list.filter(p => p.colorName && p.colorName.toLowerCase() === selectedColor.toLowerCase());
+    }
+    if (selectedSize !== "all") {
+      list = list.filter(p => p.sizeStock && Number(p.sizeStock[selectedSize]) > 0);
+    }
     if (sort === "low") list.sort((x, y) => Number(x.price) - Number(y.price));
     if (sort === "high") list.sort((x, y) => Number(y.price) - Number(x.price));
     return list;
-  }, [products, category, sort]);
+  }, [flattenedCatalog, category, selectedColor, selectedSize, sort]);
+
   const choices = [
-    ["All", "ALL"],
+    ["All", "ALL CATEGORIES"],
     ["Oversized", "OVERSIZED TEES"],
     ["Polos", "PREMIUM POLOS"]
   ];
@@ -906,7 +1039,7 @@ function Shop() {
     <div className="shop-controls-bar">
       <div className="shop-controls-top-row">
         <span className="shop-styles-count">
-          {products?.loading && !shown.length ? "" : `${shown.length} ${shown.length === 1 ? "Style" : "Styles"}`}
+          {products?.loading && !shown.length ? "" : `${shown.length} ${shown.length === 1 ? "Piece" : "Pieces"}`}
         </span>
         <div className="shop-view-toggle">
           <button
@@ -931,15 +1064,46 @@ function Shop() {
       </div>
 
       <div className="shop-simple-toolbar">
-        <div className="shop-simple-selects">
+        <div className="shop-simple-selects" style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          {/* CATEGORY FILTER */}
           <CustomDropdown
             icon={<SlidersHorizontal size={13} />}
-            label="Filter"
+            label="Category"
             value={choices.some(([v]) => categoryKey(v) === categoryKey(category)) ? category : "All"}
             options={choices.map(([value, label]) => ({ value, label }))}
             onChange={handleCategoryChange}
           />
 
+          {/* COLOR FILTER */}
+          {availableColors.length > 0 && (
+            <CustomDropdown
+              label="Color:"
+              value={selectedColor}
+              options={[
+                { value: "all", label: "All Colors" },
+                ...availableColors.map(c => ({ value: c.name, label: c.name }))
+              ]}
+              onChange={setSelectedColor}
+            />
+          )}
+
+          {/* SIZE FILTER */}
+          <CustomDropdown
+            label="Size:"
+            value={selectedSize}
+            options={[
+              { value: "all", label: "All Sizes" },
+              { value: "XS", label: "Size XS" },
+              { value: "S", label: "Size S" },
+              { value: "M", label: "Size M" },
+              { value: "L", label: "Size L" },
+              { value: "XL", label: "Size XL" },
+              { value: "XXL", label: "Size XXL" }
+            ]}
+            onChange={setSelectedSize}
+          />
+
+          {/* SORT BY */}
           <CustomDropdown
             label="Sort By:"
             value={sort}
@@ -957,7 +1121,7 @@ function Shop() {
     <section className="shop-results-v2" ref={resultsRef}>
       {shown.length ? (
         <div className={`product-grid shop-grid shop-grid-v2 ${viewMode === "list" ? "is-list-view" : ""}`}>
-          {shown.map(p => <ProductCard key={p.id} product={p} />)}
+          {shown.map(p => <ProductCard key={p.cardId || p.id} product={p} />)}
         </div>
       ) : products?.loading ? (
         <div className="product-grid shop-grid shop-grid-v2">
@@ -1504,7 +1668,51 @@ function ProductPage() {
   const nav = useNavigate();
   const rawId = params?.id ?? location.pathname.split("/").filter(Boolean).pop();
   const productList = Array.isArray(products) ? products : [];
-  const product = productList.find(p => String(p.id) === String(rawId));
+  
+  const rawProduct = productList.find(p => 
+    String(p.id) === String(rawId) || 
+    String(p._id) === String(rawId) || 
+    (p.slug && String(p.slug).toLowerCase() === String(rawId).toLowerCase()) ||
+    slugify(p.name) === String(rawId).toLowerCase()
+  );
+
+  const product = useMemo(() => normalizeProduct(rawProduct), [rawProduct]);
+
+  // Read URL query parameter ?color=
+  const colorQuery = new URLSearchParams(location.search).get("color");
+
+  const activeVariants = useMemo(() => {
+    if (!product) return [];
+    return (product.colorVariants || []).filter(v => v.isActive !== false);
+  }, [product]);
+
+  const defaultVariant = useMemo(() => {
+    if (!activeVariants.length) return null;
+    return activeVariants.find(v => v.isDefault) || activeVariants[0];
+  }, [activeVariants]);
+
+  const [selectedColorSlug, setSelectedColorSlug] = useState(null);
+
+  useEffect(() => {
+    if (colorQuery && activeVariants.some(v => v.slug === colorQuery || v.id === colorQuery)) {
+      setSelectedColorSlug(colorQuery);
+    } else if (defaultVariant) {
+      setSelectedColorSlug(defaultVariant.slug);
+    }
+  }, [colorQuery, defaultVariant, activeVariants]);
+
+  const activeVariant = useMemo(() => {
+    if (!activeVariants.length) return null;
+    return activeVariants.find(v => v.slug === selectedColorSlug || v.id === selectedColorSlug) || defaultVariant;
+  }, [activeVariants, selectedColorSlug, defaultVariant]);
+
+  const handleColorChange = (newSlug) => {
+    setSelectedColorSlug(newSlug);
+    setActive(0);
+    const newUrl = `/product/${product?.id || rawId}?color=${newSlug}`;
+    window.history.replaceState(null, "", newUrl);
+  };
+
   const { addToCart, wishlist, toggleWishlist } = useCart();
   const [size, setSize] = useState("M");
   const [qty, setQty] = useState(1);
@@ -1555,12 +1763,15 @@ function ProductPage() {
   const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
   const liked = product ? safeWishlist.includes(product.id) : false;
   const isComingSoon = Boolean(product?.comingSoon || product?.category === "Hoodies" || product?.category === "Sweatshirts" || product?.category === "Lowers");
-  const stock = Math.max(0, Number(product?.stock || 0));
+  
+  const currentVariantStock = activeVariant?.stock ?? product?.stock ?? 0;
+  const stock = Math.max(0, Number(currentVariantStock));
   const outOfStock = !isComingSoon && stock <= 0;
-  const sizeStockVal = product?.sizeStock && typeof product.sizeStock[size] !== "undefined"
-    ? Number(product.sizeStock[size] || 0)
-    : stock;
-  const isSizeOutOfStock = !isComingSoon && (product?.sizeStock ? sizeStockVal <= 0 : outOfStock);
+  
+  const sizeStockVal = activeVariant?.sizeStock && typeof activeVariant.sizeStock[size] !== "undefined"
+    ? Number(activeVariant.sizeStock[size] || 0)
+    : (product?.sizeStock && typeof product.sizeStock[size] !== "undefined" ? Number(product.sizeStock[size] || 0) : stock);
+  const isSizeOutOfStock = !isComingSoon && sizeStockVal <= 0;
   const videoRef = useRef(null);
   const touchStartX = useRef(0);
 
@@ -1570,12 +1781,13 @@ function ProductPage() {
     setAdded(false);
     setShowSizeGuide(false);
     setZoomImage(null);
-    if (product?.sizes && product.sizes.length > 0) {
-      setSize(product.sizes[0]);
+    const availableSizes = activeVariant?.sizes || product?.sizes;
+    if (availableSizes && availableSizes.length > 0) {
+      setSize(availableSizes[0]);
     } else {
       setSize("M");
     }
-  }, [product?.id]);
+  }, [product?.id, activeVariant?.id]);
 
   const recommendations = useMemo(() => {
     if (!product) return [];
@@ -1600,9 +1812,13 @@ function ProductPage() {
 
   const fallbackImg = "https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=900&q=80";
 
-  const rawImages = product && Array.isArray(product.images) && product.images.length
-    ? product.images.filter(Boolean)
-    : [product?.image, product?.image2, product?.image3, product?.modelFront, product?.modelBack].filter(Boolean);
+  const rawImages = activeVariant && Array.isArray(activeVariant.images) && activeVariant.images.length
+    ? activeVariant.images.filter(Boolean)
+    : (product && Array.isArray(product.images) && product.images.length
+      ? product.images.filter(Boolean)
+      : [product?.image, product?.image2, product?.image3, product?.modelFront, product?.modelBack].filter(Boolean));
+
+  const variantVideo = activeVariant?.video || product?.video;
 
   const gallery = [
     ...(rawImages.length ? rawImages : [fallbackImg]).map((imgUrl, idx) => ({
@@ -1610,10 +1826,10 @@ function ProductPage() {
       src: normalizeImageUrl(imgUrl),
       label: `0${idx + 1} / VIEW`
     })),
-    product?.video && {
+    variantVideo && {
       type: "video",
-      src: normalizeImageUrl(product.video),
-      poster: normalizeImageUrl(rawImages[0] || product?.image) || fallbackImg,
+      src: normalizeImageUrl(variantVideo),
+      poster: normalizeImageUrl(rawImages[0] || activeVariant?.primaryImage || product?.image) || fallbackImg,
       label: "MOTION"
     }
   ].filter(Boolean);
@@ -1669,18 +1885,26 @@ function ProductPage() {
     }
   };
 
+  const effectivePrice = activeVariant?.priceOverride ? Number(activeVariant.priceOverride) : Number(product?.price || 0);
+  const effectiveOldPrice = activeVariant?.mrpOverride ? Number(activeVariant.mrpOverride) : Number(product?.oldPrice || 0);
+
   const add = (e) => {
     if (!product || outOfStock) return;
     if (qty > stock) { setQty(stock); return; }
     if (outOfStock || isSizeOutOfStock) return;
     if (qty > sizeStockVal) { setQty(Math.max(1, sizeStockVal)); return; }
-    const activeImg = safeGallery[active] || product.image;
+    const activeImg = safeGallery[active]?.src || activeVariant?.primaryImage || product.image;
     const startEl = e?.currentTarget || document.querySelector(".pdp-add-btn");
     for (let i = 0; i < qty; i++) {
       addToCart(product, size, {
         triggerFly: i === 0,
         startElement: startEl,
-        image: activeImg
+        image: activeImg,
+        variantId: activeVariant?.id,
+        colorName: activeVariant?.colorName,
+        colorHex: activeVariant?.colorHex,
+        variantSku: activeVariant?.sku,
+        price: effectivePrice
       });
     }
     setAdded(true);
@@ -1691,7 +1915,16 @@ function ProductPage() {
     if (!product || outOfStock) return;
     if (outOfStock || isSizeOutOfStock) return;
     if (qty > sizeStockVal) { setQty(Math.max(1, sizeStockVal)); return; }
-    for (let i = 0; i < qty; i++) addToCart(product, size);
+    for (let i = 0; i < qty; i++) {
+      addToCart(product, size, {
+        variantId: activeVariant?.id,
+        colorName: activeVariant?.colorName,
+        colorHex: activeVariant?.colorHex,
+        variantSku: activeVariant?.sku,
+        price: effectivePrice,
+        image: activeVariant?.primaryImage || product.image
+      });
+    }
     if (!localStorage.getItem("enytm-token")) {
       sessionStorage.setItem("enytm-after-login", "/checkout");
       nav("/login");
@@ -1719,23 +1952,6 @@ function ProductPage() {
           <h2 style={{ fontSize: "16px", letterSpacing: ".15em", color: "#f5f5f2", margin: "16px 0 20px" }}>LOADING PIECE...</h2>
           <div style={{ width: "48px", height: "2px", background: "#222", overflow: "hidden", position: "relative" }}>
             <div style={{ width: "100%", height: "100%", background: "#d4af37", animation: "pulse 1.2s infinite ease-in-out" }} />
-            {/* MOBILE STICKY BOTTOM ACTION BAR */}
-            <div className="customize-mobile-sticky-bar">
-              <div className="mobile-sticky-price">
-                <span className="mobile-price-lbl">Total</span>
-                <span className="mobile-price-val">₹{orderTotal}</span>
-              </div>
-              <button
-                type="button"
-                className="mobile-sticky-whatsapp-btn"
-                onClick={() => setShowConfirmModal(true)}
-              >
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
-                </svg>
-                <span>Send on WhatsApp</span>
-              </button>
-            </div>
           </div>
         </main>
       );
@@ -1750,14 +1966,14 @@ function ProductPage() {
     );
   }
 
-  const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ["S", "M", "L", "XL", "XXL"];
+  const sizes = activeVariant?.sizes || (Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ["S", "M", "L", "XL", "XXL"]);
   const categoryLabel = String(product.category || "Oversized").toUpperCase();
   const isOversized = String(product.category || "").toLowerCase() === "oversized" || /oversized/i.test(product.name || "");
-  const priceDisplay = Number(product.price || 0).toLocaleString("en-IN");
-  const oldPriceDisplay = product.oldPrice ? Number(product.oldPrice).toLocaleString("en-IN") : null;
-  const prepaidPrice = Math.round(Number(product.price || 0) * 0.95);
-  const savings = (product.oldPrice && Number(product.oldPrice) > Number(product.price)) ? Number(product.oldPrice) - Number(product.price) : 0;
-  const discountPct = (product.oldPrice && Number(product.oldPrice) > Number(product.price)) ? Math.round(((Number(product.oldPrice) - Number(product.price)) / Number(product.oldPrice)) * 100) : 0;
+  const priceDisplay = effectivePrice.toLocaleString("en-IN");
+  const oldPriceDisplay = effectiveOldPrice ? effectiveOldPrice.toLocaleString("en-IN") : null;
+  const prepaidPrice = Math.round(effectivePrice * 0.95);
+  const savings = (effectiveOldPrice && effectiveOldPrice > effectivePrice) ? effectiveOldPrice - effectivePrice : 0;
+  const discountPct = (effectiveOldPrice && effectiveOldPrice > effectivePrice) ? Math.round(((effectiveOldPrice - effectivePrice) / effectiveOldPrice) * 100) : 0;
 
   return (
     <div className="product-page-container">
@@ -1969,6 +2185,66 @@ function ProductPage() {
           </div>
           <div className="pdp-tax-note">Inclusive of all taxes</div>
 
+          {/* INTERACTIVE COLOR SELECTOR */}
+          {activeVariants.length > 0 && (
+            <div className="pdp-color-selection-section" style={{ margin: "16px 0 18px", padding: "14px 16px", background: "#121212", border: "1px solid #242424", borderRadius: "2px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".12em", color: "#f5f5f2" }}>
+                    COLOR: <span style={{ color: "#c5b398" }}>{activeVariant?.colorName?.toUpperCase() || "STANDARD"}</span>
+                  </span>
+                  {activeVariant?.sku && (
+                    <span style={{ fontSize: "10px", color: "#777", fontFamily: "monospace" }}>
+                      ({activeVariant.sku})
+                    </span>
+                  )}
+                </div>
+                {activeVariants.length > 1 && (
+                  <span style={{ fontSize: "10px", color: "#999", letterSpacing: ".06em" }}>
+                    {activeVariants.length} AVAILABLE COLORS
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+                {activeVariants.map((v) => {
+                  const isSelected = v.id === activeVariant?.id || v.slug === activeVariant?.slug;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      className={`pdp-color-swatch-btn ${isSelected ? "selected" : ""}`}
+                      onClick={() => handleColorChange(v.slug)}
+                      title={`${v.colorName} (${v.colorHex})`}
+                      aria-label={`Select color ${v.colorName}`}
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "50%",
+                        backgroundColor: v.colorHex || "#141414",
+                        border: isSelected ? "2px solid #c5b398" : "2px solid rgba(255,255,255,0.25)",
+                        boxShadow: isSelected ? "0 0 0 2px #0e0e0e, 0 0 10px rgba(197,179,152,0.5)" : "none",
+                        cursor: "pointer",
+                        position: "relative",
+                        padding: 0,
+                        transition: "all 0.15s ease"
+                      }}
+                    >
+                      {isSelected && (
+                        <span style={{
+                          position: "absolute",
+                          inset: "3px",
+                          borderRadius: "50%",
+                          border: "1.5px solid rgba(255,255,255,0.8)"
+                        }} />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* OFFERS PERKS CARD (EXACT AS USER SCREENSHOT) */}
           <div className="pdp-offers-card">
             <div className="pdp-offers-top-grid">
@@ -2010,23 +2286,23 @@ function ProductPage() {
 
             <div className="pdp-size-buttons">
               {sizes.map((s) => {
-                const sQty = product?.sizeStock && typeof product.sizeStock[s] !== "undefined"
-                  ? Number(product.sizeStock[s] || 0)
-                  : null;
-                const isSoldOut = sQty !== null && sQty <= 0;
+                const isEnabled = activeVariant?.sizeEnabled?.[s] !== false;
+                const sQty = activeVariant?.sizeStock && typeof activeVariant.sizeStock[s] !== "undefined"
+                  ? Number(activeVariant.sizeStock[s] || 0)
+                  : (product?.sizeStock && typeof product.sizeStock[s] !== "undefined" ? Number(product.sizeStock[s] || 0) : null);
+                const isSoldOut = !isEnabled || (sQty !== null && sQty <= 0);
                 return (
                   <button
                     key={s}
                     type="button"
-                    className={`pdp-size-btn ${size === s ? "active" : ""} ${isSoldOut ? "sold-out" : ""}`}
+                    disabled={!isEnabled}
+                    className={`pdp-size-btn ${size === s ? "active" : ""} ${isSoldOut ? "sold-out" : ""} ${!isEnabled ? "disabled" : ""}`}
                     onClick={() => {
+                      if (!isEnabled || isSoldOut) return;
                       setSize(s);
-                      if (product?.sizeStock && typeof product.sizeStock[s] !== "undefined") {
-                        const targetStock = Number(product.sizeStock[s] || 0);
-                        if (targetStock > 0 && qty > targetStock) setQty(targetStock);
-                      }
+                      if (sQty !== null && sQty > 0 && qty > sQty) setQty(sQty);
                     }}
-                    title={isSoldOut ? `Size ${s} - Out of stock` : `Size ${s}`}
+                    title={!isEnabled ? `Size ${s} unavailable` : isSoldOut ? `Size ${s} - Out of stock` : `Size ${s}`}
                   >
                     {s}
                   </button>
@@ -8962,8 +9238,8 @@ function AdminProducts({ products, reload }) {
     stock: 20,
     badge: "NEW",
     description: "",
-    images: [""],
-    video: "",
+    configType: "multi",
+    colorVariants: [createEmptyVariant(0, 0)],
     sizes: defaultSizes,
     sizeStock: defaultSizeStock,
   };
@@ -8974,6 +9250,9 @@ function AdminProducts({ products, reload }) {
   const [message, setMessage] = useState("");
   const [isAddingNewCategory, setIsAddingNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [expandedProductIds, setExpandedProductIds] = useState(new Set());
+  const [adminSearch, setAdminSearch] = useState("");
+  const [adminCategoryFilter, setAdminCategoryFilter] = useState("all");
 
   const availableCategories = useMemo(() => {
     const list = ["Oversized", "Polos", "Hoodies", "Sweatshirts", "Lowers"];
@@ -8989,39 +9268,26 @@ function AdminProducts({ products, reload }) {
     return Array.from(set);
   }, [products, p.category]);
 
+  const toggleExpand = (productId) => {
+    setExpandedProductIds(prev => {
+      const next = new Set(prev);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  };
+
   const startEdit = (product) => {
     setEditing(product.id);
     setIsAddingNewCategory(false);
     setNewCategoryName("");
-    const existingImages = Array.isArray(product.images) && product.images.length
-      ? [...product.images]
-      : [product.image, product.image2, product.image3, product.modelFront, product.modelBack].filter(Boolean);
-
-    const activeSizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : defaultSizes;
-    let initialSizeStock = {};
-    if (product.sizeStock && typeof product.sizeStock === "object") {
-      initialSizeStock = { ...product.sizeStock };
-      activeSizes.forEach(s => {
-        if (typeof initialSizeStock[s] === "undefined") initialSizeStock[s] = 0;
-      });
-    } else {
-      const baseQty = Math.floor(Number(product.stock || 0) / (activeSizes.length || 1));
-      activeSizes.forEach((s) => {
-        initialSizeStock[s] = baseQty;
-      });
-    }
-
-    const calculatedStock = activeSizes.reduce((sum, s) => sum + (Number(initialSizeStock[s]) || 0), 0);
-
+    const normalized = normalizeProduct(product);
     setP({
       ...empty,
-      ...product,
-      sizes: activeSizes,
-      sizeStock: initialSizeStock,
-      stock: calculatedStock || Number(product.stock || 0),
-      images: existingImages.length ? existingImages : [""],
+      ...normalized
     });
     setMessage("");
+    window.scrollTo({ top: 300, behavior: "smooth" });
   };
 
   const cancel = () => {
@@ -9054,50 +9320,46 @@ function AdminProducts({ products, reload }) {
       return;
     }
 
+    const finalCategory = (isAddingNewCategory && newCategoryName.trim())
+      ? newCategoryName.trim()
+      : (p.category || availableCategories[0] || "Oversized");
+
+    const normalized = normalizeProduct({
+      ...p,
+      name: trimmedName,
+      category: finalCategory,
+      price: Number(p.price),
+      oldPrice: Number(p.oldPrice || 0)
+    });
+
+    if (!normalized.colorVariants || normalized.colorVariants.length === 0) {
+      setMessage("At least one active color variant is required.");
+      return;
+    }
+    const invalidColor = normalized.colorVariants.find(v => !v.colorName || !v.colorHex);
+    if (invalidColor) {
+      setMessage("Every color variant must have a valid name and HEX color code.");
+      return;
+    }
+    const missingCover = normalized.colorVariants.find(v => !v.primaryImage && (!v.images || !v.images[0]));
+    if (missingCover) {
+      setMessage(`Color variant "${missingCover.colorName}" must have a primary cover photo.`);
+      return;
+    }
+
     setBusy(true);
     setMessage("");
 
     try {
-      const rawImgList = (p.images || []).map(normalizeImageUrl).filter(Boolean);
-      const primaryImg = rawImgList[0] || normalizeImageUrl(p.image) || "";
-
-      const activeSizes = (p.sizes && p.sizes.length) ? p.sizes : defaultSizes;
-      const cleanSizeStock = {};
-      activeSizes.forEach(s => {
-        cleanSizeStock[s] = Math.max(0, Number(p.sizeStock?.[s] || 0));
-      });
-      const computedStock = Object.values(cleanSizeStock).reduce((sum, q) => sum + (Number(q) || 0), 0);
-
-      const finalCategory = (isAddingNewCategory && newCategoryName.trim())
-        ? newCategoryName.trim()
-        : (p.category || availableCategories[0] || "Oversized");
-
-      const payload = {
-        ...p,
-        category: finalCategory,
-        images: rawImgList,
-        image: primaryImg,
-        image2: rawImgList[1] || "",
-        image3: rawImgList[2] || "",
-        modelFront: rawImgList[3] || "",
-        modelBack: rawImgList[4] || "",
-        video: normalizeImageUrl(p.video || ""),
-        price: Number(p.price),
-        oldPrice: Number(p.oldPrice || 0),
-        stock: computedStock,
-        sizeStock: cleanSizeStock,
-        sizes: activeSizes,
-      };
-
       if (editing) {
         await api(`/admin/products/${editing}`, {
           method: "PUT",
-          body: JSON.stringify(payload),
+          body: JSON.stringify(normalized),
         });
       } else {
         await api("/admin/products", {
           method: "POST",
-          body: JSON.stringify(payload),
+          body: JSON.stringify(normalized),
         });
       }
 
@@ -9305,190 +9567,23 @@ function AdminProducts({ products, reload }) {
             "BADGE"
           )}
 
-          <div className="admin-product-wide" style={{ marginTop: "14px", border: "1px solid #282828", background: "#0a0a0a", padding: "16px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", flexWrap: "wrap", gap: "10px" }}>
-              <div>
-                <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".12em", color: "#f5f5f2" }}>SIZE-WISE INVENTORY QUANTITY</span>
-                <p style={{ margin: "3px 0 0", fontSize: "10px", color: "#888" }}>
-                  Enable sizes and set stock quantity for each size. Total stock is automatically calculated.
-                </p>
-              </div>
-              <div style={{ background: "#161616", border: "1px solid #333", padding: "6px 14px", fontSize: "11px", fontWeight: "700", color: "#c8b69a", letterSpacing: ".08em" }}>
-                TOTAL CALCULATED STOCK: {defaultSizes.reduce((sum, s) => (p.sizes || []).includes(s) ? sum + (Number(p.sizeStock?.[s]) || 0) : sum, 0)} UNITS
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "10px" }}>
-              {defaultSizes.map(sizeName => {
-                const isEnabled = (p.sizes || []).includes(sizeName);
-                const currentQty = p.sizeStock?.[sizeName] ?? 0;
-                return (
-                  <div
-                    key={sizeName}
-                    style={{
-                      background: isEnabled ? "#141414" : "#0c0c0c",
-                      border: `1px solid ${isEnabled ? "#383838" : "#202020"}`,
-                      padding: "10px 12px",
-                      borderRadius: "2px",
-                      transition: "all 0.15s ease"
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "12px", fontWeight: "800", color: isEnabled ? "#f5f5f2" : "#666" }}>
-                        <input
-                          type="checkbox"
-                          checked={isEnabled}
-                          onChange={e => {
-                            const newSizes = e.target.checked
-                              ? [...new Set([...(p.sizes || []), sizeName])]
-                              : (p.sizes || []).filter(s => s !== sizeName);
-                            const newSizeStock = { ...(p.sizeStock || {}) };
-                            if (!e.target.checked) newSizeStock[sizeName] = 0;
-                            const newTotal = defaultSizes.reduce((acc, s) => newSizes.includes(s) ? acc + (Number(newSizeStock[s]) || 0) : acc, 0);
-                            setP({ ...p, sizes: newSizes, sizeStock: newSizeStock, stock: newTotal });
-                          }}
-                        />
-                        SIZE {sizeName}
-                      </label>
-                      <span style={{ fontSize: "9px", color: isEnabled ? (currentQty > 0 ? "#4ade80" : "#f87171") : "#555", fontWeight: "700" }}>
-                        {isEnabled ? (currentQty > 0 ? `${currentQty} in stock` : "SOLD OUT") : "OFF"}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span style={{ fontSize: "9px", color: "#888", letterSpacing: ".05em", display: "block", marginBottom: "3px" }}>QUANTITY</span>
-                      <input
-                        type="number"
-                        min="0"
-                        disabled={!isEnabled}
-                        value={currentQty}
-                        onChange={e => {
-                          const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                          const newSizeStock = { ...(p.sizeStock || {}), [sizeName]: val };
-                          const newTotal = defaultSizes.reduce((acc, s) => (p.sizes || []).includes(s) ? acc + (Number(newSizeStock[s]) || 0) : acc, 0);
-                          setP({ ...p, sizeStock: newSizeStock, stock: newTotal });
-                        }}
-                        style={{
-                          width: "100%",
-                          boxSizing: "border-box",
-                          padding: "6px 8px",
-                          background: isEnabled ? "#1c1c1c" : "#111",
-                          border: `1px solid ${isEnabled ? "#444" : "#222"}`,
-                          color: isEnabled ? "#f5f5f2" : "#555",
-                          fontSize: "13px",
-                          fontWeight: "700",
-                          fontFamily: "inherit"
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="admin-product-wide admin-media-section" style={{ marginTop: "14px", border: "1px solid #282828", background: "#0a0a0a", padding: "16px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", flexWrap: "wrap", gap: "10px" }}>
-              <div>
-                <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".12em", color: "#f5f5f2" }}>PRODUCT IMAGES</span>
-                <p style={{ margin: "3px 0 0", fontSize: "10px", color: "#888" }}>
-                  Add multiple photos for this product. Paste Google Drive links, image URLs, or choose files.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn outline"
-                style={{ padding: "8px 14px", fontSize: "10px", letterSpacing: ".08em", display: "inline-flex", alignItems: "center", gap: "6px" }}
-                onClick={() => setP(curr => ({ ...curr, images: [...(curr.images || []), ""] }))}
-              >
-                <Plus size={13} /> ADD MORE IMAGES
-              </button>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              {(p.images && p.images.length ? p.images : [""]).map((imgUrl, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    border: "1px solid #262626",
-                    background: "#111",
-                    padding: "12px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px"
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: "10px", fontWeight: "800", letterSpacing: ".12em", color: idx === 0 ? "#c8b69a" : "#ccc" }}>
-                      {idx === 0 ? "IMAGE 01 · PRIMARY / COVER PHOTO" : `IMAGE 0${idx + 1}`}
-                    </span>
-                    {(p.images || []).length > 1 && (
-                      <button
-                        type="button"
-                        style={{
-                          border: "1px solid #4a2222",
-                          background: "transparent",
-                          color: "#ff7070",
-                          fontSize: "10px",
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                          padding: "3px 8px"
-                        }}
-                        onClick={() => {
-                          setP(curr => {
-                            const updated = [...(curr.images || [])];
-                            updated.splice(idx, 1);
-                            return { ...curr, images: updated.length ? updated : [""] };
-                          });
-                        }}
-                      >
-                        <Trash2 size={12} /> Remove
-                      </button>
-                    )}
-                  </div>
-
-                  <AdminMediaUpload
-                    fieldKey={`image-${idx}`}
-                    label={idx === 0 ? "PRIMARY PHOTO" : `IMAGE ${idx + 1}`}
-                    hint="Paste Google Drive link, Image URL, or choose a file"
-                    value={imgUrl}
-                    onUploaded={(newUrl) => {
-                      setP(curr => {
-                        const updated = [...(curr.images || [""])];
-                        updated[idx] = newUrl;
-                        return { ...curr, images: updated };
-                      });
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className="btn outline full"
-              style={{ marginTop: "14px", padding: "12px", fontSize: "11px", letterSpacing: ".1em", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", border: "1px dashed #444", background: "rgba(255,255,255,0.02)" }}
-              onClick={() => setP(curr => ({ ...curr, images: [...(curr.images || []), ""] }))}
-            >
-              <Plus size={15} /> ADD MORE IMAGES
-            </button>
-
-            <div style={{ marginTop: "24px", paddingTop: "18px", borderTop: "1px solid #222" }}>
-              <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".1em", color: "#f5f5f2", display: "block", marginBottom: "8px" }}>
-                PRODUCT VIDEO (OPTIONAL)
-              </span>
-              <AdminMediaUpload
-                fieldKey="video"
-                label="MOTION / VIDEO"
-                hint="Paste video link (MP4, Cloudinary, etc.) or choose file"
-                value={p.video}
-                video
-                onUploaded={(url) => setP(curr => ({ ...curr, video: url }))}
-              />
-            </div>
-          </div>
+          {/* COLOR VARIANT MANAGEMENT */}
+          <AdminColorVariants
+            product={p}
+            onChange={(updated) => setP(updated)}
+            onUploadImage={async (file) => {
+              const form = new FormData();
+              form.append("image", file);
+              const result = await api("/admin/upload-image", { method: "POST", body: form });
+              return result.url;
+            }}
+            onUploadVideo={async (file) => {
+              const form = new FormData();
+              form.append("video", file);
+              const result = await api("/admin/upload-video", { method: "POST", body: form });
+              return result.url;
+            }}
+          />
 
           <label className="admin-product-field admin-product-wide">
             <span>
@@ -9549,226 +9644,356 @@ function AdminProducts({ products, reload }) {
           PRODUCT LIST
       ========================= */}
 
-      <div className="admin-product-list-head">
-
+      <div className="admin-product-list-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "14px" }}>
         <div>
           <p className="eyebrow">
-            CATALOG
+            CATALOG &amp; VARIANTS
           </p>
-
           <h2>
             {products.length} PRODUCTS
           </h2>
+          <span style={{ fontSize: "11px", color: "#888" }}>
+            Click on any product's color badge to expand and inspect its individual color variants and size-wise stock.
+          </span>
         </div>
 
-        <span>
-          Edit price, discount, photos,
-          stock and product details
-          anytime.
-        </span>
+        {/* SEARCH & FILTERS */}
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <input
+            type="text"
+            placeholder="Search by name, SKU or color..."
+            value={adminSearch}
+            onChange={e => setAdminSearch(e.target.value)}
+            style={{
+              background: "#161616",
+              border: "1px solid #333",
+              color: "#fff",
+              padding: "7px 12px",
+              fontSize: "12px",
+              borderRadius: "2px",
+              minWidth: "220px"
+            }}
+          />
 
+          <select
+            value={adminCategoryFilter}
+            onChange={e => setAdminCategoryFilter(e.target.value)}
+            style={{
+              background: "#161616",
+              border: "1px solid #333",
+              color: "#fff",
+              padding: "7px 10px",
+              fontSize: "12px",
+              borderRadius: "2px"
+            }}
+          >
+            <option value="all">All Categories</option>
+            {availableCategories.map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="admin-table-wrap admin-products-table">
-
         <table>
-
           <thead>
             <tr>
               <th>PRODUCT</th>
               <th>CATEGORY</th>
-              <th>PRICE</th>
-              <th>DISCOUNT</th>
-              <th>STOCK</th>
+              <th>BASE PRICE</th>
+              <th>VARIANTS</th>
+              <th>TOTAL STOCK</th>
               <th>ACTION</th>
             </tr>
           </thead>
 
           <tbody>
-
-            {products.map(
-              (product) => {
-
-                const discount =
-                  Number(
-                    product.oldPrice
-                  ) >
-                    Number(
-                      product.price
-                    )
-                    ? Math.round(
-                      (1 -
-                        Number(
-                          product.price
-                        ) /
-                        Number(
-                          product.oldPrice
-                        )) *
-                      100
-                    )
-                    : 0;
+            {products
+              .filter(product => {
+                if (adminCategoryFilter !== "all" && product.category !== adminCategoryFilter) return false;
+                if (!adminSearch.trim()) return true;
+                const q = adminSearch.toLowerCase().trim();
+                const matchName = (product.name || "").toLowerCase().includes(q);
+                const matchCategory = (product.category || "").toLowerCase().includes(q);
+                const matchVariants = (product.colorVariants || []).some(v => 
+                  (v.colorName || "").toLowerCase().includes(q) ||
+                  (v.sku || "").toLowerCase().includes(q)
+                );
+                return matchName || matchCategory || matchVariants;
+              })
+              .map((product) => {
+                const norm = normalizeProduct(product);
+                const pVariants = norm.colorVariants || [];
+                const isExpanded = expandedProductIds.has(product.id);
+                const discount = Number(product.oldPrice) > Number(product.price)
+                  ? Math.round((1 - Number(product.price) / Number(product.oldPrice)) * 100)
+                  : 0;
 
                 return (
-                  <tr
-                    key={
-                      product.id
-                    }
-                  >
-
-                    {/* PRODUCT */}
-
-                    <td>
-                      <div className="admin-product-cell">
-
-                        {product.image ? (
-                          <img
-                            src={
-                              normalizeImageUrl(product.image)
-                            }
-                            alt={
-                              product.name
-                            }
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              const src = e.currentTarget.src;
-                              if (src.includes("googleusercontent.com/d/")) {
-                                const id = src.split("/d/")[1]?.split("=")[0];
-                                if (id && !e.currentTarget.dataset.retried) {
-                                  e.currentTarget.dataset.retried = "1";
-                                  e.currentTarget.src = `https://drive.google.com/thumbnail?id=${id}&sz=w600`;
+                  <React.Fragment key={product.id}>
+                    {/* PARENT PRODUCT ROW */}
+                    <tr style={{ background: isExpanded ? "#161616" : undefined, borderBottom: isExpanded ? "none" : undefined }}>
+                      {/* PRODUCT */}
+                      <td>
+                        <div className="admin-product-cell">
+                          {product.image ? (
+                            <img
+                              src={normalizeImageUrl(product.image)}
+                              alt={product.name}
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                const src = e.currentTarget.src;
+                                if (src.includes("googleusercontent.com/d/")) {
+                                  const id = src.split("/d/")[1]?.split("=")[0];
+                                  if (id && !e.currentTarget.dataset.retried) {
+                                    e.currentTarget.dataset.retried = "1";
+                                    e.currentTarget.src = `https://drive.google.com/thumbnail?id=${id}&sz=w600`;
+                                  }
                                 }
-                              }
-                            }}
-                          />
-                        ) : (
-                          <div className="admin-product-placeholder">
-                            <BrandLogo />
+                              }}
+                            />
+                          ) : (
+                            <div className="admin-product-placeholder">
+                              <BrandLogo />
+                            </div>
+                          )}
+
+                          <div>
+                            <strong style={{ fontSize: "13px", color: "#f5f5f2", display: "block" }}>
+                              {product.name}
+                            </strong>
+                            <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "4px" }}>
+                              {pVariants.slice(0, 4).map(v => (
+                                <span
+                                  key={v.id}
+                                  title={v.colorName}
+                                  style={{
+                                    width: "10px",
+                                    height: "10px",
+                                    borderRadius: "50%",
+                                    backgroundColor: v.colorHex || "#141414",
+                                    border: "1px solid rgba(255,255,255,0.3)",
+                                    display: "inline-block"
+                                  }}
+                                />
+                              ))}
+                              {pVariants.length > 4 && (
+                                <span style={{ fontSize: "9px", color: "#888" }}>+{pVariants.length - 4}</span>
+                              )}
+                            </div>
                           </div>
+                        </div>
+                      </td>
+
+                      {/* CATEGORY */}
+                      <td>{product.category}</td>
+
+                      {/* BASE PRICE */}
+                      <td>
+                        <strong>₹{Number(product.price).toLocaleString("en-IN")}</strong>
+                        {discount > 0 && (
+                          <span style={{ fontSize: "10px", color: "#c5b398", display: "block" }}>
+                            {discount}% OFF (MRP ₹{Number(product.oldPrice).toLocaleString("en-IN")})
+                          </span>
                         )}
+                      </td>
 
-                        <span>
-                          {
-                            product.name
-                          }
-                        </span>
+                      {/* VARIANTS ACCORDION BUTTON */}
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(product.id)}
+                          style={{
+                            padding: "4px 10px",
+                            fontSize: "11px",
+                            fontWeight: "800",
+                            background: isExpanded ? "#c5b398" : "#222",
+                            color: isExpanded ? "#000" : "#c5b398",
+                            border: "1px solid #444",
+                            borderRadius: "2px",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            letterSpacing: ".06em"
+                          }}
+                        >
+                          <span>{pVariants.length} {pVariants.length === 1 ? "COLOR" : "COLORS"}</span>
+                          <span>{isExpanded ? "▲" : "▼"}</span>
+                        </button>
+                      </td>
 
-                      </div>
-                    </td>
-
-                    {/* CATEGORY */}
-
-                    <td>
-                      {
-                        product.category
-                      }
-                    </td>
-
-                    {/* PRICE */}
-
-                    <td>
-                      ₹
-                      {Number(
-                        product.price
-                      ).toLocaleString(
-                        "en-IN"
-                      )}
-                    </td>
-
-                    {/* DISCOUNT */}
-
-                    <td>
-                      {discount ? (
-                        <span className="admin-discount">
-                          {discount}% OFF
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-
-                    {/* STOCK */}
-
-                    <td>
-                      {product.stock}
-                      <div>
-                        <strong style={{ fontSize: "12px", color: product.stock > 0 ? "#f5f5f2" : "#f87171" }}>
+                      {/* TOTAL STOCK */}
+                      <td>
+                        <strong style={{ fontSize: "12px", color: product.stock > 0 ? "#4ade80" : "#f87171" }}>
                           {product.stock} {product.stock === 1 ? "unit" : "units"}
                         </strong>
-                        {product.sizeStock && typeof product.sizeStock === "object" && (
-                          <div style={{ fontSize: "9.5px", color: "#888", display: "flex", gap: "4px", flexWrap: "wrap", marginTop: "3px" }}>
-                            {Object.entries(product.sizeStock).map(([s, q]) => (
-                              <span
-                                key={s}
-                                style={{
-                                  background: Number(q) > 0 ? "#181818" : "#2a1212",
-                                  border: `1px solid ${Number(q) > 0 ? "#333" : "#552020"}`,
-                                  color: Number(q) > 0 ? "#ccc" : "#f87171",
-                                  padding: "1px 5px",
-                                  borderRadius: "2px",
-                                  fontWeight: "700"
-                                }}
-                              >
-                                {s}:{q}
+                      </td>
+
+                      {/* ACTIONS */}
+                      <td>
+                        <div className="admin-actions">
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-edit-icon"
+                            onClick={() => startEdit(product)}
+                            title={`Edit ${product.name}`}
+                            aria-label={`Edit ${product.name}`}
+                          >
+                            <Pencil size={17} strokeWidth={1.8} />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-delete-icon"
+                            onClick={() => remove(product)}
+                            title={`Delete ${product.name}`}
+                            aria-label={`Delete ${product.name}`}
+                          >
+                            <Trash2 size={17} strokeWidth={1.8} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* EXPANDABLE COLOR VARIANT SUB-ROWS */}
+                    {isExpanded && (
+                      <tr className="admin-variants-subrow" style={{ background: "#0d0d0d" }}>
+                        <td colSpan="6" style={{ padding: "12px 18px", borderTop: "none" }}>
+                          <div style={{ background: "#111", border: "1px solid #282828", borderRadius: "2px", padding: "12px 14px" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                              <span style={{ fontSize: "11px", fontWeight: "800", color: "#c5b398", letterSpacing: ".08em" }}>
+                                COLOR VARIANTS OF {product.name.toUpperCase()}
                               </span>
-                            ))}
+                              <button
+                                type="button"
+                                className="admin-text-btn"
+                                style={{ fontSize: "10px", color: "#aaa" }}
+                                onClick={() => startEdit(product)}
+                              >
+                                + Add or Edit Colors in Editor
+                              </button>
+                            </div>
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                              {pVariants.map((v, vIdx) => (
+                                <div
+                                  key={v.id || vIdx}
+                                  style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "180px 140px 100px 1fr 90px 110px 80px",
+                                    alignItems: "center",
+                                    gap: "10px",
+                                    padding: "8px 12px",
+                                    background: "#161616",
+                                    border: "1px solid #222",
+                                    fontSize: "11px"
+                                  }}
+                                >
+                                  {/* COLOR INFO */}
+                                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                    <span
+                                      style={{
+                                        width: "14px",
+                                        height: "14px",
+                                        borderRadius: "50%",
+                                        backgroundColor: v.colorHex || "#141414",
+                                        border: "1px solid rgba(255,255,255,0.4)",
+                                        flexShrink: 0
+                                      }}
+                                    />
+                                    {v.primaryImage ? (
+                                      <img
+                                        src={normalizeImageUrl(v.primaryImage)}
+                                        alt={v.colorName}
+                                        style={{ width: "22px", height: "26px", objectFit: "cover", borderRadius: "1px" }}
+                                      />
+                                    ) : null}
+                                    <strong style={{ color: "#fff" }}>{v.colorName}</strong>
+                                    {v.isDefault && (
+                                      <span style={{ fontSize: "8px", background: "#c5b398", color: "#000", padding: "1px 4px", fontWeight: "800", borderRadius: "1px" }}>
+                                        DEF
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* SKU */}
+                                  <div>
+                                    <code style={{ fontSize: "10px", color: "#aaa" }}>{v.sku || "—"}</code>
+                                  </div>
+
+                                  {/* PRICE */}
+                                  <div>
+                                    <span style={{ color: v.priceOverride ? "#c5b398" : "#fff", fontWeight: "700" }}>
+                                      ₹{v.priceOverride ? Number(v.priceOverride).toLocaleString("en-IN") : Number(product.price).toLocaleString("en-IN")}
+                                    </span>
+                                  </div>
+
+                                  {/* SIZE-WISE STOCK */}
+                                  <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                                    {DEFAULT_SIZES.map(s => {
+                                      const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || DEFAULT_SIZES).includes(s);
+                                      const qty = v.sizeStock?.[s] || 0;
+                                      if (!isEnabled) return null;
+                                      return (
+                                        <span
+                                          key={s}
+                                          style={{
+                                            fontSize: "9px",
+                                            background: qty > 0 ? "#1e1e1e" : "#2a1515",
+                                            color: qty > 0 ? "#ccc" : "#f87171",
+                                            border: `1px solid ${qty > 0 ? "#333" : "#552020"}`,
+                                            padding: "1px 4px",
+                                            borderRadius: "2px",
+                                            fontWeight: "700"
+                                          }}
+                                        >
+                                          {s}:{qty}
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {/* TOTAL VARIANT STOCK */}
+                                  <div>
+                                    <strong style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>
+                                      {v.stock || 0} units
+                                    </strong>
+                                  </div>
+
+                                  {/* STORE CARD TOGGLE STATUS */}
+                                  <div>
+                                    <span style={{
+                                      fontSize: "9px",
+                                      fontWeight: "700",
+                                      padding: "2px 6px",
+                                      borderRadius: "2px",
+                                      background: v.showIndividually ? "#152416" : "#202020",
+                                      color: v.showIndividually ? "#4ade80" : "#777"
+                                    }}>
+                                      {v.showIndividually ? "Card: ON" : "Card: OFF"}
+                                    </span>
+                                  </div>
+
+                                  {/* ACTIVE STATUS */}
+                                  <div>
+                                    <span style={{
+                                      fontSize: "9px",
+                                      fontWeight: "700",
+                                      color: v.isActive !== false ? "#4ade80" : "#f87171"
+                                    }}>
+                                      {v.isActive !== false ? "Active" : "Inactive"}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* ACTION */}
-
-                    <td>
-
-                      <div className="admin-actions">
-
-                        {/* PENCIL / EDIT */}
-
-                        <button
-                          type="button"
-                          className="admin-icon-btn admin-edit-icon"
-                          onClick={() =>
-                            startEdit(
-                              product
-                            )
-                          }
-                          title={`Edit ${product.name}`}
-                          aria-label={`Edit ${product.name}`}
-                        >
-                          <Pencil
-                            size={18}
-                            strokeWidth={
-                              1.8
-                            }
-                          />
-                        </button>
-
-                        {/* DELETE */}
-
-                        <button
-                          type="button"
-                          className="admin-icon-btn admin-delete-icon"
-                          onClick={() =>
-                            remove(
-                              product
-                            )
-                          }
-                          title={`Delete ${product.name}`}
-                          aria-label={`Delete ${product.name}`}
-                        >
-                          <Trash2
-                            size={18}
-                            strokeWidth={
-                              1.8
-                            }
-                          />
-                        </button>
-
-                      </div>
-
-                    </td>
-
-                  </tr>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
                 );
               }
             )}

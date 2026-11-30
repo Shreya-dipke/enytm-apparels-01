@@ -17,6 +17,7 @@ import fs from "fs";
 import multer from "multer";
 import { fileURLToPath, pathToFileURL } from "url";
 import { db } from "./mongo-db.js";
+import { normalizeProduct, flattenProductsForStorefront, slugify } from "./variant-helper.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -402,27 +403,69 @@ async function notifyOrderStatus(order) {
 
 function deductStock(items) {
   for (const item of items || []) {
-    const product = db.data.products.find(p => p.id === Number(item.productId || item.id));
-    if (product) {
-      const qty = Number(item.qty || 0);
-      product.stock = Math.max(0, Number(product.stock || 0) - qty);
-      if (product.sizeStock && item.size && typeof product.sizeStock[item.size] !== "undefined") {
-        product.sizeStock[item.size] = Math.max(0, Number(product.sizeStock[item.size] || 0) - qty);
+    const pId = Number(item.productId || item.id);
+    const product = db.data.products.find(p => p.id === pId);
+    if (!product) continue;
+    const qty = Number(item.qty || 0);
+    product.stock = Math.max(0, Number(product.stock || 0) - qty);
+
+    if (Array.isArray(product.colorVariants) && product.colorVariants.length > 0) {
+      const v = product.colorVariants.find(v => v.id === item.variantId || v.slug === item.variantSlug) || product.colorVariants[0];
+      if (v) {
+        if (v.sizeStock && item.size && typeof v.sizeStock[item.size] !== "undefined") {
+          v.sizeStock[item.size] = Math.max(0, Number(v.sizeStock[item.size] || 0) - qty);
+        }
+        v.stock = Object.entries(v.sizeStock || {}).reduce((sum, [s, q]) => v.sizeEnabled?.[s] !== false ? sum + Number(q || 0) : sum, 0);
       }
+      product.stock = product.colorVariants.reduce((sum, cv) => cv.isActive !== false ? sum + Number(cv.stock || 0) : sum, 0);
+    } else if (product.sizeStock && item.size && typeof product.sizeStock[item.size] !== "undefined") {
+      product.sizeStock[item.size] = Math.max(0, Number(product.sizeStock[item.size] || 0) - qty);
     }
+
+    // Async persist to MongoDB
+    (async () => {
+      try {
+        const col = (await db.connect()).collection("products");
+        await col.updateOne({ id: pId }, { $set: { stock: product.stock, sizeStock: product.sizeStock, colorVariants: product.colorVariants } });
+        delete db.cacheTimestamps["products"];
+      } catch (e) {
+        console.error("[MongoDB] Stock deduction persist error:", e.message);
+      }
+    })();
   }
 }
 
 function restoreStock(items) {
   for (const item of items || []) {
-    const product = db.data.products.find(p => p.id === Number(item.productId || item.id));
-    if (product) {
-      const qty = Number(item.qty || 0);
-      product.stock = Number(product.stock || 0) + qty;
-      if (product.sizeStock && item.size && typeof product.sizeStock[item.size] !== "undefined") {
-        product.sizeStock[item.size] = Number(product.sizeStock[item.size] || 0) + qty;
+    const pId = Number(item.productId || item.id);
+    const product = db.data.products.find(p => p.id === pId);
+    if (!product) continue;
+    const qty = Number(item.qty || 0);
+    product.stock = Number(product.stock || 0) + qty;
+
+    if (Array.isArray(product.colorVariants) && product.colorVariants.length > 0) {
+      const v = product.colorVariants.find(v => v.id === item.variantId || v.slug === item.variantSlug) || product.colorVariants[0];
+      if (v) {
+        if (v.sizeStock && item.size && typeof v.sizeStock[item.size] !== "undefined") {
+          v.sizeStock[item.size] = Number(v.sizeStock[item.size] || 0) + qty;
+        }
+        v.stock = Object.entries(v.sizeStock || {}).reduce((sum, [s, q]) => v.sizeEnabled?.[s] !== false ? sum + Number(q || 0) : sum, 0);
       }
+      product.stock = product.colorVariants.reduce((sum, cv) => cv.isActive !== false ? sum + Number(cv.stock || 0) : sum, 0);
+    } else if (product.sizeStock && item.size && typeof product.sizeStock[item.size] !== "undefined") {
+      product.sizeStock[item.size] = Number(product.sizeStock[item.size] || 0) + qty;
     }
+
+    // Async persist to MongoDB
+    (async () => {
+      try {
+        const col = (await db.connect()).collection("products");
+        await col.updateOne({ id: pId }, { $set: { stock: product.stock, sizeStock: product.sizeStock, colorVariants: product.colorVariants } });
+        delete db.cacheTimestamps["products"];
+      } catch (e) {
+        console.error("[MongoDB] Stock restore persist error:", e.message);
+      }
+    })();
   }
 }
 
@@ -496,7 +539,71 @@ app.get("/api/products", async (req, res) => {
     console.error("[MongoDB] Products read error:", e.message);
   }
   res.setHeader("Cache-Control", "public, max-age=1, s-maxage=5, stale-while-revalidate=59");
-  res.json(db.data.products || []);
+  
+  const rawProducts = db.data.products || [];
+  const normalized = rawProducts.map(p => normalizeProduct(p));
+
+  // If client explicitly requests flattened variant cards for storefront catalog
+  if (req.query.flatten === "true") {
+    return res.json(flattenProductsForStorefront(normalized));
+  }
+
+  // If raw parent products requested
+  res.json(normalized);
+});
+
+app.get("/api/products/catalog", async (req, res) => {
+  try {
+    await db.read("products");
+  } catch (e) {
+    console.error("[MongoDB] Products read error:", e.message);
+  }
+  res.setHeader("Cache-Control", "public, max-age=1, s-maxage=5, stale-while-revalidate=59");
+  const rawProducts = db.data.products || [];
+  const normalized = rawProducts.map(p => normalizeProduct(p));
+  res.json(flattenProductsForStorefront(normalized));
+});
+
+app.get("/api/products/:idOrSlug", async (req, res) => {
+  try {
+    await db.read("products");
+  } catch (e) {
+    console.error("[MongoDB] Products read error:", e.message);
+  }
+  const param = String(req.params.idOrSlug).trim().toLowerCase();
+  const rawProducts = db.data.products || [];
+  const product = rawProducts.find(p => 
+    String(p.id) === param || 
+    String(p._id) === param || 
+    (p.slug && String(p.slug).toLowerCase() === param) ||
+    slugify(p.name) === param
+  );
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  res.json(normalizeProduct(product));
+});
+
+app.get("/api/products/:idOrSlug/variants/:variantSlug", async (req, res) => {
+  try {
+    await db.read("products");
+  } catch (e) {
+    console.error("[MongoDB] Products read error:", e.message);
+  }
+  const param = String(req.params.idOrSlug).trim().toLowerCase();
+  const varParam = String(req.params.variantSlug).trim().toLowerCase();
+  const rawProducts = db.data.products || [];
+  const product = rawProducts.find(p => 
+    String(p.id) === param || 
+    String(p._id) === param || 
+    (p.slug && String(p.slug).toLowerCase() === param) ||
+    slugify(p.name) === param
+  );
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  const normalized = normalizeProduct(product);
+  const variant = (normalized.colorVariants || []).find(v => 
+    String(v.id).toLowerCase() === varParam || 
+    String(v.slug).toLowerCase() === varParam
+  );
+  res.json({ product: normalized, selectedVariant: variant || normalized.colorVariants[0] });
 });
 app.get("/api/settings", async (req, res) => {
   try {
@@ -1169,19 +1276,50 @@ app.post("/api/checkout/order", auth, async (req, res) => {
 
   const safeItems = [];
   for (const i of items) {
-    const product = db.data.products.find(p => p.id === Number(i.id));
+    const pId = Number(i.id || i.productId);
+    const product = db.data.products.find(p => p.id === pId);
     const qty = Number(i.qty);
     if (!product) continue;
     if (!Number.isInteger(qty) || qty < 1) return res.status(400).json({ message: `Invalid quantity for ${product.name}.` });
-    const stock = Number(product.stock || 0);
-    if (stock <= 0) return res.status(409).json({ message: `${product.name} is out of stock.` });
-    if (qty > stock) return res.status(409).json({ message: `${product.name} has only ${stock} item${stock === 1 ? "" : "s"} left.` });
-    const itemSize = i.size;
-    const hasSizeStock = product.sizeStock && typeof product.sizeStock[itemSize] !== "undefined";
-    const availableStock = hasSizeStock ? Number(product.sizeStock[itemSize] || 0) : stock;
-    if (availableStock <= 0) return res.status(409).json({ message: `${product.name}${itemSize ? ` (Size ${itemSize})` : ""} is out of stock.` });
-    if (qty > availableStock) return res.status(409).json({ message: `${product.name}${itemSize ? ` (Size ${itemSize})` : ""} has only ${availableStock} item${availableStock === 1 ? "" : "s"} left.` });
-    safeItems.push({ productId: product.id, name: product.name, price: product.price, qty, size: i.size, image: product.image });
+
+    let targetVariant = null;
+    let availableStock = Number(product.stock || 0);
+
+    if (Array.isArray(product.colorVariants) && product.colorVariants.length > 0) {
+      targetVariant = product.colorVariants.find(v => v.id === i.variantId || v.slug === i.variantSlug) || product.colorVariants[0];
+      if (targetVariant) {
+        const itemSize = i.size;
+        const hasSizeStock = targetVariant.sizeStock && typeof targetVariant.sizeStock[itemSize] !== "undefined";
+        availableStock = hasSizeStock ? Number(targetVariant.sizeStock[itemSize] || 0) : Number(targetVariant.stock || 0);
+      }
+    } else {
+      const itemSize = i.size;
+      const hasSizeStock = product.sizeStock && typeof product.sizeStock[itemSize] !== "undefined";
+      availableStock = hasSizeStock ? Number(product.sizeStock[itemSize] || 0) : availableStock;
+    }
+
+    const colorDesc = targetVariant ? ` (${targetVariant.colorName})` : "";
+    const sizeDesc = i.size ? ` [Size ${i.size}]` : "";
+
+    if (availableStock <= 0) return res.status(409).json({ message: `${product.name}${colorDesc}${sizeDesc} is out of stock.` });
+    if (qty > availableStock) return res.status(409).json({ message: `${product.name}${colorDesc}${sizeDesc} has only ${availableStock} item${availableStock === 1 ? "" : "s"} left.` });
+
+    const effectivePrice = targetVariant?.priceOverride ? Number(targetVariant.priceOverride) : Number(product.price);
+    const itemImg = targetVariant?.primaryImage || (targetVariant?.images && targetVariant.images[0]) || product.image;
+
+    safeItems.push({
+      productId: product.id,
+      variantId: targetVariant?.id || null,
+      variantSku: targetVariant?.sku || null,
+      name: targetVariant?.titleOverride || (targetVariant ? `${product.name} — ${targetVariant.colorName}` : product.name),
+      baseName: product.name,
+      colorName: targetVariant?.colorName || null,
+      colorHex: targetVariant?.colorHex || null,
+      price: effectivePrice,
+      qty,
+      size: i.size,
+      image: itemImg
+    });
   }
 
   const amount = totals(safeItems);
@@ -1915,7 +2053,8 @@ app.get("/api/admin/customers", adminAuth, async (req, res) => {
 app.get("/api/admin/products", adminAuth, async (req, res) => {
   try { await db.read("products"); } catch (e) { }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.json(db.data.products || []);
+  const raw = db.data.products || [];
+  res.json(raw.map(p => normalizeProduct(p)));
 });
 
 app.post("/api/admin/upload-image", adminAuth, (req, res) => {
@@ -1954,11 +2093,29 @@ app.post("/api/admin/products", adminAuth, async (req, res) => {
   if (duplicate) {
     return res.status(409).json({ message: `A product with the name "${name}" already exists. Product names must be unique.` });
   }
-  const p = { ...req.body, id: Date.now(), name, price: Number(req.body.price), oldPrice: Number(req.body.oldPrice || 0), stock: Number(req.body.stock || 0), sizes: req.body.sizes || ["S", "M", "L", "XL", "XXL"] };
-  await col.insertOne(p);
+
+  // Normalize product and variants
+  const newProduct = normalizeProduct({
+    ...req.body,
+    id: Date.now(),
+    name,
+    slug: req.body?.slug || slugify(name),
+    price: Number(req.body.price),
+    oldPrice: Number(req.body.oldPrice || 0),
+    sizes: req.body.sizes || ["S", "M", "L", "XL", "XXL"],
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  });
+
+  // Validation per spec #10
+  if (!newProduct.colorVariants || newProduct.colorVariants.length === 0) {
+    return res.status(400).json({ message: "At least one color variant is required." });
+  }
+
+  await col.insertOne(newProduct);
   delete db.cacheTimestamps["products"];
-  if (Array.isArray(db.data.products)) db.data.products.push(p);
-  res.json(p);
+  if (Array.isArray(db.data.products)) db.data.products.push(newProduct);
+  res.json(newProduct);
 });
 app.put("/api/admin/products/:id", adminAuth, async (req, res) => {
   const rawId = req.params.id;
@@ -1982,7 +2139,15 @@ app.put("/api/admin/products/:id", adminAuth, async (req, res) => {
     return res.status(409).json({ message: `A product with the name "${name}" already exists. Product names must be unique.` });
   }
   const { _id, ...cleanUpdate } = req.body;
-  const updated = { ...existing, ...cleanUpdate, id: existing.id || targetId, name };
+  const updated = normalizeProduct({
+    ...existing,
+    ...cleanUpdate,
+    id: existing.id || targetId,
+    name,
+    slug: cleanUpdate.slug || existing.slug || slugify(name),
+    updatedAt: Date.now()
+  });
+
   delete updated._id;
   await col.replaceOne(filter, updated);
   delete db.cacheTimestamps["products"];
