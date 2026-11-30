@@ -9946,8 +9946,8 @@ function AdminProducts({ products, reload }) {
 
                                   {/* SIZE-WISE STOCK */}
                                   <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                                    {DEFAULT_SIZES.map(s => {
-                                      const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || DEFAULT_SIZES).includes(s);
+                                    {(DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).map(s => {
+                                      const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).includes(s);
                                       const qty = v.sizeStock?.[s] || 0;
                                       if (!isEnabled) return null;
                                       return (
