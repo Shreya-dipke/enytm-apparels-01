@@ -354,10 +354,10 @@ export default function AdminColorVariants({
               {isExpanded && (
                 <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: "18px" }}>
                   {/* COLOR ESSENTIALS GRID */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px" }}>
                     {/* COLOR NAME */}
                     <label className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em" }}>COLOR NAME *</span>
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em", display: "block", marginBottom: "6px" }}>COLOR NAME *</span>
                       <input
                         type="text"
                         placeholder="e.g. Off White, Dark Olive Charcoal, Dark Carob Brown"
@@ -369,26 +369,29 @@ export default function AdminColorVariants({
                           const newSku = `ENY-${pPrefix || "PROD"}-${newSlug.toUpperCase()}`;
                           updateVariant(v.id, { colorName: newName, slug: newSlug, sku: v.sku || newSku });
                         }}
-                        style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "8px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
+                        style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "11px 14px", fontSize: "14px", height: "48px", width: "100%", boxSizing: "border-box", borderRadius: "2px" }}
                       />
                     </label>
 
                     {/* HEX CODE & COLOR PICKER */}
                     <div className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em" }}>COLOR HEX CODE & PICKER *</span>
-                      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                        <input
-                          type="color"
-                          value={v.colorHex || "#141414"}
-                          onChange={e => updateVariant(v.id, { colorHex: e.target.value.toUpperCase() })}
-                          style={{ width: "38px", height: "35px", padding: "0", background: "transparent", border: "1px solid #444", cursor: "pointer", borderRadius: "2px" }}
-                        />
+                      <span style={{ fontSize: "11px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em", display: "block", marginBottom: "6px" }}>COLOR HEX CODE & PICKER *</span>
+                      <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                        <div style={{ position: "relative", width: "54px", height: "48px", flexShrink: 0 }}>
+                          <input
+                            type="color"
+                            value={v.colorHex || "#141414"}
+                            onChange={e => updateVariant(v.id, { colorHex: e.target.value.toUpperCase() })}
+                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: "0", background: "transparent", border: "1px solid #555", cursor: "pointer", borderRadius: "3px" }}
+                            title="Click to choose color from palette"
+                          />
+                        </div>
                         <input
                           type="text"
                           placeholder="#F2E9DA"
                           value={v.colorHex || ""}
                           onChange={e => updateVariant(v.id, { colorHex: e.target.value.toUpperCase() })}
-                          style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "8px 10px", fontSize: "12px", flex: 1 }}
+                          style={{ background: "#1b1b1b", border: "1px solid #333", color: "#ffffff", padding: "11px 16px", fontSize: "15px", fontWeight: "700", letterSpacing: "1.2px", fontFamily: "monospace", height: "48px", flex: 1, width: "100%", boxSizing: "border-box", borderRadius: "2px" }}
                         />
                       </div>
                     </div>
