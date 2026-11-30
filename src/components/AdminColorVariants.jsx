@@ -172,7 +172,7 @@ export default function AdminColorVariants({
             </span>
           </div>
           <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#888" }}>
-            Each color maintains independent photos, video, size-wise inventory, and pricing overrides.
+            Each color maintains independent photos, video, and size-wise inventory.
           </p>
         </div>
 
@@ -307,9 +307,7 @@ export default function AdminColorVariants({
                       )}
                     </div>
                     <div style={{ display: "flex", gap: "12px", marginTop: "3px", fontSize: "10px", color: "#888" }}>
-                      <span>SKU: <b style={{ color: "#bbb" }}>{v.sku || "—"}</b></span>
                       <span>Stock: <b style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>{v.stock || 0} units</b></span>
-                      {v.priceOverride && <span>Price Override: <b style={{ color: "#c5b398" }}>₹{v.priceOverride}</b></span>}
                     </div>
                   </div>
                 </div>
@@ -356,15 +354,21 @@ export default function AdminColorVariants({
               {isExpanded && (
                 <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: "18px" }}>
                   {/* COLOR ESSENTIALS GRID */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px" }}>
                     {/* COLOR NAME */}
                     <label className="admin-product-field" style={{ margin: 0 }}>
                       <span style={{ fontSize: "10px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em" }}>COLOR NAME *</span>
                       <input
                         type="text"
-                        placeholder="e.g. Off White, Dark Olive Charcoal"
+                        placeholder="e.g. Off White, Dark Olive Charcoal, Dark Carob Brown"
                         value={v.colorName || ""}
-                        onChange={e => updateVariant(v.id, { colorName: e.target.value })}
+                        onChange={e => {
+                          const newName = e.target.value;
+                          const newSlug = slugify(newName) || v.slug || "color";
+                          const pPrefix = slugify(product.name || "ENY").substring(0, 8).toUpperCase();
+                          const newSku = `ENY-${pPrefix || "PROD"}-${newSlug.toUpperCase()}`;
+                          updateVariant(v.id, { colorName: newName, slug: newSlug, sku: v.sku || newSku });
+                        }}
                         style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "8px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
                       />
                     </label>
@@ -388,66 +392,6 @@ export default function AdminColorVariants({
                         />
                       </div>
                     </div>
-
-                    {/* SKU */}
-                    <label className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em" }}>VARIANT SKU *</span>
-                      <input
-                        type="text"
-                        placeholder="e.g. ENY-TEE-OW-01"
-                        value={v.sku || ""}
-                        onChange={e => updateVariant(v.id, { sku: e.target.value })}
-                        style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "8px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
-                      />
-                    </label>
-
-                    {/* SLUG */}
-                    <label className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em" }}>VARIANT SLUG</span>
-                      <input
-                        type="text"
-                        placeholder="e.g. off-white"
-                        value={v.slug || ""}
-                        onChange={e => updateVariant(v.id, { slug: slugify(e.target.value) })}
-                        style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "8px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
-                      />
-                    </label>
-                  </div>
-
-                  {/* OPTIONAL OVERRIDES ROW */}
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px", padding: "12px", background: "#0e0e0e", border: "1px solid #222" }}>
-                    <label className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", color: "#888" }}>SELLING PRICE OVERRIDE (OPTIONAL)</span>
-                      <input
-                        type="number"
-                        placeholder={`Base: ₹${product.price || 0}`}
-                        value={v.priceOverride ?? ""}
-                        onChange={e => updateVariant(v.id, { priceOverride: e.target.value ? Number(e.target.value) : null })}
-                        style={{ background: "#181818", border: "1px solid #333", color: "#fff", padding: "7px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
-                      />
-                    </label>
-
-                    <label className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", color: "#888" }}>MRP OVERRIDE (OPTIONAL)</span>
-                      <input
-                        type="number"
-                        placeholder={`Base: ₹${product.oldPrice || 0}`}
-                        value={v.mrpOverride ?? ""}
-                        onChange={e => updateVariant(v.id, { mrpOverride: e.target.value ? Number(e.target.value) : null })}
-                        style={{ background: "#181818", border: "1px solid #333", color: "#fff", padding: "7px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
-                      />
-                    </label>
-
-                    <label className="admin-product-field" style={{ margin: 0 }}>
-                      <span style={{ fontSize: "10px", color: "#888" }}>PRODUCT TITLE OVERRIDE (OPTIONAL)</span>
-                      <input
-                        type="text"
-                        placeholder={`${product.name || 'Product'} — ${v.colorName || 'Color'}`}
-                        value={v.titleOverride ?? ""}
-                        onChange={e => updateVariant(v.id, { titleOverride: e.target.value || null })}
-                        style={{ background: "#181818", border: "1px solid #333", color: "#fff", padding: "7px 10px", fontSize: "12px", width: "100%", boxSizing: "border-box" }}
-                      />
-                    </label>
                   </div>
 
                   {/* SIZE-WISE INVENTORY FOR THIS COLOR */}
