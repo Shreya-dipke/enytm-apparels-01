@@ -367,12 +367,35 @@ export default function AdminColorVariants({
                     <div className="admin-product-field" style={{ margin: 0 }}>
                       <span style={{ fontSize: "11px", fontWeight: "700", color: "#c5b398", letterSpacing: ".08em", display: "block", marginBottom: "6px" }}>COLOR HEX CODE & PICKER *</span>
                       <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                        <div style={{ position: "relative", width: "54px", height: "48px", flexShrink: 0 }}>
+                        <div
+                          style={{
+                            position: "relative",
+                            width: "48px",
+                            height: "48px",
+                            flexShrink: 0,
+                            backgroundColor: v.colorHex || "#141414",
+                            border: "1.5px solid #555",
+                            borderRadius: "3px",
+                            cursor: "pointer",
+                            overflow: "hidden",
+                            boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.4)"
+                          }}
+                          title="Click to choose color from palette"
+                        >
                           <input
                             type="color"
-                            value={v.colorHex || "#141414"}
+                            value={v.colorHex && v.colorHex.startsWith("#") && v.colorHex.length === 7 ? v.colorHex : "#141414"}
                             onChange={e => updateVariant(v.id, { colorHex: e.target.value.toUpperCase() })}
-                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: "0", background: "transparent", border: "1px solid #555", cursor: "pointer", borderRadius: "3px" }}
+                            style={{
+                              position: "absolute",
+                              inset: "-10px",
+                              width: "calc(100% + 20px)",
+                              height: "calc(100% + 20px)",
+                              opacity: 0,
+                              cursor: "pointer",
+                              border: "none",
+                              padding: 0
+                            }}
                             title="Click to choose color from palette"
                           />
                         </div>
