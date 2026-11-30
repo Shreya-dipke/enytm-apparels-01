@@ -290,7 +290,7 @@ export default function AdminColorVariants({
                     <img
                       src={normalizeImageUrl(coverPhoto)}
                       alt={v.colorName}
-                      style={{ width: "32px", height: "38px", objectFit: "cover", borderRadius: "1px", border: "1px solid #333" }}
+                      style={{ width: "32px", height: "38px", objectFit: "contain", background: "#111", borderRadius: "1px", border: "1px solid #333" }}
                     />
                   ) : (
                     <div style={{ width: "32px", height: "38px", background: "#1a1a1a", display: "flex", alignItems: "center", justifyContent: "center", color: "#555", fontSize: "9px" }}>
@@ -567,7 +567,7 @@ export default function AdminColorVariants({
                                   <img
                                     src={normalizeImageUrl(imgUrl)}
                                     alt={`View ${imgIdx + 1}`}
-                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                    style={{ width: "100%", height: "100%", objectFit: "contain", background: "#111" }}
                                   />
                                 ) : (
                                   <Image size={20} color="#444" />

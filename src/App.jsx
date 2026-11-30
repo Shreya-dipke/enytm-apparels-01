@@ -9921,7 +9921,7 @@ function AdminProducts({ products, reload }) {
                                       <img
                                         src={normalizeImageUrl(v.primaryImage)}
                                         alt={v.colorName}
-                                        style={{ width: "22px", height: "26px", objectFit: "cover", borderRadius: "1px" }}
+                                        style={{ width: "22px", height: "26px", objectFit: "contain", background: "#111", borderRadius: "1px" }}
                                       />
                                     ) : null}
                                     <strong style={{ color: "#fff" }}>{v.colorName}</strong>
