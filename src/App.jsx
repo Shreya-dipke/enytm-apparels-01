@@ -6881,9 +6881,12 @@ function CustomizeTeePage() {
     (uploadedDesign && uploadedDesign.dataUrl)
   );
 
-  // Customization pricing: ₹79 for 1 T-shirt; ₹40 per T-shirt if more than 1 T-shirt
-  const customizationFeePerTee = hasAnyCustomization ? (numTees > 1 ? 40 : 79) : 0;
-  const customizationFee = customizationFeePerTee * numTees;
+  // Customization pricing: ₹79 for first T-shirt; +₹40 per additional T-shirt from 2nd
+  // eg: 1 tee: base + 79; 2 tees: (2 * base) + 119; 3 tees: (3 * base) + 159
+  const customizationFee = hasAnyCustomization
+    ? (numTees >= 1 ? 79 + (numTees - 1) * 40 : 0)
+    : 0;
+  const customizationFeePerTee = numTees > 0 ? customizationFee / numTees : 0;
   const frontPrintFee = customizationFee;
   const logoPrintFee = 0;
   const backPrintFee = 0;
@@ -7231,7 +7234,7 @@ ${customizationDetailsText}
 ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my T-shirt will look from the front, back, left and right sides? I'd love to have a look before confirming.
 
 *💰 Price Details*
-- T-shirt: ₹${baseTeePrice * numTees}${hasAnyCustomization ? `\n- Customization: ₹${customizationFee} (${numTees === 1 ? "₹79" : `${numTees} × ₹40`})` : ""}
+- T-shirt: ₹${baseTeePrice * numTees}${hasAnyCustomization ? `\n- Customization: ₹${customizationFee} (${numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})` : ""}
 - Shipping: FREE
 - *Total: ₹${orderTotal}*
 
@@ -7813,7 +7816,7 @@ Can't wait to wear my ENYTM!
                         Print Placement <HelpCircle size={12} className="info-icon" />
                       </label>
                       <span className="single-printing-cost-pill">
-                        Printing Cost: ₹{numTees > 1 ? "40/tee" : "79"}
+                        Printing Cost: {numTees === 1 ? "₹79" : `₹${customizationFee} (₹79 + ₹40/add'l)`}
                       </span>
                     </div>
                     <span className="placement-interactive-hint">Moveable print</span>
@@ -7897,7 +7900,7 @@ Can't wait to wear my ENYTM!
                 </div>
                 {hasAnyCustomization && (
                   <div className="summary-line-item">
-                    <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? " @ ₹40/tee" : ""})</span>
+                    <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? `: ₹79 + ${numTees - 1} × ₹40` : ""})</span>
                     <span>+₹{customizationFee}</span>
                   </div>
                 )}
@@ -8047,7 +8050,7 @@ Can't wait to wear my ENYTM!
                 {hasAnyCustomization && (
                   <div className="spec-row">
                     <span>Customization Charges:</span>
-                    <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : `${numTees} × ₹40`})</strong>
+                    <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : `₹79 + ${numTees - 1} × ₹40`})</strong>
                   </div>
                 )}
                 <div className="spec-row">
