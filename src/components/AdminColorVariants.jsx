@@ -295,16 +295,6 @@ export default function AdminColorVariants({
                           DEFAULT
                         </span>
                       )}
-                      {!v.isActive && (
-                        <span style={{ fontSize: "9px", background: "#4a1e1e", color: "#f87171", fontWeight: "700", padding: "2px 6px", borderRadius: "2px" }}>
-                          INACTIVE
-                        </span>
-                      )}
-                      {v.showIndividually && (
-                        <span style={{ fontSize: "9px", background: "#162818", color: "#4ade80", fontWeight: "700", padding: "2px 6px", borderRadius: "2px" }}>
-                          STORE CARD: ON
-                        </span>
-                      )}
                     </div>
                     <div style={{ display: "flex", gap: "12px", marginTop: "3px", fontSize: "10px", color: "#888" }}>
                       <span>Stock: <b style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>{v.stock || 0} units</b></span>
@@ -628,41 +618,8 @@ export default function AdminColorVariants({
                     </div>
                   </div>
 
-                  {/* VARIANT TOGGLES FOOTER */}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", borderTop: "1px solid #242424", paddingTop: "14px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "18px", flexWrap: "wrap" }}>
-                      {/* DEFAULT VARIANT TOGGLE */}
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "11px", color: v.isDefault ? "#c5b398" : "#888", fontWeight: "700" }}>
-                        <input
-                          type="radio"
-                          name="defaultVariant"
-                          checked={Boolean(v.isDefault)}
-                          onChange={() => setDefault(v.id)}
-                        />
-                        <Star size={13} fill={v.isDefault ? "#c5b398" : "none"} /> Set as Default Color
-                      </label>
-
-                      {/* SHOW INDIVIDUALLY TOGGLE */}
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "11px", color: v.showIndividually ? "#4ade80" : "#888", fontWeight: "600" }}>
-                        <input
-                          type="checkbox"
-                          checked={v.showIndividually !== false}
-                          onChange={e => updateVariant(v.id, { showIndividually: e.target.checked })}
-                        />
-                        Show as Individual Storefront Card
-                      </label>
-
-                      {/* ACTIVE / INACTIVE STATUS */}
-                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", fontSize: "11px", color: v.isActive !== false ? "#eee" : "#ff6666", fontWeight: "600" }}>
-                        <input
-                          type="checkbox"
-                          checked={v.isActive !== false}
-                          onChange={e => updateVariant(v.id, { isActive: e.target.checked })}
-                        />
-                        Active Status
-                      </label>
-                    </div>
-
+                  {/* VARIANT FOOTER ACTIONS */}
+                  <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", borderTop: "1px solid #242424", paddingTop: "14px" }}>
                     <div style={{ display: "flex", gap: "8px" }}>
                       {configType === "multi" && (
                         <button

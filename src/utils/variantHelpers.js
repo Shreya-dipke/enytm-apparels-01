@@ -337,6 +337,8 @@ export function duplicateVariant(sourceVariant, allVariants = [], copyImages = f
     sizeEnabled,
     stock: 0,
     displayOrder: allVariants.length,
+    showIndividually: true,
+    isActive: true,
     isDefault: false
   };
 }
