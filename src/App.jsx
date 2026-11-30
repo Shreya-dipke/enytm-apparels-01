@@ -596,7 +596,6 @@ function Home() {
                 className="film-lightbox-video"
               >
                 <source src="/enytm-luxury-film.mp4" type="video/mp4" />
-                <source src="/enytm-hero.mp4" type="video/mp4" />
               </video>
             </div>
           </div>
