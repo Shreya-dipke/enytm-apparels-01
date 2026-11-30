@@ -38,15 +38,27 @@ export default function AdminColorVariants({
   };
 
   const handleConfigChange = (type) => {
-    if (type === "single" && variants.length > 1) {
-      if (!window.confirm("Switching to Single-Color will retain only the default color variant. Continue?")) {
-        return;
-      }
+    if (type === "single") {
       const defaultVar = variants.find(v => v.isDefault) || variants[0];
       defaultVar.isDefault = true;
       updateVariants([defaultVar], "single");
     } else {
-      updateVariants(variants, type);
+      if (variants.length <= 1) {
+        const nextIndex = variants.length;
+        const presets = [
+          { name: "Dark Olive Charcoal", hex: "#14170D" },
+          { name: "Dark Carob Brown", hex: "#1F1511" },
+          { name: "Jet Black", hex: "#101010" },
+          { name: "Off White", hex: "#F2E9DA" }
+        ];
+        const preset = presets[nextIndex % presets.length];
+        const secondVar = createEmptyVariant(product.id, nextIndex, preset);
+        secondVar.isDefault = false;
+        updateVariants([...variants, secondVar], "multi");
+        setExpandedId(secondVar.id);
+      } else {
+        updateVariants(variants, "multi");
+      }
     }
   };
 
@@ -183,18 +195,20 @@ export default function AdminColorVariants({
           </div>
 
           {/* CONFIG TYPE TOGGLE */}
-          <div style={{ display: "inline-flex", background: "#141414", border: "1px solid #303030", padding: "2px", borderRadius: "2px" }}>
+          <div style={{ display: "inline-flex", background: "#0c0c0c", border: "1px solid #333", padding: "3px", borderRadius: "3px", gap: "2px" }}>
             <button
               type="button"
+              className="icon-btn config-toggle-pill"
               onClick={() => handleConfigChange("single")}
               style={{
-                padding: "5px 12px",
-                fontSize: "10px",
-                fontWeight: "700",
+                padding: "6px 14px",
+                fontSize: "11px",
+                fontWeight: "800",
                 letterSpacing: ".06em",
-                background: configType === "single" ? "#c5b398" : "transparent",
-                color: configType === "single" ? "#000" : "#888",
-                border: "none",
+                background: configType === "single" ? "#c5b398 !important" : "transparent !important",
+                color: configType === "single" ? "#000000 !important" : "#888888 !important",
+                border: "none !important",
+                borderRadius: "2px",
                 cursor: "pointer",
                 transition: "all 0.15s ease"
               }}
@@ -203,15 +217,17 @@ export default function AdminColorVariants({
             </button>
             <button
               type="button"
+              className="icon-btn config-toggle-pill"
               onClick={() => handleConfigChange("multi")}
               style={{
-                padding: "5px 12px",
-                fontSize: "10px",
-                fontWeight: "700",
+                padding: "6px 14px",
+                fontSize: "11px",
+                fontWeight: "800",
                 letterSpacing: ".06em",
-                background: configType === "multi" ? "#c5b398" : "transparent",
-                color: configType === "multi" ? "#000" : "#888",
-                border: "none",
+                background: configType === "multi" ? "#c5b398 !important" : "transparent !important",
+                color: configType === "multi" ? "#000000 !important" : "#888888 !important",
+                border: "none !important",
+                borderRadius: "2px",
                 cursor: "pointer",
                 transition: "all 0.15s ease"
               }}
