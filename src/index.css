@@ -18240,10 +18240,10 @@ a.btn.outline {
 
   .hero-mobile-floating-film {
     position: absolute !important;
-    bottom: 3.5% !important;
-    right: 4% !important;
-    width: 33% !important;
-    height: 7.5% !important;
+    bottom: 4.5% !important;
+    right: 4.2% !important;
+    width: 32.8% !important;
+    height: 8% !important;
     z-index: 5 !important;
     display: block !important;
   }
@@ -18251,6 +18251,7 @@ a.btn.outline {
   .hero-mobile-film-btn {
     width: 100% !important;
     height: 100% !important;
+    border-radius: 9999px !important;
     opacity: 0 !important;
     cursor: pointer !important;
     background: transparent !important;
@@ -23709,7 +23710,6 @@ a.btn.outline {
 /* CANVAS DRAG MOVE HELPER BADGE */
 .canvas-drag-move-hint-pill {
   position: absolute !important;
-  bottom: 12px !important;
   left: 12px !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -24869,4 +24869,300 @@ a.btn.outline {
 .review-cancel-btn:hover {
   background: rgba(255, 255, 255, 0.06) !important;
   color: #ffffff !important;
+}
+
+/* ========================================================
+   ENYTM LUXURY SHOPPING BAG HEADER & TOP BANNERS
+   ======================================================== */
+.cart-page {
+  background:
+    radial-gradient(ellipse 75% 240px at 50% 0%, rgba(223, 184, 133, 0.08), transparent 72%),
+    #080808 !important;
+}
+
+.page-heading.compact.cart-hero-heading {
+  padding: 56px 20px 28px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.cart-eyebrow-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin-bottom: 10px !important;
+}
+
+.cart-eyebrow-line {
+  width: 44px !important;
+  height: 1.5px !important;
+  background: linear-gradient(90deg, transparent, #dfb885) !important;
+  display: block !important;
+}
+
+.cart-eyebrow-line-right {
+  background: linear-gradient(90deg, #dfb885, transparent) !important;
+}
+
+.cart-hero-heading .eyebrow {
+  margin: 0 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.28em !important;
+  font-weight: 500 !important;
+  color: #e2ded8 !important;
+}
+
+.cart-hero-heading h1 {
+  margin: 0 0 14px !important;
+  font-size: clamp(32px, 5.5vw, 48px) !important;
+  font-style: italic !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1 !important;
+  color: #ffffff !important;
+  text-transform: uppercase !important;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.65) !important;
+}
+
+.cart-heading-bag-icon {
+  color: #dfb885 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 0 10px rgba(223, 184, 133, 0.28)) !important;
+}
+
+.cart-card-icon-wrap {
+  color: #ffffff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.cart-card-vdivider {
+  width: 1px !important;
+  height: 34px !important;
+  background: linear-gradient(180deg, transparent, rgba(223, 184, 133, 0.48), transparent) !important;
+  flex-shrink: 0 !important;
+}
+
+.cart-card-vdivider-sm {
+  height: 24px !important;
+}
+
+/* Card 1: Free Shipping Banner */
+.free-shipping-bar-card {
+  background: linear-gradient(135deg, rgba(24, 22, 20, 0.94) 0%, rgba(12, 12, 11, 0.96) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 12px !important;
+  padding: 15px 16px !important;
+  margin-bottom: 14px !important;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.free-shipping-text-row {
+  margin-bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.shipping-icon-label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  min-width: 0 !important;
+}
+
+.shipping-copy-stack {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+
+.shipping-title-line {
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.25 !important;
+}
+
+.shipping-sub-line {
+  color: #cfcac2 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  line-height: 1.2 !important;
+}
+
+.shipping-pct {
+  background: linear-gradient(135deg, #e7c89b 0%, #cfa56e 100%) !important;
+  color: #090909 !important;
+  padding: 7px 14px !important;
+  border-radius: 7px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 2px 10px rgba(223, 184, 133, 0.2) !important;
+}
+
+/* Card 2: Volume Discount Banner */
+.cart-promo-banner {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 16px 16px !important;
+  border-radius: 12px !important;
+  margin-bottom: 14px !important;
+  overflow: visible !important;
+}
+
+.cart-promo-banner.active {
+  background: linear-gradient(
+    135deg,
+    rgba(34, 28, 19, 0.96) 0%,
+    rgba(16, 15, 13, 0.98) 55%,
+    rgba(36, 29, 18, 0.96) 100%
+  ) !important;
+  border: 1px solid rgba(226, 195, 146, 0.72) !important;
+  box-shadow:
+    0 0 22px rgba(223, 184, 133, 0.16),
+    inset 0 1px 0 rgba(255, 232, 192, 0.35),
+    0 10px 28px rgba(0, 0, 0, 0.5) !important;
+}
+
+.cart-promo-banner.hint {
+  background: linear-gradient(135deg, rgba(24, 22, 20, 0.94) 0%, rgba(12, 12, 11, 0.96) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+.cart-promo-ribbon {
+  position: absolute !important;
+  top: -1px !important;
+  right: 16px !important;
+  width: 26px !important;
+  height: 28px !important;
+  background: linear-gradient(180deg, #f0d7b1 0%, #cfa56e 100%) !important;
+  color: #12100d !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding-top: 5px !important;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+  pointer-events: none !important;
+}
+
+.cart-promo-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  padding-right: 26px !important;
+  min-width: 0 !important;
+}
+
+.cart-promo-copy strong {
+  color: #ffffff !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.25 !important;
+}
+
+.cart-promo-copy span {
+  color: #dedad2 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  font-weight: 400 !important;
+}
+
+.cart-promo-copy span b {
+  color: #e7c89b !important;
+  font-weight: 700 !important;
+}
+
+/* Card 3: Select All Bar */
+.cart-select-all-bar {
+  background: linear-gradient(135deg, rgba(22, 21, 19, 0.94) 0%, rgba(12, 12, 11, 0.96) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 12px !important;
+  padding: 13px 16px !important;
+  margin-bottom: 16px !important;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+.cart-select-all-bar .cart-checkbox-label {
+  gap: 13px !important;
+}
+
+.cart-select-all-bar .cart-custom-checkbox {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 6px !important;
+}
+
+.cart-select-all-bar .cart-custom-checkbox.checked {
+  background: linear-gradient(135deg, #e7c89b 0%, #cfa56e 100%) !important;
+  border-color: #e7c89b !important;
+  color: #090909 !important;
+  box-shadow: 0 2px 10px rgba(223, 184, 133, 0.25) !important;
+}
+
+.cart-select-all-text {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  color: #eae6de !important;
+}
+
+@media (max-width: 768px) {
+  .page-heading.compact.cart-hero-heading {
+    padding: 36px 16px 20px !important;
+  }
+
+  .cart-eyebrow-line {
+    width: 34px !important;
+  }
+
+  .cart-hero-heading h1 {
+    font-size: 32px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .shipping-title-line {
+    font-size: 12px !important;
+  }
+
+  .shipping-sub-line {
+    font-size: 10px !important;
+  }
+
+  .cart-promo-copy strong {
+    font-size: 12.5px !important;
+  }
+
+  .cart-promo-copy span {
+    font-size: 11.5px !important;
+  }
+
+  .cart-select-all-text {
+    font-size: 10.5px !important;
+    letter-spacing: 0.11em !important;
+  }
 }

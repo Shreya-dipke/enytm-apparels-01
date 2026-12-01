@@ -625,7 +625,7 @@ function Home() {
         {/* Background media: wide clean model image for desktop, mobile banner for mobile */}
         <div className="hero-bg-container">
           <picture className="hero-responsive-pic">
-            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign-v2.jpg" />
+            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign.jpg" />
             <img
               src="/enytm-hero-desktop.jpg"
               alt="ENYTM - Your Everyday. Redefined."
@@ -672,6 +672,7 @@ function Home() {
             type="button"
             className="hero-mobile-film-btn"
             onClick={() => setShowFilmModal(true)}
+            aria-label="View Film"
           >
             <Play size={12} fill="currentColor" /> VIEW FILM
           </button>
@@ -4250,6 +4251,18 @@ function OrderSuccess() {
   );
 }
 
+function CartPercentTagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r="1" fill="currentColor" />
+      <path d="M10.5 14.5l4-4" />
+      <circle cx="10.75" cy="11.25" r="0.6" fill="currentColor" />
+      <circle cx="14.25" cy="13.75" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
 function Cart() {
   const {
     cart,
@@ -4283,9 +4296,16 @@ function Cart() {
 
   return (
     <main className="cart-page">
-      <div className="page-heading compact">
-        <p className="eyebrow">YOUR SELECTION · ENYTM APPARELS</p>
+      <div className="page-heading compact cart-hero-heading">
+        <div className="cart-eyebrow-row">
+          <span className="cart-eyebrow-line" aria-hidden="true" />
+          <p className="eyebrow">YOUR SELECTION</p>
+          <span className="cart-eyebrow-line cart-eyebrow-line-right" aria-hidden="true" />
+        </div>
         <h1>SHOPPING BAG</h1>
+        <div className="cart-heading-bag-icon" aria-hidden="true">
+          <ShoppingBag size={24} strokeWidth={1.75} />
+        </div>
       </div>
       {!cart.length ? (
         <div className="empty">
@@ -4301,31 +4321,51 @@ function Cart() {
             <div className="free-shipping-bar-card">
               <div className="free-shipping-text-row">
                 <div className="shipping-icon-label">
-                  <Truck size={17} />
-                  <span>
-                    <span className="shipping-unlocked-text"><b>FREE SHIPPING ACROSS INDIA</b> ON ALL ORDERS</span>
+                  <span className="cart-card-icon-wrap" aria-hidden="true">
+                    <Truck size={20} strokeWidth={1.75} />
                   </span>
+                  <span className="cart-card-vdivider" aria-hidden="true" />
+                  <div className="shipping-copy-stack">
+                    <strong className="shipping-title-line">FREE SHIPPING ACROSS INDIA</strong>
+                    <span className="shipping-sub-line">ON ALL ORDERS</span>
+                  </div>
                 </div>
                 <span className="shipping-pct">FREE</span>
               </div>
             </div>
 
-            {totalQty >= 3 ? (
-              <div className="cart-promo-banner active">
-                <Sparkles size={16} />
-                <span><b>BUY 3, GET 15% OFF UNLOCKED!</b> Automatic 15% volume discount (saving ₹{buy2Discount.toLocaleString("en-IN")}) applied.</span>
-              </div>
-            ) : totalQty === 2 ? (
-              <div className="cart-promo-banner active">
-                <Sparkles size={16} />
-                <span><b>BUY 2, GET 10% OFF UNLOCKED!</b> Automatic 10% discount (saving ₹{buy2Discount.toLocaleString("en-IN")}) applied — <b>Add 1 more piece to unlock 15% OFF!</b></span>
-              </div>
-            ) : (
-              <div className="cart-promo-banner hint">
-                <Tag size={16} />
-                <span><b>VOLUME SAVINGS:</b> Buy 2, get <b>10% OFF</b> · Buy 3 or more, get <b>15% OFF</b>! Add pieces to your bag to unlock.</span>
-              </div>
-            )}
+            {(() => {
+              const isUnlocked = totalQty >= 2;
+              const title = totalQty >= 3
+                ? "BUY 3, GET 15% OFF UNLOCKED!"
+                : totalQty === 2
+                  ? "BUY 2, GET 10% OFF UNLOCKED!"
+                  : "VOLUME SAVINGS";
+              const subtitle = totalQty >= 3
+                ? <>Automatic 15% volume discount (saving ₹{buy2Discount.toLocaleString("en-IN")}) applied.</>
+                : totalQty === 2
+                  ? <>Automatic 10% discount (saving ₹{buy2Discount.toLocaleString("en-IN")}) applied — <b>Add 1 more piece to unlock 15% OFF!</b></>
+                  : <>Buy 2, get <b>10% OFF</b> · Buy 3 or more, get <b>15% OFF</b>! Add pieces to your bag to unlock.</>;
+              return (
+                <div className={`cart-promo-banner ${isUnlocked ? "active" : "hint"}`}>
+                  {isUnlocked && (
+                    <span className="cart-promo-ribbon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                        <path d="M3 18h18v2H3v-2zm0-2L2 7l5.5 4L12 4l4.5 7L22 7l-1 9H3z" />
+                      </svg>
+                    </span>
+                  )}
+                  <span className="cart-card-icon-wrap" aria-hidden="true">
+                    <CartPercentTagIcon />
+                  </span>
+                  <span className="cart-card-vdivider" aria-hidden="true" />
+                  <div className="cart-promo-copy">
+                    <strong>{title}</strong>
+                    <span>{subtitle}</span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {oosMovedItems.length > 0 && (
               <div className="cart-oos-banner">
@@ -4352,6 +4392,7 @@ function Cart() {
                 <span className={`cart-custom-checkbox ${allSelected ? "checked" : ""}`}>
                   {allSelected && <Check size={12} strokeWidth={3} />}
                 </span>
+                <span className="cart-card-vdivider cart-card-vdivider-sm" aria-hidden="true" />
                 <span className="cart-select-all-text">
                   SELECT ALL ({selectedItems.length}/{cart.length} ITEMS SELECTED)
                 </span>
