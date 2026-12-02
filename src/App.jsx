@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -325,10 +326,148 @@ function Navbar({ onSearch }) {
     </div>
   </>;
 }
+function QuickSizeModal({
+  isOpen,
+  onClose,
+  title,
+  colorName,
+  price,
+  oldPrice,
+  image,
+  sizes,
+  sizeStock,
+  sizeEnabled,
+  onConfirm
+}) {
+  const [selectedSize, setSelectedSize] = useState(null);
+  const [sizePrompt, setSizePrompt] = useState("");
+  const effectiveSizes = Array.isArray(sizes) && sizes.length ? sizes : ["S", "M", "L", "XL", "XXL"];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedSize(null);
+    setSizePrompt("");
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen || typeof document === "undefined") return null;
+
+  const hasDiscount = Number(oldPrice) > Number(price);
+
+  const handleConfirm = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selectedSize) {
+      setSizePrompt("Please select a size first.");
+      return;
+    }
+    onConfirm(selectedSize, e.currentTarget);
+  };
+
+  return createPortal(
+    <div
+      className="quick-size-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Select size for ${title}`}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      <div
+        className="quick-size-modal"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+      >
+        <button
+          type="button"
+          className="quick-size-close"
+          onClick={onClose}
+          aria-label="Close size selection"
+        >
+          <X size={18} />
+        </button>
+
+        <div className="quick-size-product-row">
+          {image && (
+            <img
+              src={normalizeImageUrl(image) || image}
+              alt={title}
+              className="quick-size-thumb"
+            />
+          )}
+          <div className="quick-size-meta">
+            <span className="quick-size-eyebrow">SELECT YOUR SIZE</span>
+            <h3 className="quick-size-title">{title}</h3>
+            {colorName && <span className="quick-size-color">Color: {colorName}</span>}
+            <div className="quick-size-price-row">
+              <strong>₹{Number(price || 0).toLocaleString("en-IN")}</strong>
+              {hasDiscount && <del>₹{Number(oldPrice).toLocaleString("en-IN")}</del>}
+            </div>
+          </div>
+        </div>
+
+        <div className="quick-size-options">
+          {effectiveSizes.map((s) => {
+            const isEnabled = sizeEnabled?.[s] !== false;
+            const hasQty = sizeStock && typeof sizeStock[s] !== "undefined";
+            const qty = hasQty ? Number(sizeStock[s] || 0) : null;
+            const isSoldOut = !isEnabled || (qty !== null && qty <= 0);
+            const isActive = selectedSize === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                disabled={isSoldOut}
+                className={`quick-size-pill ${isActive ? "active" : ""} ${isSoldOut ? "sold-out" : ""}`}
+                onClick={() => {
+                  if (isSoldOut) return;
+                  setSelectedSize(s);
+                  setSizePrompt("");
+                }}
+                aria-label={isSoldOut ? `Size ${s} unavailable` : `Select size ${s}`}
+              >
+                {s}
+              </button>
+            );
+          })}
+        </div>
+
+        {sizePrompt && (
+          <p className="quick-size-error" role="alert">
+            {sizePrompt}
+          </p>
+        )}
+
+        <button
+          type="button"
+          className="quick-size-confirm-btn"
+          onClick={handleConfirm}
+        >
+          <ShoppingCart size={15} />
+          <span>{selectedSize ? `ADD SIZE ${selectedSize} TO CART` : "ADD TO CART"}</span>
+          <ArrowRight size={14} />
+        </button>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 function ProductCard({ product }) {
   const { addToCart, wishlist, toggleWishlist } = useCart();
   const [added, setAdded] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [showSizeModal, setShowSizeModal] = useState(false);
+  const triggerBtnRef = useRef(null);
 
   // Derive swatches from product or its variants
   const swatches = useMemo(() => {
@@ -343,7 +482,11 @@ function ProductCard({ product }) {
         images: v.images || [],
         price: v.priceOverride ? Number(v.priceOverride) : product.price,
         oldPrice: v.mrpOverride ? Number(v.mrpOverride) : product.oldPrice,
-        sku: v.sku
+        sku: v.sku,
+        sizes: v.sizes,
+        sizeStock: v.sizeStock,
+        sizeEnabled: v.sizeEnabled,
+        stock: v.stock
       }));
     }
     return [];
@@ -364,11 +507,14 @@ function ProductCard({ product }) {
   if (!product) return null;
 
   const currentVariant = swatches.find(s => s.slug === activeSlug) || swatches[0] || null;
+  const fullVariant = (Array.isArray(product?.colorVariants) && product.colorVariants.find(
+    v => v.id === currentVariant?.id || v.slug === activeSlug
+  )) || currentVariant || null;
   const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
   const liked = safeWishlist.includes(product.id);
   const isComingSoon = Boolean(product.comingSoon || product.category === "Hoodies" || product.category === "Sweatshirts" || product.category === "Lowers");
   
-  const currentStock = currentVariant?.stock ?? product.stock ?? 0;
+  const currentStock = fullVariant?.stock ?? currentVariant?.stock ?? product.stock ?? 0;
   const stock = Math.max(0, Number(currentStock));
   const outOfStock = !isComingSoon && stock <= 0;
 
@@ -378,7 +524,7 @@ function ProductCard({ product }) {
   const discountPct = hasDiscount ? Math.round(((currentOldPrice - currentPrice) / currentOldPrice) * 100) : 0;
 
   const primaryImg = currentVariant?.primaryImage || product.image || "";
-  const secondaryImg = (currentVariant?.images && currentVariant.images[1]) || product.image2 || null;
+  const secondaryImg = (fullVariant?.images && fullVariant.images[1]) || (currentVariant?.images && currentVariant.images[1]) || product.image2 || null;
   const displayImg = (isHovered && secondaryImg) ? secondaryImg : primaryImg;
 
   const targetProductId = product.parentId || product.id;
@@ -395,13 +541,18 @@ function ProductCard({ product }) {
       e.stopPropagation();
     }
     if (outOfStock || isComingSoon) return;
-    addToCart(product, "M", {
-      variantId: currentVariant?.id,
-      colorName: currentVariant?.colorName,
-      colorHex: currentVariant?.colorHex,
-      variantSku: currentVariant?.sku,
+    setShowSizeModal(true);
+  };
+
+  const confirmAddWithSize = (chosenSize, confirmEl) => {
+    setShowSizeModal(false);
+    addToCart(product, chosenSize, {
+      variantId: fullVariant?.id || currentVariant?.id,
+      colorName: fullVariant?.colorName || currentVariant?.colorName,
+      colorHex: fullVariant?.colorHex || currentVariant?.colorHex,
+      variantSku: fullVariant?.sku || currentVariant?.sku,
       price: currentPrice,
-      startElement: e?.currentTarget,
+      startElement: triggerBtnRef.current || confirmEl,
       image: normalizeImageUrl(displayImg) || displayImg
     });
     setAdded(true);
@@ -519,6 +670,7 @@ function ProductCard({ product }) {
 
         {!isComingSoon && (
           <button
+            ref={triggerBtnRef}
             type="button"
             className={`card-add-to-cart-btn ${added ? "added" : ""}`}
             onClick={add}
@@ -533,6 +685,20 @@ function ProductCard({ product }) {
           </button>
         )}
       </div>
+
+      <QuickSizeModal
+        isOpen={showSizeModal}
+        onClose={() => setShowSizeModal(false)}
+        title={displayTitle}
+        colorName={fullVariant?.colorName || currentVariant?.colorName}
+        price={currentPrice}
+        oldPrice={currentOldPrice}
+        image={displayImg}
+        sizes={fullVariant?.sizes || product?.sizes}
+        sizeStock={fullVariant?.sizeStock || product?.sizeStock}
+        sizeEnabled={fullVariant?.sizeEnabled}
+        onConfirm={confirmAddWithSize}
+      />
     </article>
   );
 }
@@ -5678,13 +5844,22 @@ function Wishlist() {
   const products = useProducts();
   const { wishlist, toggleWishlist, removeFromWishlist, addToCart } = useCart();
   const [movedItems, setMovedItems] = useState({});
+  const [sizeModalProduct, setSizeModalProduct] = useState(null);
+  const [moveTriggerEl, setMoveTriggerEl] = useState(null);
 
   const items = products.filter(p => wishlist.some(id => String(id) === String(p.id)));
 
   const handleMoveToCart = (p, e) => {
-    const chosenSize = (p.sizes && p.sizes.length > 0) ? p.sizes[0] : "M";
+    setMoveTriggerEl(e?.currentTarget || null);
+    setSizeModalProduct(p);
+  };
+
+  const confirmMoveToCart = (chosenSize, confirmEl) => {
+    const p = sizeModalProduct;
+    if (!p) return;
+    setSizeModalProduct(null);
     addToCart(p, chosenSize, {
-      startElement: e?.currentTarget,
+      startElement: moveTriggerEl || confirmEl,
       image: normalizeImageUrl(p.image) || p.image
     });
     setMovedItems(prev => ({ ...prev, [p.id]: true }));
@@ -5817,6 +5992,18 @@ function Wishlist() {
           </Link>
         </div>
       </div>
+
+      <QuickSizeModal
+        isOpen={Boolean(sizeModalProduct)}
+        onClose={() => setSizeModalProduct(null)}
+        title={sizeModalProduct?.name || ""}
+        price={sizeModalProduct?.price || 0}
+        oldPrice={sizeModalProduct?.oldPrice || 0}
+        image={sizeModalProduct?.image || ""}
+        sizes={sizeModalProduct?.sizes}
+        sizeStock={sizeModalProduct?.sizeStock}
+        onConfirm={confirmMoveToCart}
+      />
     </main>
   );
 }
@@ -7514,7 +7701,7 @@ function CustomizeTeePage() {
       ctx.restore();
     }
 
-    return canvas.toDataURL("image/jpeg", 0.94);
+    return canvas.toDataURL("image/jpeg", 0.88);
   };
 
   // Mockup Download as image
@@ -7544,9 +7731,8 @@ function CustomizeTeePage() {
   const saveDesignToBackend = async (mockupImages = null) => {
     setIsSavingDesign(true);
     try {
-      const res = await fetch("/api/custom-designs", {
+      const data = await api("/custom-designs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           color: currentColorObj.name,
           fabric: fabricName,
@@ -7569,10 +7755,10 @@ function CustomizeTeePage() {
           },
         }),
       });
-      const data = await res.json();
       setIsSavingDesign(false);
       return data || { customId: `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}` };
     } catch (e) {
+      console.error("[saveDesignToBackend]", e);
       setIsSavingDesign(false);
       return { customId: `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}` };
     }
@@ -7664,12 +7850,13 @@ function CustomizeTeePage() {
 
       const customId = saveRes.customId || `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}`;
       const mockupUrls = saveRes.mockupUrls || {};
-      const origin = window.location.origin;
+      const origin = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "") || window.location.origin;
+      const toAbsoluteUrl = (u) => (!u ? null : /^https?:\/\//i.test(u) ? u : `${origin}${u}`);
 
-      const frontUrl = mockupUrls.front ? `${origin}${mockupUrls.front}` : null;
-      const backUrl = mockupUrls.back ? `${origin}${mockupUrls.back}` : null;
-      const leftUrl = mockupUrls.left ? `${origin}${mockupUrls.left}` : null;
-      const rightUrl = mockupUrls.right ? `${origin}${mockupUrls.right}` : null;
+      const frontUrl = toAbsoluteUrl(mockupUrls.front);
+      const backUrl = toAbsoluteUrl(mockupUrls.back);
+      const leftUrl = toAbsoluteUrl(mockupUrls.left);
+      const rightUrl = toAbsoluteUrl(mockupUrls.right);
 
       const sizesText = sizeTee1;
 

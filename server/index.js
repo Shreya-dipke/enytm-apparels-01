@@ -2073,8 +2073,9 @@ app.post("/api/custom-designs", async (req, res) => {
 
     const customId = `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    // Save all 4 angle mockup images (Front, Back, Left, Right) to uploads directory
+    // Save all 4 angle mockup images (Front, Back, Left, Right) persistently in DB + local uploads fallback
     const mockupUrls = {};
+    const mockupData = {};
     const candidateMockups = mockupImages || {
       front: frontCanvas,
       back: backCanvas,
@@ -2085,18 +2086,21 @@ app.post("/api/custom-designs", async (req, res) => {
       for (const side of ["front", "back", "left", "right"]) {
         const dataUrl = candidateMockups[side];
         if (dataUrl && typeof dataUrl === "string" && dataUrl.startsWith("data:image")) {
-          try {
-            const base64Data = dataUrl.replace(/^data:image\/[a-z]+;base64,/, "");
-            const filename = `mockup-${customId}-${side}.jpg`;
-            const filePath = path.join(uploadsDir, filename);
-            fs.writeFileSync(filePath, Buffer.from(base64Data, "base64"));
+          const base64Data = dataUrl.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, "");
+          if (base64Data) {
+            mockupData[side] = base64Data;
+            mockupUrls[side] = `/api/custom-designs/${customId}/mockup/${side}.jpg`;
+            try {
+              const filename = `mockup-${customId}-${side}.jpg`;
+              const filePath = path.join(uploadsDir, filename);
+              fs.writeFileSync(filePath, Buffer.from(base64Data, "base64"));
 
-            if (fs.existsSync(publicUploadsDir) && publicUploadsDir !== uploadsDir) {
-              fs.writeFileSync(path.join(publicUploadsDir, filename), Buffer.from(base64Data, "base64"));
+              if (fs.existsSync(publicUploadsDir) && publicUploadsDir !== uploadsDir) {
+                fs.writeFileSync(path.join(publicUploadsDir, filename), Buffer.from(base64Data, "base64"));
+              }
+            } catch (writeErr) {
+              // Serverless environments may have read-only disk outside /tmp; DB storage handles persistence
             }
-            mockupUrls[side] = `/uploads/${filename}`;
-          } catch (writeErr) {
-            console.error(`[MOCKUP WRITE ERROR ${side}]`, writeErr.message);
           }
         }
       }
@@ -2118,6 +2122,7 @@ app.post("/api/custom-designs", async (req, res) => {
       customText,
       uploadedDesign,
       mockupUrls,
+      mockupData,
       frontImage: mockupUrls.front || null,
       backImage: mockupUrls.back || null,
       leftImage: mockupUrls.left || null,
@@ -2145,12 +2150,13 @@ app.post("/api/custom-designs", async (req, res) => {
       db.data.customDesigns.push(newDesign);
     }
 
+    const { mockupData: _omitMockupData, ...publicDesign } = newDesign;
     res.json({
       success: true,
       customId,
       mockupUrls,
       total: calculatedTotal,
-      design: newDesign,
+      design: publicDesign,
     });
   } catch (err) {
     console.error("[CUSTOM DESIGN ERROR]", err);
@@ -2158,15 +2164,81 @@ app.post("/api/custom-designs", async (req, res) => {
   }
 });
 
+async function serveCustomDesignMockup(req, res, customId, rawSide) {
+  const side = String(rawSide || "").replace(/\.jpe?g$/i, "").toLowerCase();
+  if (!["front", "back", "left", "right"].includes(side)) {
+    return res.status(404).send("Not found");
+  }
+
+  try {
+    let design = null;
+    try {
+      const col = (await db.connect()).collection("customDesigns");
+      design = await col.findOne(
+        { $or: [{ customId }, { id: customId }] },
+        { projection: { mockupData: 1 } }
+      );
+    } catch {
+      // Fallback to in-memory store
+    }
+    if (!design) {
+      design = (db.data.customDesigns || []).find(d => d.customId === customId || d.id === customId);
+    }
+
+    const base64Data = design?.mockupData?.[side];
+    if (base64Data) {
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      return res.send(Buffer.from(base64Data, "base64"));
+    }
+
+    const filename = `mockup-${customId}-${side}.jpg`;
+    const candidates = [
+      path.join(uploadsDir, filename),
+      path.join(ROOT, "public", "uploads", filename)
+    ];
+    for (const filePath of candidates) {
+      if (fs.existsSync(filePath)) {
+        res.setHeader("Content-Type", "image/jpeg");
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        return res.sendFile(filePath);
+      }
+    }
+  } catch (err) {
+    console.error("[MOCKUP SERVE ERROR]", err.message);
+  }
+  return res.status(404).send("Mockup image not found.");
+}
+
+// Serve persistent custom design mockup images from DB/disk
+app.get("/api/custom-designs/:id/mockup/:side", (req, res) => {
+  return serveCustomDesignMockup(req, res, req.params.id, req.params.side);
+});
+
+// Fallback for legacy /uploads/mockup-<id>-<side>.jpg links
+app.get("/uploads/:filename", (req, res) => {
+  const m = String(req.params.filename || "").match(/^mockup-(.+)-(front|back|left|right)\.jpe?g$/i);
+  if (m) {
+    return serveCustomDesignMockup(req, res, m[1], m[2]);
+  }
+  const filePath = path.join(uploadsDir, path.basename(req.params.filename || ""));
+  if (fs.existsSync(filePath)) return res.sendFile(filePath);
+  return res.status(404).send("File not found.");
+});
+
 // 4. Fetch Custom Design By ID
 app.get("/api/custom-designs/:id", async (req, res) => {
   try {
     const col = (await db.connect()).collection("customDesigns");
-    const design = await col.findOne({ customId: req.params.id }) || await col.findOne({ id: req.params.id });
+    const design = await col.findOne(
+      { $or: [{ customId: req.params.id }, { id: req.params.id }] },
+      { projection: { mockupData: 0 } }
+    );
     if (!design) {
       const inMem = (db.data.customDesigns || []).find(d => d.customId === req.params.id || d.id === req.params.id);
       if (!inMem) return res.status(404).json({ success: false, message: "Design not found." });
-      return res.json({ success: true, design: inMem });
+      const { mockupData: _omit, ...safeMem } = inMem;
+      return res.json({ success: true, design: safeMem });
     }
     res.json({ success: true, design });
   } catch (err) {
@@ -2178,10 +2250,13 @@ app.get("/api/custom-designs/:id", async (req, res) => {
 app.get("/api/admin/custom-designs", adminAuth, async (req, res) => {
   try {
     const col = (await db.connect()).collection("customDesigns");
-    const designs = await col.find({}).sort({ createdAt: -1 }).toArray();
+    const designs = await col.find({}, { projection: { mockupData: 0 } }).sort({ createdAt: -1 }).toArray();
     res.json({ success: true, designs });
   } catch (err) {
-    const fallback = (db.data.customDesigns || []).slice().sort((a, b) => b.createdAt - a.createdAt);
+    const fallback = (db.data.customDesigns || [])
+      .slice()
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map(({ mockupData: _omit, ...rest }) => rest);
     res.json({ success: true, designs: fallback });
   }
 });

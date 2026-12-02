@@ -213,51 +213,62 @@ export function createEmptyVariant(productId = 0, index = 0, defaultColor = { na
   };
 }
 
-function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+function normalizeDesignNameKey(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 /**
- * Shuffles and interleaves flattened variant cards so variants of the same
- * design (parentId) do not appear consecutively one after another.
+ * Deterministically interleaves flattened variant cards across designs so that:
+ * 1) Card positions stay fixed and consistent across page reloads (no random shuffling).
+ * 2) Variants of the same design (same parentId or same base design name) are spaced apart
+ *    and do not appear back-to-back.
  */
 function interleaveCardsByDesign(cards) {
   if (!Array.isArray(cards) || cards.length <= 1) return cards || [];
 
   const buckets = new Map();
   for (const card of cards) {
-    const key = String(card.parentId ?? card.id);
-    if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key).push(card);
+    const designKey = String(card.parentId ?? card.id);
+    if (!buckets.has(designKey)) {
+      buckets.set(designKey, {
+        designKey,
+        nameKey: normalizeDesignNameKey(card.baseName || card.name),
+        list: [],
+        lastUsedStep: -1,
+        order: buckets.size
+      });
+    }
+    buckets.get(designKey).list.push(card);
   }
 
-  // Shuffle color order within each design and randomize initial design order
-  const entries = shuffleArray(
-    Array.from(buckets.entries()).map(([key, list]) => [key, shuffleArray(list)])
-  );
-
+  const entries = Array.from(buckets.values());
   const result = [];
-  let lastKey = null;
+  let lastDesignKey = null;
+  let lastNameKey = null;
 
-  while (result.length < cards.length) {
-    const nonEmpty = entries.filter(([, list]) => list.length > 0);
+  for (let step = 0; step < cards.length; step++) {
+    const nonEmpty = entries.filter(b => b.list.length > 0);
     if (!nonEmpty.length) break;
 
-    const differentDesign = nonEmpty.filter(([key]) => key !== lastKey);
-    const pool = differentDesign.length ? differentDesign : nonEmpty;
+    const diffBoth = nonEmpty.filter(b => b.designKey !== lastDesignKey && (!b.nameKey || b.nameKey !== lastNameKey));
+    const diffDesign = nonEmpty.filter(b => b.designKey !== lastDesignKey);
+    const pool = diffBoth.length ? diffBoth : (diffDesign.length ? diffDesign : nonEmpty);
 
-    // Pick randomly among designs with the most remaining variants to prevent clustering at the end
-    const maxLen = Math.max(...pool.map(([, list]) => list.length));
-    const topPool = pool.filter(([, list]) => list.length === maxLen);
-    const chosen = topPool[Math.floor(Math.random() * topPool.length)];
+    // Pick deterministically: highest remaining count, tie-break by least recently placed, then catalog order
+    pool.sort((a, b) => {
+      if (b.list.length !== a.list.length) return b.list.length - a.list.length;
+      if (a.lastUsedStep !== b.lastUsedStep) return a.lastUsedStep - b.lastUsedStep;
+      return a.order - b.order;
+    });
 
-    result.push(chosen[1].shift());
-    lastKey = chosen[0];
+    const chosen = pool[0];
+    result.push(chosen.list.shift());
+    chosen.lastUsedStep = step;
+    lastDesignKey = chosen.designKey;
+    lastNameKey = chosen.nameKey;
   }
 
   return result;
