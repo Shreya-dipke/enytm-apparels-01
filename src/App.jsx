@@ -4906,8 +4906,11 @@ function Account() {
       // USER
       if (meResult.status === "rejected") {
         const errorMsg = meResult.reason?.message || "";
-        const isAuthExpired = errorMsg.toLowerCase().includes("session") || errorMsg.includes("401");
-        if (isAuthExpired && !user && !cachedUser) {
+        const isAuthExpired =
+          meResult.reason?.status === 401 ||
+          errorMsg.toLowerCase().includes("session") ||
+          errorMsg.includes("401");
+        if (isAuthExpired) {
           logoutUser();
           nav("/login", { replace: true });
           return;

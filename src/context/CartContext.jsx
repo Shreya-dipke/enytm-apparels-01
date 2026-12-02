@@ -42,6 +42,32 @@ function unmarkCartKeyDeleted(key) {
 
 export function CartProvider({children}) {
   const initialLoadDone = useRef(false);
+  const lastSyncedCartJson = useRef(null);
+  const lastSyncedWishlistJson = useRef(null);
+  const skipCartSyncJson = useRef(null);
+  const skipWishlistSyncJson = useRef(null);
+
+  const syncCartToServer = useCallback((items) => {
+    const token = localStorage.getItem("enytm-token");
+    if (!token) return;
+    const serialized = JSON.stringify(items);
+    if (serialized === lastSyncedCartJson.current) return;
+    lastSyncedCartJson.current = serialized;
+    api("/cart/sync", { method: "POST", body: JSON.stringify({ items }) }).catch(() => {
+      if (lastSyncedCartJson.current === serialized) lastSyncedCartJson.current = null;
+    });
+  }, []);
+
+  const syncWishlistToServer = useCallback((items) => {
+    const token = localStorage.getItem("enytm-token");
+    if (!token) return;
+    const serialized = JSON.stringify(items);
+    if (serialized === lastSyncedWishlistJson.current) return;
+    lastSyncedWishlistJson.current = serialized;
+    api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items }) }).catch(() => {
+      if (lastSyncedWishlistJson.current === serialized) lastSyncedWishlistJson.current = null;
+    });
+  }, []);
 
   const [cart, setCart] = useState(() => {
     try {
@@ -82,10 +108,6 @@ export function CartProvider({children}) {
     });
     localStorage.setItem("enytm-cart", "[]");
     if (uid && uid !== "anon") localStorage.setItem(`enytm-cart-${uid}`, "[]");
-    const token = localStorage.getItem("enytm-token");
-    if (token) {
-      api("/cart/sync", { method: "POST", body: JSON.stringify({ items: [] }) }).catch(() => {});
-    }
   }, []);
 
   const clearWishlist = useCallback(() => {
@@ -101,6 +123,10 @@ export function CartProvider({children}) {
     localStorage.setItem("enytm-cart", "[]");
     localStorage.removeItem("enytm-wishlist");
     localStorage.removeItem("enytm-deleted-cart-keys");
+    lastSyncedCartJson.current = null;
+    lastSyncedWishlistJson.current = null;
+    skipCartSyncJson.current = null;
+    skipWishlistSyncJson.current = null;
     setCart([]);
     setWishlist([]);
     initialLoadDone.current = false;
@@ -110,6 +136,7 @@ export function CartProvider({children}) {
   const loadUserData = useCallback(async () => {
     const uid = getActiveUserId();
     const deletedKeys = getDeletedCartKeys();
+    const token = localStorage.getItem("enytm-token");
 
     // 1. Immediately read whatever is in local storage so cart is never empty on reload
     let localItems = [];
@@ -122,18 +149,21 @@ export function CartProvider({children}) {
         localItems = parsed
           .filter(i => i?.key && !deletedKeys.has(i.key))
           .map(i => ({ ...i, selected: i.selected !== false }));
+        if (token) skipCartSyncJson.current = JSON.stringify(localItems);
         setCart(localItems);
       }
       const rawUserWish = uid && uid !== "anon" ? localStorage.getItem(`enytm-wishlist-${uid}`) : null;
       const rawGlobalWish = localStorage.getItem("enytm-wishlist");
       const parsedWish = JSON.parse(rawUserWish !== null ? rawUserWish : (rawGlobalWish || "[]"));
       if (Array.isArray(parsedWish)) {
+        if (token) skipWishlistSyncJson.current = JSON.stringify(parsedWish);
         setWishlist(parsedWish);
       }
     } catch {}
 
-    const token = localStorage.getItem("enytm-token");
     if (!token) {
+      lastSyncedCartJson.current = null;
+      lastSyncedWishlistJson.current = null;
       initialLoadDone.current = true;
       return;
     }
@@ -147,6 +177,8 @@ export function CartProvider({children}) {
           .filter(i => i?.key && !deletedKeys.has(i.key))
           .map(i => ({ ...i, selected: i.selected !== false }));
 
+        lastSyncedCartJson.current = JSON.stringify(serverItems);
+
         const itemMap = new Map();
         for (const item of serverItems) {
           if (item?.key) itemMap.set(item.key, item);
@@ -158,11 +190,14 @@ export function CartProvider({children}) {
         setCart(merged);
         localStorage.setItem(`enytm-cart-${uid}`, JSON.stringify(merged));
         localStorage.setItem("enytm-cart", JSON.stringify(merged));
-        // Keep backend in sync with clean merged cart
-        api("/cart/sync", { method: "POST", body: JSON.stringify({ items: merged }) }).catch(() => {});
+        // Keep backend in sync if local items added anything missing from server
+        if (JSON.stringify(merged) !== lastSyncedCartJson.current) {
+          syncCartToServer(merged);
+        }
       }
       if (wRes.status === "fulfilled" && Array.isArray(wRes.value?.items)) {
         const serverWish = wRes.value.items.map(x => (typeof x === "object" && x ? (x.id ?? x._id) : x)).filter(Boolean);
+        lastSyncedWishlistJson.current = JSON.stringify(serverWish);
         setWishlist(serverWish);
         localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(serverWish));
         localStorage.setItem("enytm-wishlist", JSON.stringify(serverWish));
@@ -170,7 +205,7 @@ export function CartProvider({children}) {
     } catch {} finally {
       initialLoadDone.current = true;
     }
-  }, []);
+  }, [syncCartToServer]);
 
   useEffect(() => {
     loadUserData();
@@ -188,28 +223,32 @@ export function CartProvider({children}) {
   useEffect(() => {
     if (!initialLoadDone.current) return;
     const uid = getActiveUserId();
-    localStorage.setItem("enytm-cart", JSON.stringify(cart));
+    const serialized = JSON.stringify(cart);
+    localStorage.setItem("enytm-cart", serialized);
     if (uid && uid !== "anon") {
-      localStorage.setItem(`enytm-cart-${uid}`, JSON.stringify(cart));
+      localStorage.setItem(`enytm-cart-${uid}`, serialized);
     }
-    const token = localStorage.getItem("enytm-token");
-    if (token) {
-      api("/cart/sync", { method: "POST", body: JSON.stringify({ items: cart }) }).catch(() => {});
+    if (serialized === skipCartSyncJson.current) {
+      skipCartSyncJson.current = null;
+      return;
     }
-  }, [cart]);
+    syncCartToServer(cart);
+  }, [cart, syncCartToServer]);
 
   useEffect(() => {
     if (!initialLoadDone.current) return;
     const uid = getActiveUserId();
-    localStorage.setItem("enytm-wishlist", JSON.stringify(wishlist));
+    const serialized = JSON.stringify(wishlist);
+    localStorage.setItem("enytm-wishlist", serialized);
     if (uid && uid !== "anon") {
-      localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(wishlist));
+      localStorage.setItem(`enytm-wishlist-${uid}`, serialized);
     }
-    const token = localStorage.getItem("enytm-token");
-    if (token) {
-      api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items: wishlist }) }).catch(() => {});
+    if (serialized === skipWishlistSyncJson.current) {
+      skipWishlistSyncJson.current = null;
+      return;
     }
-  }, [wishlist]);
+    syncWishlistToServer(wishlist);
+  }, [wishlist, syncWishlistToServer]);
 
   const addToCart = (product, size = "M", options = {}) => {
     const prodId = product?.id ?? product?._id;
@@ -261,10 +300,6 @@ export function CartProvider({children}) {
         if (uid && uid !== "anon") {
           localStorage.setItem(`enytm-cart-${uid}`, JSON.stringify(updated));
         }
-        const token = localStorage.getItem("enytm-token");
-        if (token) {
-          api("/cart/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
-        }
       } catch (e) {}
 
       return updated;
@@ -283,8 +318,6 @@ export function CartProvider({children}) {
         const uid = getActiveUserId();
         localStorage.setItem("enytm-cart", JSON.stringify(updated));
         if (uid && uid !== "anon") localStorage.setItem(`enytm-cart-${uid}`, JSON.stringify(updated));
-        const token = localStorage.getItem("enytm-token");
-        if (token) api("/cart/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
       } catch (e) {}
       return updated;
     });
@@ -309,8 +342,6 @@ export function CartProvider({children}) {
       const uid = getActiveUserId();
       localStorage.setItem("enytm-cart", JSON.stringify(updated));
       if (uid && uid !== "anon") localStorage.setItem(`enytm-cart-${uid}`, JSON.stringify(updated));
-      const token = localStorage.getItem("enytm-token");
-      if (token) api("/cart/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
     } catch (e) {}
     return updated;
   });
@@ -346,14 +377,13 @@ export function CartProvider({children}) {
         const uid = getActiveUserId();
         localStorage.setItem("enytm-cart", JSON.stringify(updated));
         if (uid && uid !== "anon") localStorage.setItem(`enytm-cart-${uid}`, JSON.stringify(updated));
-        const token = localStorage.getItem("enytm-token");
-        if (token) {
-          api("/cart/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
-          api(`/cart/${encodeURIComponent(key)}`, { method: "DELETE" }).catch(() => {});
-        }
       } catch (e) {}
       return updated;
     });
+    const token = localStorage.getItem("enytm-token");
+    if (token) {
+      api(`/cart/${encodeURIComponent(key)}`, { method: "DELETE" }).catch(() => {});
+    }
   };
   const addToWishlist = (id) => setWishlist(w => {
     const list = Array.isArray(w) ? w : [];
@@ -380,10 +410,6 @@ export function CartProvider({children}) {
         const uid = getActiveUserId();
         localStorage.setItem("enytm-wishlist", JSON.stringify(updated));
         if (uid && uid !== "anon") localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(updated));
-        const token = localStorage.getItem("enytm-token");
-        if (token) {
-          api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
-        }
       } catch {}
       return updated;
     });
@@ -402,10 +428,6 @@ export function CartProvider({children}) {
         const uid = getActiveUserId();
         localStorage.setItem("enytm-wishlist", JSON.stringify(updated));
         if (uid && uid !== "anon") localStorage.setItem(`enytm-wishlist-${uid}`, JSON.stringify(updated));
-        const token = localStorage.getItem("enytm-token");
-        if (token) {
-          api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items: updated }) }).catch(() => {});
-        }
       } catch {}
       return updated;
     });

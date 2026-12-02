@@ -3,10 +3,18 @@ const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 export async function api(path, options = {}) {
   const isAdmin = path.startsWith("/admin");
+  const isPublicAuth =
+    path === "/auth/login" ||
+    path === "/auth/google" ||
+    path === "/admin/login" ||
+    path.startsWith("/auth/register") ||
+    path.startsWith("/auth/password-reset");
 
-  const token = isAdmin
-    ? localStorage.getItem("enytm-admin")
-    : localStorage.getItem("enytm-token");
+  const token = isPublicAuth
+    ? null
+    : isAdmin
+      ? localStorage.getItem("enytm-admin")
+      : localStorage.getItem("enytm-token");
 
   const headers = {
     Accept: "application/json",
@@ -35,11 +43,24 @@ export async function api(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
-    throw new Error(
+    if (response.status === 401 && token && !isPublicAuth) {
+      if (isAdmin) {
+        if (localStorage.getItem("enytm-admin") === token) {
+          localStorage.removeItem("enytm-admin");
+        }
+      } else if (localStorage.getItem("enytm-token") === token) {
+        localStorage.removeItem("enytm-token");
+        localStorage.removeItem("enytm-user");
+        window.dispatchEvent(new Event("enytm:auth_change"));
+      }
+    }
+    const err = new Error(
       typeof data === "object" && data?.message
         ? data.message
         : `Request failed with status ${response.status}`
     );
+    err.status = response.status;
+    throw err;
   }
 
   // If the server returned HTML (e.g. 404/200 rewrite to index.html on SPA hosting like Vercel),
