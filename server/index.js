@@ -322,8 +322,24 @@ async function checkTwilioSmsVerification(phone, code) {
   return data.status === "approved";
 }
 
+function formatWhatsAppPhone(phone) {
+  const indian = normalizeIndianPhone(phone);
+  if (indian) return indian.replace(/\D/g, "");
+  return String(phone || "").replace(/\D/g, "");
+}
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function sendWhatsApp(phone, body) {
-  if (!process.env.WHATSAPP_ACCESS_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID || !phone) return { skipped: true };
+  const to = formatWhatsAppPhone(phone);
+  if (!process.env.WHATSAPP_ACCESS_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID || !to) return { skipped: true };
   const version = process.env.WHATSAPP_API_VERSION || "v23.0";
   const url = `https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
   const response = await fetch(url, {
@@ -331,7 +347,7 @@ async function sendWhatsApp(phone, body) {
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       messaging_product: "whatsapp",
-      to: phone.replace(/\D/g, ""),
+      to,
       type: "text",
       text: { preview_url: false, body }
     })
@@ -342,41 +358,178 @@ async function sendWhatsApp(phone, body) {
 }
 
 async function sendWhatsAppTemplate(phone, templateName, languageCode, parameters = []) {
-  if (!process.env.WHATSAPP_ACCESS_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID || !phone || !templateName) return { skipped: true };
+  const to = formatWhatsAppPhone(phone);
+  if (!process.env.WHATSAPP_ACCESS_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID || !to || !templateName) return { skipped: true };
   const version = process.env.WHATSAPP_API_VERSION || "v23.0";
   const url = `https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
   const components = parameters.length ? [{ type: "body", parameters: parameters.map(text => ({ type: "text", text: String(text) })) }] : [];
   const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to: phone.replace(/\D/g, ""), type: "template", template: { name: templateName, language: { code: languageCode || process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US" }, ...(components.length ? { components } : {}) } })
+    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "template", template: { name: templateName, language: { code: languageCode || process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US" }, ...(components.length ? { components } : {}) } })
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data?.error?.message || "WhatsApp template API error");
   return data;
 }
 
+function buildOrderNotificationContent(order, type, recipientName) {
+  const isPlaced = type === "placed";
+  const orderRef = order.receipt || order.id;
+  const appUrl = (process.env.APP_URL || "https://enytm.co.in").replace(/\/+$/, "");
+  const trackUrl = `${appUrl}/order/${order.id}`;
+  const items = Array.isArray(order.items) ? order.items : [];
+  const customer = order.customer || {};
+  const subtotal = Number(order.subtotal || 0);
+  const promoDiscount = Number(order.buy2Discount || 0);
+  const couponDiscountVal = Number(order.discount || 0);
+  const prepaidDiscount = Number(order.fullPaymentDiscount || 0);
+  const total = Number(order.total || 0);
+  const advancePaid = Number(order.advancePaid || 0);
+  const balanceRemaining = Math.max(0, total - advancePaid - Number(order.balancePaid || 0));
+  const isCOD = order.paymentMethod === "cod";
+
+  const subject = isPlaced ? `ENYTM Order Confirmed — ${orderRef}` : `ENYTM Order Delivered — ${orderRef}`;
+  const heading = isPlaced ? "Your ENYTM order is confirmed." : "Your ENYTM order has been delivered.";
+
+  const itemRowsHtml = items.map(item => {
+    const lineTotal = Number(item.price || 0) * Number(item.qty || 1);
+    return `
+      <tr>
+        <td style="padding:10px 8px;border-bottom:1px solid #262421;color:#f5f2ed;font-size:13px;">
+          <b>${escapeHtml(item.name || "Item")}</b><br/>
+          <span style="color:#a9a296;font-size:11px;">Size: ${escapeHtml(item.size || "Standard")} &middot; Qty: ${Number(item.qty || 1)}</span>
+        </td>
+        <td style="padding:10px 8px;border-bottom:1px solid #262421;color:#e6c69c;font-size:13px;font-weight:700;text-align:right;white-space:nowrap;">
+          ₹${lineTotal.toLocaleString("en-IN")}
+        </td>
+      </tr>`;
+  }).join("");
+
+  const paymentSummaryText = isCOD
+    ? `COD (30% Advance Paid: ₹${advancePaid.toLocaleString("en-IN")} | Remaining Due: ₹${balanceRemaining.toLocaleString("en-IN")})`
+    : `Paid Online: ₹${(advancePaid || total).toLocaleString("en-IN")} (100% Settled)`;
+
+  const addressLine = [
+    customer.address,
+    [customer.city, customer.state].filter(Boolean).join(", "),
+    customer.pincode ? `PIN ${customer.pincode}` : ""
+  ].filter(Boolean).join(" · ");
+
+  const html = `
+  <div style="font-family:Arial,Helvetica,sans-serif;background:#0a0a0a;color:#f5f2ed;padding:28px 16px;">
+    <div style="max-width:600px;margin:0 auto;background:#121110;border:1px solid #2b2722;border-radius:10px;overflow:hidden;">
+      <div style="padding:24px 24px 18px;border-bottom:1px solid #262421;text-align:center;">
+        <div style="font-size:11px;letter-spacing:0.25em;color:#d8be9b;font-weight:700;margin-bottom:8px;">ENYTM APPARELS</div>
+        <h2 style="margin:0 0 8px;font-size:22px;color:#ffffff;">${escapeHtml(heading)}</h2>
+        <p style="margin:0;color:#b8b1a6;font-size:13px;">Hi ${escapeHtml(recipientName)}, thank you for shopping with us.</p>
+      </div>
+      <div style="padding:20px 24px;">
+        <div style="background:#191714;border:1px solid #2f2a23;border-radius:8px;padding:12px 14px;margin-bottom:18px;">
+          <div style="font-size:11px;color:#a9a296;letter-spacing:0.12em;">ORDER ID</div>
+          <div style="font-size:16px;font-weight:800;color:#e6c69c;margin-top:2px;">${escapeHtml(orderRef)}</div>
+        </div>
+        ${items.length ? `
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">ITEM</th>
+              <th style="text-align:right;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">AMOUNT</th>
+            </tr>
+          </thead>
+          <tbody>${itemRowsHtml}</tbody>
+        </table>` : ""}
+        <table style="width:100%;border-collapse:collapse;font-size:13px;color:#cfc9bf;margin-bottom:18px;">
+          <tr><td style="padding:4px 0;">Subtotal</td><td style="text-align:right;padding:4px 0;">₹${subtotal.toLocaleString("en-IN")}</td></tr>
+          ${promoDiscount > 0 ? `<tr><td style="padding:4px 0;">Volume Discount</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${promoDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
+          ${couponDiscountVal > 0 && !promoDiscount ? `<tr><td style="padding:4px 0;">Coupon (${escapeHtml(order.couponCode || "")})</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${couponDiscountVal.toLocaleString("en-IN")}</td></tr>` : ""}
+          ${prepaidDiscount > 0 ? `<tr><td style="padding:4px 0;">Online Payment (5% Off)</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${prepaidDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
+          <tr><td style="padding:4px 0;">Shipping</td><td style="text-align:right;padding:4px 0;color:#86efac;">FREE</td></tr>
+          <tr><td style="padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#fff;">Total</td><td style="text-align:right;padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#e6c69c;">₹${total.toLocaleString("en-IN")}</td></tr>
+        </table>
+        <div style="font-size:12px;color:#d6cfc4;margin-bottom:16px;">
+          <b>Payment:</b> ${escapeHtml(paymentSummaryText)}
+        </div>
+        ${customer.name || addressLine ? `
+        <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:12px 14px;margin-bottom:20px;font-size:12.5px;line-height:1.5;color:#cfc9bf;">
+          <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">DELIVERY DETAILS</div>
+          <b style="color:#fff;">${escapeHtml(customer.name || recipientName)}</b><br/>
+          ${escapeHtml(addressLine)}<br/>
+          ${customer.phone ? `Phone: ${escapeHtml(customer.phone)}` : ""}
+        </div>` : ""}
+        <div style="text-align:center;">
+          <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#d8be9b;color:#0a0a0a;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.12em;padding:12px 24px;border-radius:999px;">
+            TRACK &amp; VIEW ORDER
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  const itemsTextLines = items.map(item => {
+    const lineTotal = Number(item.price || 0) * Number(item.qty || 1);
+    return `• ${item.name} (Size: ${item.size || "Standard"}, Qty: ${Number(item.qty || 1)}) — ₹${lineTotal.toLocaleString("en-IN")}`;
+  }).join("\n");
+
+  const itemsBrief = items.length
+    ? items.map(i => `${i.name} (${i.size || "Std"}×${i.qty || 1})`).join(", ").slice(0, 120)
+    : "ENYTM Apparel";
+
+  const whatsappText = isPlaced
+    ? [
+        `Hi ${recipientName}, your *ENYTM APPARELS* order is confirmed! 🖤`,
+        ``,
+        `*Order ID:* ${orderRef}`,
+        itemsTextLines ? `\n*Order Items:*\n${itemsTextLines}` : "",
+        ``,
+        `*Total:* ₹${total.toLocaleString("en-IN")} (Free Shipping)`,
+        `*Payment:* ${paymentSummaryText}`,
+        addressLine ? `\n*Deliver To:*\n${customer.name || recipientName}\n${addressLine}${customer.phone ? `\nPhone: ${customer.phone}` : ""}` : "",
+        `\n*Track Order:* ${trackUrl}`
+      ].filter(Boolean).join("\n")
+    : `Hi ${recipientName}, your ENYTM APPARELS order *${orderRef}* has been delivered! Thank you for shopping with us.\nView order: ${trackUrl}`;
+
+  return { subject, html, whatsappText, itemsBrief, orderRef, total };
+}
+
 async function notifyOrder(order, type) {
-  const user = db.data.users.find(u => u.id === order.userId);
-  if (!user) return;
+  const user = db.data.users.find(u => String(u.id) === String(order.userId));
   order.notifications = order.notifications || {};
   const isPlaced = type === "placed";
-  const subject = isPlaced ? `ENYTM Order Confirmed — ${order.receipt}` : `ENYTM Order Delivered — ${order.receipt}`;
-  const heading = isPlaced ? "Your ENYTM order is confirmed." : "Your ENYTM order has been delivered.";
-  const html = `<div style="font-family:Arial,sans-serif"><h2>${heading}</h2><p>Order: <b>${order.receipt}</b></p><p>Total: <b>₹${Number(order.total).toLocaleString("en-IN")}</b></p><p>Thank you for choosing ENYTM APPARELS.</p></div>`;
-  if (user.emailOptIn !== false && user.email && !order.notifications[`${type}EmailAt`]) {
-    try { await sendEmail(user.email, subject, html); order.notifications[`${type}EmailAt`] = Date.now(); } catch (e) { console.error(`[ENYTM EMAIL ${type}]`, e.message); }
-  }
-  if (user.whatsappOptIn && user.phone && !order.notifications[`${type}WhatsAppAt`]) {
-    const templateName = isPlaced ? process.env.WHATSAPP_ORDER_PLACED_TEMPLATE : process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE;
-    const params = isPlaced ? [user.name || "Customer", order.receipt, `₹${Number(order.total).toLocaleString("en-IN")}`] : [user.name || "Customer", order.receipt];
+  const recipientEmail = order.customer?.email || user?.email;
+  const recipientPhone = order.customer?.phone || user?.phone;
+  const recipientName = order.customer?.name || user?.name || "Customer";
+
+  const { subject, html, whatsappText, itemsBrief, orderRef, total } = buildOrderNotificationContent(order, type, recipientName);
+
+  if (user?.emailOptIn !== false && recipientEmail && !order.notifications[`${type}EmailAt`]) {
     try {
+      const emailRes = await sendEmail(recipientEmail, subject, html);
+      if (emailRes && !emailRes.skipped) {
+        order.notifications[`${type}EmailAt`] = Date.now();
+      }
+    } catch (e) { console.error(`[ENYTM EMAIL ${type}]`, e.message); }
+  }
+
+  const canSendWhatsApp = Boolean(recipientPhone) && (isPlaced || Boolean(user?.whatsappOptIn));
+  if (canSendWhatsApp && !order.notifications[`${type}WhatsAppAt`]) {
+    const templateName = isPlaced ? process.env.WHATSAPP_ORDER_PLACED_TEMPLATE : process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE;
+    const params = isPlaced
+      ? [recipientName, orderRef, `₹${total.toLocaleString("en-IN")} (${itemsBrief})`]
+      : [recipientName, orderRef];
+    try {
+      let waRes = null;
       if (templateName) {
-        await sendWhatsAppTemplate(user.phone, templateName, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", params);
-        order.notifications[`${type}WhatsAppAt`] = Date.now();
-      } else if (String(process.env.WHATSAPP_TEXT_FALLBACK) === "true") {
-        const text = isPlaced ? `Hi ${user.name || "Customer"}, your ENYTM order ${order.receipt} has been placed successfully. Total: ₹${Number(order.total).toLocaleString("en-IN")}.` : `Hi ${user.name || "Customer"}, your ENYTM order ${order.receipt} has been delivered. Thank you for shopping with ENYTM APPARELS.`;
-        await sendWhatsApp(user.phone, text);
+        try {
+          waRes = await sendWhatsAppTemplate(recipientPhone, templateName, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", params);
+        } catch (tplErr) {
+          console.error(`[ENYTM WHATSAPP TEMPLATE ${type}]`, tplErr.message);
+          waRes = await sendWhatsApp(recipientPhone, whatsappText);
+        }
+      } else {
+        waRes = await sendWhatsApp(recipientPhone, whatsappText);
+      }
+      if (waRes && !waRes.skipped) {
         order.notifications[`${type}WhatsAppAt`] = Date.now();
       }
     } catch (e) { console.error(`[ENYTM WHATSAPP ${type}]`, e.message); }
@@ -1268,10 +1421,31 @@ app.get("/api/pincode/city/:city", async (req, res) => {
 
 app.post("/api/checkout/order", auth, async (req, res) => {
   const items = req.body.items || [];
-  const shippingAddress = req.body.shippingAddress;
+  const rawAddr = req.body.shippingAddress || {};
+  const shippingAddress = {
+    ...rawAddr,
+    name: String(rawAddr.name || "").trim(),
+    phone: String(rawAddr.phone || "").replace(/\D/g, "").slice(-10),
+    address: String(rawAddr.address || "").trim(),
+    city: String(rawAddr.city || "").trim(),
+    state: String(rawAddr.state || "").trim(),
+    pincode: String(rawAddr.pincode || "").replace(/\D/g, "")
+  };
   if (!items.length) return res.status(400).json({ message: "Your cart is empty." });
-  if (!shippingAddress?.name || !shippingAddress?.phone || !shippingAddress?.address || !shippingAddress?.pincode) {
-    return res.status(400).json({ message: "Complete your delivery details." });
+  if (shippingAddress.name.length < 2) {
+    return res.status(400).json({ message: "Full name is required." });
+  }
+  if (shippingAddress.phone.length !== 10) {
+    return res.status(400).json({ message: "A valid 10-digit phone number is required." });
+  }
+  if (!shippingAddress.address) {
+    return res.status(400).json({ message: "Delivery address is required." });
+  }
+  if (shippingAddress.city.length < 2) {
+    return res.status(400).json({ message: "City is required." });
+  }
+  if (!/^\d{6}$/.test(shippingAddress.pincode)) {
+    return res.status(400).json({ message: "A valid 6-digit pincode is required." });
   }
 
   const safeItems = [];
@@ -2183,7 +2357,8 @@ function couponDiscount(coupon, subtotal, items) {
   return Math.max(0, Math.min(Math.round(discount), eligible));
 }
 function getCouponError(coupon, subtotal, items, userId) {
-  if (!coupon || coupon.active === false) return "This coupon is not active.";
+  if (!coupon) return "Invalid coupon code.";
+  if (coupon.active === false) return "This coupon is no longer active.";
   const now = Date.now();
   if (coupon.startsAt && now < new Date(coupon.startsAt).getTime()) return "This coupon is not available yet.";
   if (coupon.expiresAt && now > new Date(coupon.expiresAt).getTime()) return "This coupon has expired.";

@@ -18,6 +18,7 @@ import {
   Truck,
   ShieldCheck,
   RotateCcw,
+  Gift,
   User,
   Package,
   Share2,
@@ -80,6 +81,7 @@ import { useCart } from "./context/useCart";
 import { api } from "./api";
 import "./index.css";
 import "./customize-studio.css";
+import "./checkout-enhancements.css";
 import { getDynamicGarmentImage } from "./utils/garmentColorEngine";
 import AdminColorVariants from "./components/AdminColorVariants";
 import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify, DEFAULT_SIZES } from "./utils/variantHelpers";
@@ -625,7 +627,7 @@ function Home() {
         {/* Background media: wide clean model image for desktop, mobile banner for mobile */}
         <div className="hero-bg-container">
           <picture className="hero-responsive-pic">
-            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign.jpg" />
+            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign.jpg?v=2" />
             <img
               src="/enytm-hero-desktop.jpg"
               alt="ENYTM - Your Everyday. Redefined."
@@ -633,6 +635,13 @@ function Home() {
             />
           </picture>
           <div className="hero-gradient-overlay" />
+          <div className="hero-mobile-overlay-copy" aria-hidden="true">
+            <p className="hero-mobile-eyebrow">OVERSIZED T-SHIRTS &nbsp;/&nbsp; PREMIUM POLOS</p>
+            <p className="hero-mobile-subline">
+              Quiet confidence. Considered details. Premium oversized essentials and refined polos.
+            </p>
+            <p className="hero-mobile-tagline">MORE THAN A MOMENT · DESIGNED TO STAY.</p>
+          </div>
           <Link to="/shop" className="hero-mobile-link-overlay" aria-label="Shop The Collection" />
         </div>
 
@@ -1069,7 +1078,7 @@ function Shop() {
           {/* CATEGORY FILTER */}
           <CustomDropdown
             icon={<SlidersHorizontal size={13} />}
-            label="Category"
+            label="Category:"
             value={choices.some(([v]) => categoryKey(v) === categoryKey(category)) ? category : "All"}
             options={choices.map(([value, label]) => ({ value, label }))}
             onChange={handleCategoryChange}
@@ -1712,6 +1721,7 @@ function ProductPage() {
     setActive(0);
     const newUrl = `/product/${product?.id || rawId}?color=${newSlug}`;
     window.history.replaceState(null, "", newUrl);
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
   };
 
   const { addToCart, wishlist, toggleWishlist } = useCart();
@@ -2037,34 +2047,6 @@ function ProductPage() {
                 </div>
               )}
 
-              {/* FLOATING WISHLIST BUTTON (TOP RIGHT) */}
-              <button
-                type="button"
-                className={`pdp-card-wishlist ${liked ? "liked" : ""}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleWishlist(product.id);
-                }}
-                aria-label={liked ? "Remove from wishlist" : "Save to wishlist"}
-                title={liked ? "Saved to wishlist" : "Save to wishlist"}
-              >
-                <Heart size={20} fill={liked ? "#e11d48" : "none"} color={liked ? "#e11d48" : "#ffffff"} />
-              </button>
-
-              {/* FLOATING SHARE BUTTON (TOP RIGHT, BELOW WISHLIST) */}
-              <button
-                type="button"
-                className={`pdp-card-share ${copiedLink ? "copied" : ""}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleShare();
-                }}
-                aria-label="Share product"
-                title={copiedLink ? "Link copied!" : "Share product"}
-              >
-                {copiedLink ? <Check size={18} /> : <Share2 size={18} />}
-              </button>
-
               {/* CAROUSEL ARROWS */}
               {safeGallery.length > 1 && (
                 <>
@@ -2116,19 +2098,29 @@ function ProductPage() {
           </div>
         </section>
 
-        <section className="product-details pdp-details-v4">
-          <div className="pdp-kicker-row">
-            <span className="pdp-kicker">{categoryLabel} / ENYTM APPARELS</span>
-            <button
-              type="button"
-              className={`pdp-share-pill ${copiedLink ? "copied" : ""}`}
-              onClick={handleShare}
-              aria-label="Share product"
-              title={copiedLink ? "Link copied!" : "Share product link"}
-            >
-              {copiedLink ? <Check size={14} /> : <Share2 size={14} />}
-              <span>{copiedLink ? "COPIED" : "SHARE"}</span>
-            </button>
+        <section className="product-details pdp-details-v4 pdp-details-v5">
+          <div className="pdp-title-row">
+            <h1 className="pdp-title">{product.name}</h1>
+            <div className="pdp-title-actions">
+              <button
+                type="button"
+                className={`pdp-circle-action-btn ${copiedLink ? "copied" : ""}`}
+                onClick={handleShare}
+                aria-label="Share product"
+                title={copiedLink ? "Link copied!" : "Share product link"}
+              >
+                {copiedLink ? <Check size={15} /> : <Share2 size={15} />}
+              </button>
+              <button
+                type="button"
+                className={`pdp-circle-action-btn ${liked ? "liked" : ""}`}
+                onClick={() => toggleWishlist(product.id)}
+                aria-label={liked ? "Remove from wishlist" : "Save to wishlist"}
+                title={liked ? "Saved to wishlist" : "Save to wishlist"}
+              >
+                <Heart size={15} fill={liked ? "#e6c69c" : "none"} color={liked ? "#e6c69c" : "currentColor"} />
+              </button>
+            </div>
           </div>
 
           {copiedLink && (
@@ -2137,43 +2129,42 @@ function ProductPage() {
             </div>
           )}
 
-          <h1 className="pdp-title">{product.name}</h1>
-
-          {/* RATING SUMMARY PILL (Amazon / Flipkart / Myntra Style) */}
-          <div
-            className="pdp-ratings-summary-pill"
-            role="button"
-            tabIndex={0}
-            onClick={() => {
-              const el = document.getElementById("customer-reviews-section");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-            }}
-          >
-            {reviewStats.totalCount > 0 ? (
-              <>
-                <span className="stars-group">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      size={12}
-                      fill={s <= Math.round(reviewStats.averageRating || 5) ? "#caa472" : "none"}
-                      color="#caa472"
-                    />
-                  ))}
-                </span>
-                <span className="rating-val">{reviewStats.averageRating}</span>
-                <span className="rating-count">({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})</span>
-                <span className="verified-dot" />
-                <span>Customer Reviews</span>
-              </>
-            ) : (
-              <>
-                <Star size={12} fill="#caa472" color="#caa472" />
-                <span className="rating-val" style={{ color: "#caa472", fontWeight: 700 }}>Rate &amp; Write Review</span>
-                <span className="verified-dot" />
-                <span style={{ fontSize: 11, color: "#d2c8be" }}>Be the first to review</span>
-              </>
-            )}
+          {/* INLINE RATING + WRITE A REVIEW ROW */}
+          <div className="pdp-inline-rating-row">
+            <button
+              type="button"
+              className="pdp-inline-rating-btn"
+              onClick={() => {
+                const el = document.getElementById("customer-reviews-section");
+                if (el) el.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <Star size={14} fill="#dfb885" color="#dfb885" />
+              {reviewStats.totalCount > 0 ? (
+                <>
+                  <strong className="pdp-inline-rating-val">{reviewStats.averageRating}</strong>
+                  <span className="pdp-inline-rating-count">
+                    ({reviewStats.totalCount} {reviewStats.totalCount === 1 ? "review" : "reviews"})
+                  </span>
+                </>
+              ) : (
+                <span className="pdp-inline-rating-count">No reviews yet</span>
+              )}
+            </button>
+            <span className="pdp-inline-rating-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="pdp-inline-write-btn"
+              onClick={() => {
+                const el = document.getElementById("customer-reviews-section");
+                if (el) el.scrollIntoView({ behavior: "smooth" });
+                const writeBtn = document.querySelector("#customer-reviews-section .pdp-write-review-btn");
+                if (writeBtn) writeBtn.click();
+              }}
+            >
+              <Pencil size={13} />
+              <span>Write a Review</span>
+            </button>
           </div>
 
           {/* PRICE ROW */}
@@ -2186,96 +2177,68 @@ function ProductPage() {
           </div>
           <div className="pdp-tax-note">Inclusive of all taxes</div>
 
+          {/* SINGLE-ROW 4-COLUMN OFFERS CARD */}
+          <div className="pdp-offers-card pdp-offers-card-v5">
+            <div className="pdp-offers-grid-4">
+              <div className="pdp-offer-col">
+                <Truck size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-sub">Free</span>
+                <span className="pdp-offer-bold">Shipping</span>
+              </div>
+              <div className="pdp-offer-col">
+                <CreditCard size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-bold">5% Off</span>
+                <span className="pdp-offer-sub">Online Payment</span>
+              </div>
+              <div className="pdp-offer-col">
+                <Layers size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-bold">Buy 2</span>
+                <span className="pdp-offer-sub">Get 10% Off</span>
+              </div>
+              <div className="pdp-offer-col">
+                <Gift size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-bold">Buy 3</span>
+                <span className="pdp-offer-sub">Get 15% Off</span>
+              </div>
+            </div>
+          </div>
+
           {/* INTERACTIVE COLOR SELECTOR */}
           {activeVariants.length > 0 && (
-            <div className="pdp-color-selection-section" style={{ margin: "16px 0 18px", padding: "14px 16px", background: "#121212", border: "1px solid #242424", borderRadius: "2px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".12em", color: "#f5f5f2" }}>
-                    COLOR: <span style={{ color: "#c5b398" }}>{activeVariant?.colorName?.toUpperCase() || "STANDARD"}</span>
-                  </span>
-                  {activeVariant?.sku && (
-                    <span style={{ fontSize: "10px", color: "#777", fontFamily: "monospace" }}>
-                      ({activeVariant.sku})
-                    </span>
-                  )}
-                </div>
-                {activeVariants.length > 1 && (
-                  <span style={{ fontSize: "10px", color: "#999", letterSpacing: ".06em" }}>
-                    {activeVariants.length} AVAILABLE COLORS
-                  </span>
-                )}
+            <div className="pdp-color-section-v5">
+              <div className="pdp-color-head-v5">
+                <span className="pdp-color-label-v5">
+                  <strong>Color:</strong>{" "}
+                  <span>{activeVariant?.colorName || "Standard"}</span>
+                </span>
+                <span className="pdp-color-count-v5">
+                  {activeVariants.length} {activeVariants.length === 1 ? "Color" : "Colors"}
+                </span>
               </div>
 
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+              <div className="pdp-color-swatches-v5">
                 {activeVariants.map((v) => {
                   const isSelected = v.id === activeVariant?.id || v.slug === activeVariant?.slug;
                   return (
                     <button
                       key={v.id}
                       type="button"
-                      className={`pdp-color-swatch-btn ${isSelected ? "selected" : ""}`}
+                      className={`pdp-color-swatch-v5 ${isSelected ? "selected" : ""}`}
                       onClick={() => handleColorChange(v.slug)}
                       title={`${v.colorName} (${v.colorHex})`}
                       aria-label={`Select color ${v.colorName}`}
-                      style={{
-                        width: "32px",
-                        height: "32px",
-                        borderRadius: "50%",
-                        backgroundColor: v.colorHex || "#141414",
-                        border: isSelected ? "2px solid #c5b398" : "2px solid rgba(255,255,255,0.25)",
-                        boxShadow: isSelected ? "0 0 0 2px #0e0e0e, 0 0 10px rgba(197,179,152,0.5)" : "none",
-                        cursor: "pointer",
-                        position: "relative",
-                        padding: 0,
-                        transition: "all 0.15s ease"
-                      }}
-                    >
-                      {isSelected && (
-                        <span style={{
-                          position: "absolute",
-                          inset: "3px",
-                          borderRadius: "50%",
-                          border: "1.5px solid rgba(255,255,255,0.8)"
-                        }} />
-                      )}
-                    </button>
+                      style={{ backgroundColor: v.colorHex || "#141414" }}
+                    />
                   );
                 })}
               </div>
             </div>
           )}
 
-          {/* OFFERS PERKS CARD (EXACT AS USER SCREENSHOT) */}
-          <div className="pdp-offers-card">
-            <div className="pdp-offers-top-grid">
-              <div className="pdp-offer-col">
-                <CreditCard size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-bold">Extra 5% Off</span>
-                <span className="pdp-offer-sub">on online payment</span>
-              </div>
-              <div className="pdp-offer-col">
-                <Layers size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-sub">Buy 2</span>
-                <span className="pdp-offer-bold">Get 10% Off</span>
-              </div>
-              <div className="pdp-offer-col">
-                <Tag size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-sub">Buy 3</span>
-                <span className="pdp-offer-bold">Get 15% Off</span>
-              </div>
-            </div>
-            <div className="pdp-offers-divider" />
-            <div className="pdp-offers-bottom-row">
-              <Truck size={17} className="pdp-truck-icon" />
-              <span>Free Shipping on All Orders</span>
-            </div>
-          </div>
-
           {/* SIZE SELECTION */}
           <div className="pdp-size-section">
             <div className="pdp-size-head">
-              <span className="pdp-size-heading">Select Your Size</span>
+              <span className="pdp-size-heading">Size</span>
               <button
                 type="button"
                 className="pdp-size-guide-link"
@@ -2327,7 +2290,7 @@ function ProductPage() {
                 </div>
                 <div className="pdp-inline-size-guide-img-wrap">
                   <img
-                    src="/enytm-size-guide.jpg"
+                    src="/enytm-size-guide.jpg?v=2"
                     alt="ENYTM Boxy Fit Oversized Size Chart"
                     className="pdp-inline-size-guide-img"
                   />
@@ -3025,17 +2988,102 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
   };
   useEffect(() => () => { if (cityTimer.current) clearTimeout(cityTimer.current) }, []);
   return <>
-    <input required placeholder="Full name" value={form.name || ""} onChange={e => update("name", e.target.value)} />
-    <input required inputMode="tel" placeholder="Phone" value={form.phone || ""} onChange={e => update("phone", e.target.value.replace(/\D/g, "").slice(-10))} />
-    <input required className="wide" placeholder="Flat / House / Street / Area" value={form.address || ""} onChange={e => update("address", e.target.value)} />
-    <div className="address-city-row">
-      <input required placeholder="City" value={form.city || ""} onChange={e => { update("city", e.target.value); setCityOptions([]); setLookupMessage(""); if (cityTimer.current) clearTimeout(cityTimer.current); const val = e.target.value; if (val.trim().length >= 3) cityTimer.current = setTimeout(() => lookupCity(), 650) }} onBlur={() => { if (String(form.city || "").trim().length >= 2) lookupCity() }} />
-      <button type="button" className="address-mini-btn" onClick={lookupCity} disabled={lookupBusy}>{lookupBusy ? "SEARCHING..." : "FIND PINCODE"}</button>
+    <div className="checkout-field">
+      <label htmlFor="checkout-name">FULL NAME <span className="req-star" aria-hidden="true">*</span></label>
+      <input
+        id="checkout-name"
+        required
+        minLength={2}
+        pattern=".*\S.*"
+        title="Please enter your full name"
+        autoComplete="name"
+        placeholder="Full name *"
+        value={form.name || ""}
+        onChange={e => update("name", e.target.value)}
+      />
+    </div>
+    <div className="checkout-field">
+      <label htmlFor="checkout-phone">PHONE NUMBER <span className="req-star" aria-hidden="true">*</span></label>
+      <input
+        id="checkout-phone"
+        required
+        type="tel"
+        inputMode="numeric"
+        minLength={10}
+        maxLength={10}
+        pattern="[0-9]{10}"
+        title="Please enter a valid 10-digit phone number"
+        autoComplete="tel-national"
+        placeholder="10-digit Phone number *"
+        value={form.phone || ""}
+        onChange={e => update("phone", e.target.value.replace(/\D/g, "").slice(-10))}
+      />
+    </div>
+    <div className="checkout-field wide">
+      <label htmlFor="checkout-address">DELIVERY ADDRESS <span className="req-star" aria-hidden="true">*</span></label>
+      <input
+        id="checkout-address"
+        required
+        minLength={3}
+        pattern=".*\S.*"
+        autoComplete="street-address"
+        placeholder="Flat / House / Street / Area *"
+        value={form.address || ""}
+        onChange={e => update("address", e.target.value)}
+      />
+    </div>
+    <div className="checkout-field">
+      <label htmlFor="checkout-city">CITY <span className="req-star" aria-hidden="true">*</span></label>
+      <div className="address-city-row">
+        <input
+          id="checkout-city"
+          required
+          minLength={2}
+          pattern=".*\S.*"
+          title="Please enter your city"
+          autoComplete="address-level2"
+          placeholder="City *"
+          value={form.city || ""}
+          onChange={e => { update("city", e.target.value); setCityOptions([]); setLookupMessage(""); if (cityTimer.current) clearTimeout(cityTimer.current); const val = e.target.value; if (val.trim().length >= 3) cityTimer.current = setTimeout(() => lookupCity(), 650) }}
+          onBlur={() => { if (String(form.city || "").trim().length >= 2) lookupCity() }}
+        />
+        <button type="button" className="address-mini-btn" onClick={lookupCity} disabled={lookupBusy}>{lookupBusy ? "SEARCHING..." : "FIND PINCODE"}</button>
+      </div>
     </div>
     {cityOptions.length > 1 && <select className="wide address-select" value={form.pincode || ""} onChange={e => lookupPincode(e.target.value)}><option value="">SELECT PINCODE FOR {String(form.city || "").toUpperCase()}</option>{cityOptions.map((x, i) => <option key={`${x.pincode}-${i}`} value={x.pincode}>{x.pincode}{x.postOffice ? ` — ${x.postOffice}` : ""}{x.district ? ` · ${x.district}` : ""}</option>)}</select>}
-    <input required placeholder="State" value={form.state || ""} onChange={e => update("state", e.target.value)} />
-    <div className="pincode-control"><input required inputMode="numeric" maxLength="6" placeholder="6-digit Pincode" value={form.pincode || ""} onChange={e => lookupPincode(e.target.value)} />{pincodeBusy && <span>LOOKING UP…</span>}</div>
-    {lookupMessage && <div className={`lookup-message ${lookupMessage.startsWith("✓") ? "success" : ""}`}>{lookupMessage}</div>}
+    <div className="checkout-field">
+      <label htmlFor="checkout-state">STATE <span className="req-star" aria-hidden="true">*</span></label>
+      <input
+        id="checkout-state"
+        required
+        minLength={2}
+        pattern=".*\S.*"
+        autoComplete="address-level1"
+        placeholder="State *"
+        value={form.state || ""}
+        onChange={e => update("state", e.target.value)}
+      />
+    </div>
+    <div className="checkout-field">
+      <label htmlFor="checkout-pincode">PINCODE <span className="req-star" aria-hidden="true">*</span></label>
+      <div className="pincode-control">
+        <input
+          id="checkout-pincode"
+          required
+          inputMode="numeric"
+          minLength={6}
+          maxLength={6}
+          pattern="[0-9]{6}"
+          title="Please enter a valid 6-digit pincode"
+          autoComplete="postal-code"
+          placeholder="6-digit Pincode *"
+          value={form.pincode || ""}
+          onChange={e => lookupPincode(e.target.value)}
+        />
+        {pincodeBusy && <span>LOOKING UP…</span>}
+      </div>
+    </div>
+    {lookupMessage && <div className={`wide lookup-message ${lookupMessage.startsWith("✓") ? "success" : ""}`}>{lookupMessage}</div>}
   </>
 }
 
@@ -3058,11 +3106,11 @@ function Checkout() {
       const a = Array.isArray(u?.addresses) ? u.addresses.find((x) => x.isDefault) || u.addresses[0] : u?.address;
       return {
         name: a?.name || u?.name || "",
-        phone: a?.phone || u?.phone || "",
+        phone: String(a?.phone || u?.phone || "").replace(/\D/g, "").slice(-10),
         address: a?.address || "",
         city: a?.city || "",
         state: a?.state || "",
-        pincode: a?.pincode || ""
+        pincode: String(a?.pincode || "").replace(/\D/g, "").slice(0, 6)
       };
     } catch {
       return { name: "", phone: "", address: "", city: "", state: "", pincode: "" };
@@ -3071,6 +3119,7 @@ function Checkout() {
   const [error, setError] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
   const [showMobileSummary, setShowMobileSummary] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("online");
@@ -3134,11 +3183,11 @@ function Checkout() {
           const a = Array.isArray(u.addresses) ? u.addresses.find((x) => x.isDefault) || u.addresses[0] : u.address;
           setForm(prev => ({
             name: a?.name || u.name || prev.name || "",
-            phone: a?.phone || u.phone || prev.phone || "",
+            phone: String(a?.phone || u.phone || prev.phone || "").replace(/\D/g, "").slice(-10),
             address: a?.address || prev.address || "",
             city: a?.city || prev.city || "",
             state: a?.state || prev.state || "",
-            pincode: a?.pincode || prev.pincode || ""
+            pincode: String(a?.pincode || prev.pincode || "").replace(/\D/g, "").slice(0, 6)
           }));
         }
       } catch (e) {
@@ -3160,19 +3209,25 @@ function Checkout() {
   }, [nav, cachedUser]);
 
   const applyCoupon = async () => {
+    const code = String(couponCode || "").trim().toUpperCase();
+    if (!code) {
+      setCouponError("Please enter a coupon code.");
+      return;
+    }
     setCouponBusy(true);
+    setCouponError("");
     setError("");
     try {
       const result = await api("/coupons/validate", {
         method: "POST",
-        body: JSON.stringify({ code: couponCode, items: checkoutItems })
+        body: JSON.stringify({ code, items: checkoutItems })
       });
       setAppliedCoupon(result);
       setCouponCode(result.code);
-      setError("");
+      setCouponError("");
     } catch (e) {
       setAppliedCoupon(null);
-      setError(e.message || "Could not apply coupon.");
+      setCouponError(e?.message || "Invalid coupon code.");
     } finally {
       setCouponBusy(false);
     }
@@ -3181,6 +3236,7 @@ function Checkout() {
   const removeCoupon = () => {
     setAppliedCoupon(null);
     setCouponCode("");
+    setCouponError("");
     setError("");
   };
 
@@ -3189,19 +3245,59 @@ function Checkout() {
   const pay = async (e) => {
     e.preventDefault();
     setError("");
+    const name = String(form.name || "").trim();
+    const digits = String(form.phone || "").replace(/\D/g, "").slice(-10);
+    const address = String(form.address || "").trim();
+    const city = String(form.city || "").trim();
+    const state = String(form.state || "").trim();
+    const pincode = String(form.pincode || "").replace(/\D/g, "");
+
+    if (name.length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
+    if (digits.length !== 10) {
+      setError("Please enter a valid 10-digit phone number.");
+      return;
+    }
+    if (!address) {
+      setError("Please enter your delivery address.");
+      return;
+    }
+    if (city.length < 2) {
+      setError("Please enter your city.");
+      return;
+    }
+    if (!state) {
+      setError("Please enter your state.");
+      return;
+    }
+    if (pincode.length !== 6) {
+      setError("Please enter a valid 6-digit pincode.");
+      return;
+    }
+
+    const normalizedAddress = {
+      ...form,
+      name,
+      phone: digits,
+      address,
+      city,
+      state,
+      pincode
+    };
+
     try {
       const data = await api("/checkout/order", {
         method: "POST",
         body: JSON.stringify({
           items: checkoutItems,
-          shippingAddress: form,
+          shippingAddress: normalizedAddress,
           couponCode: appliedCoupon?.code || "",
           paymentMethod
         })
       });
       if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
-      const digits = String(form.phone || "").replace(/\D/g, "").slice(-10);
-      if (digits.length !== 10) throw new Error("Please enter a valid 10-digit contact number.");
       let paymentCompleted = false;
       const rzp = new window.Razorpay({
         key: data.keyId,
@@ -3210,7 +3306,7 @@ function Checkout() {
         name: "ENYTM APPARELS",
         description: isOnline ? "ENYTM prepaid full order (5% off)" : "ENYTM COD 30% advance confirmation",
         order_id: data.razorpayOrderId,
-        prefill: { name: form.name, email: user?.email, contact: digits },
+        prefill: { name, email: user?.email, contact: digits },
         theme: { color: "#111111" },
         modal: {
           ondismiss: () => {
@@ -3509,9 +3605,20 @@ function Checkout() {
           <div className="checkout-coupon-row">
             <input
               aria-label="Coupon code"
+              aria-invalid={Boolean(couponError)}
+              className={couponError ? "coupon-input-invalid" : ""}
               placeholder="Enter coupon code"
               value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              onChange={(e) => {
+                setCouponCode(e.target.value.toUpperCase());
+                if (couponError) setCouponError("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (!appliedCoupon && couponCode.trim() && !couponBusy) applyCoupon();
+                }
+              }}
               disabled={!!appliedCoupon}
             />
             {appliedCoupon ? (
@@ -3529,6 +3636,11 @@ function Checkout() {
               </button>
             )}
           </div>
+          {couponError && (
+            <p className="coupon-error" role="alert">
+              <AlertCircle size={13} /> {couponError}
+            </p>
+          )}
           {appliedCoupon && (
             <p className="coupon-success">
               ✓ {appliedCoupon.code} applied — you save ₹{Number(appliedCoupon.discount).toLocaleString("en-IN")}
@@ -4103,7 +4215,7 @@ function OrderSuccess() {
         <p className="eyebrow order-success-eyebrow">ORDER PLACED SUCCESSFULLY</p>
         <h1 className="order-success-title">THANK YOU FOR YOUR ORDER</h1>
         <p className="order-success-subtitle">
-          Your order has been placed and payment confirmed. An order confirmation SMS and email have been sent to you.
+          Your order has been placed and payment confirmed. A detailed order confirmation email and WhatsApp update have been triggered to your contact details.
         </p>
 
         <div className="order-success-receipt-badge">
@@ -4230,6 +4342,26 @@ function OrderSuccess() {
             </div>
 
             <div className="order-success-actions">
+              <a
+                href={`https://wa.me/919405815466?text=${encodeURIComponent(
+                  [
+                    `Hi ENYTM! I just placed order *${order.receipt || order.id}*`,
+                    ``,
+                    ...(order.items || []).map(it => `• ${it.name} (Size: ${it.size || "Std"}, Qty: ${it.qty}) — ₹${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString("en-IN")}`),
+                    ``,
+                    `Total: ₹${total.toLocaleString("en-IN")}`,
+                    isCOD
+                      ? `Payment: 30% Advance Paid (₹${advancePaid.toLocaleString("en-IN")}) | Remaining: ₹${balanceRemaining.toLocaleString("en-IN")}`
+                      : `Payment: Paid Online (₹${(advancePaid || total).toLocaleString("en-IN")})`,
+                    `Delivery: ${order.customer?.name || ""}, ${order.customer?.address || ""}, ${order.customer?.city || ""}, ${order.customer?.state || ""} - ${order.customer?.pincode || ""} (${order.customer?.phone || ""})`
+                  ].join("\n")
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn outline full order-success-btn"
+              >
+                GET ORDER DETAILS ON WHATSAPP <ExternalLink size={15} />
+              </a>
               <Link to={`/order/${order.id}`} className="btn primary full order-success-btn">
                 TRACK & MANAGE ORDER <ArrowRight size={16} />
               </Link>
@@ -6076,25 +6208,38 @@ function SizeGuidePage() {
         </div>
 
         <section className="policy-section">
-          <h2>1. Oversized T-Shirts & Polos (Inches)</h2>
-          <p className="size-guide-note">Measurements taken flat across garment. Chest is armpit-to-armpit multiplied by 2.</p>
+          <h2>1. Boxy Fit Oversized Size Chart (Inches)</h2>
+          <p className="size-guide-note">All other colours are 1 inch smaller than Off White in chest, shoulder and length.</p>
+          <div style={{ margin: "16px 0 22px", maxWidth: "680px" }}>
+            <img
+              src="/enytm-size-guide.jpg?v=2"
+              alt="ENYTM Boxy Fit Oversized Size Chart"
+              style={{ width: "100%", height: "auto", borderRadius: "10px", border: "1px solid #2a2723", display: "block" }}
+            />
+          </div>
           <div className="size-table-wrap">
             <table className="size-table">
               <thead>
                 <tr>
-                  <th>SIZE</th>
+                  <th rowSpan={2}>SIZE</th>
+                  <th colSpan={3}>OFF WHITE</th>
+                  <th colSpan={3}>ALL OTHER COLOURS</th>
+                </tr>
+                <tr>
                   <th>CHEST (IN)</th>
-                  <th>LENGTH (IN)</th>
                   <th>SHOULDER (IN)</th>
-                  <th>SLEEVE (IN)</th>
+                  <th>LENGTH (IN)</th>
+                  <th>CHEST (IN)</th>
+                  <th>SHOULDER (IN)</th>
+                  <th>LENGTH (IN)</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td><b>S</b></td><td>42</td><td>28.5</td><td>20.5</td><td>8.5</td></tr>
-                <tr><td><b>M</b></td><td>44</td><td>29.5</td><td>21.5</td><td>9.0</td></tr>
-                <tr><td><b>L</b></td><td>46</td><td>30.5</td><td>22.5</td><td>9.5</td></tr>
-                <tr><td><b>XL</b></td><td>48</td><td>31.5</td><td>23.5</td><td>10.0</td></tr>
-                <tr><td><b>XXL</b></td><td>50</td><td>32.5</td><td>24.5</td><td>10.5</td></tr>
+                <tr><td><b>S</b></td><td>44</td><td>21.5</td><td>27</td><td>43</td><td>20.5</td><td>26</td></tr>
+                <tr><td><b>M</b></td><td>46</td><td>22.5</td><td>27.5</td><td>45</td><td>21.5</td><td>26.5</td></tr>
+                <tr><td><b>L</b></td><td>48</td><td>23.5</td><td>28</td><td>47</td><td>22.5</td><td>27</td></tr>
+                <tr><td><b>XL</b></td><td>50</td><td>24.5</td><td>28.5</td><td>49</td><td>23.5</td><td>27.5</td></tr>
+                <tr><td><b>XXL</b></td><td>52</td><td>25.5</td><td>29</td><td>51</td><td>24.5</td><td>28</td></tr>
               </tbody>
             </table>
           </div>
@@ -6507,6 +6652,7 @@ function CustomizeTeePage() {
   const [addedToast, setAddedToast] = useState(false);
   const [draftToast, setDraftToast] = useState(false);
   const [isSavingDesign, setIsSavingDesign] = useState(false);
+  const [readyWhatsAppUrl, setReadyWhatsAppUrl] = useState("");
   const [activeTemplateCategory, setActiveTemplateCategory] = useState("all");
 
   const fileInputRef = useRef(null);
@@ -7163,7 +7309,7 @@ function CustomizeTeePage() {
   // Base T-Shirt: ₹799
   // Placements:
   // Front Print: ₹79
-  // Right Logo: ₹39
+  // Right Logo: ₹49
   // Back Print: ₹99
   // Left Sleeve: ₹39
   // Right Sleeve: ₹39
@@ -7204,9 +7350,10 @@ function CustomizeTeePage() {
   const customizationFee = numTees >= 1 ? 79 + (numTees - 1) * 40 : 0;
   const customizationFeePerTee = numTees > 0 ? customizationFee / numTees : 0;
 
-  // 2. Separate print placement charges (Front: ₹79, Logo: ₹39, Back: ₹99, Sleeves: ₹39 each):
+  // 2. Separate print placement charges (Front: ₹79, Logo: ₹49 or FREE with Front/Back, Back: ₹99, Sleeves: ₹39 each):
+  const isLogoFree = hasFrontPrint || hasBackPrint;
   const frontPrintFee = hasFrontPrint ? 79 : 0;
-  const logoPrintFee = hasLogoPrint ? 39 : 0;
+  const logoPrintFee = hasLogoPrint ? (isLogoFree ? 0 : 49) : 0;
   const backPrintFee = hasBackPrint ? 99 : 0;
   const leftSleeveFee = hasLeftSleeve ? 39 : 0;
   const rightSleeveFee = hasRightSleeve ? 39 : 0;
@@ -7472,6 +7619,8 @@ function CustomizeTeePage() {
   // WhatsApp Order Link generator (Sends detailed specifications + all 4 angle mockup links to WhatsApp)
   const handleWhatsAppOrder = async () => {
     setIsSavingDesign(true);
+    setReadyWhatsAppUrl("");
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
     try {
       // 1. Generate HD 1024x1024 mockup composites for Front, Back, Left, Right in parallel
@@ -7482,21 +7631,28 @@ function CustomizeTeePage() {
         renderAngleMockup("right"),
       ]);
 
-      // 2. Automatically download all 4 angle mockup images to customer's device for instant WhatsApp attachment
-      const autoDownloadMockup = (dataUrl, sideLabel) => {
-        if (!dataUrl) return;
-        const link = document.createElement("a");
-        link.download = `ENYTM-${sideLabel}-${currentColorObj.name.replace(/\s+/g, "-")}.jpg`;
-        link.href = dataUrl;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      };
+      // 2. Automatically download all 4 angle mockup images on non-iOS devices
+      // (iOS Safari blocks multi-file data-URL downloads and loses the user gesture for WhatsApp redirect)
+      if (!isIOS) {
+        const autoDownloadMockup = (dataUrl, sideLabel) => {
+          if (!dataUrl) return;
+          try {
+            const link = document.createElement("a");
+            link.download = `ENYTM-${sideLabel}-${currentColorObj.name.replace(/\s+/g, "-")}.jpg`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          } catch {
+            // Non-blocking download failure should not prevent opening WhatsApp
+          }
+        };
 
-      autoDownloadMockup(frontMockup, "Front-View");
-      autoDownloadMockup(backMockup, "Back-View");
-      autoDownloadMockup(leftMockup, "Left-Sleeve");
-      autoDownloadMockup(rightMockup, "Right-Sleeve");
+        autoDownloadMockup(frontMockup, "Front-View");
+        autoDownloadMockup(backMockup, "Back-View");
+        autoDownloadMockup(leftMockup, "Left-Sleeve");
+        autoDownloadMockup(rightMockup, "Right-Sleeve");
+      }
 
       // 3. Upload all 4 mockups to backend server to generate permanent public URLs
       const saveRes = await saveDesignToBackend({
@@ -7557,7 +7713,7 @@ ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my 
 
 *💰 Price Details*
 - Base T-shirt: ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})
-- Customization Fee: ₹${customizationFee} (${numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})${hasFrontPrint ? `\n- Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)` : ""}${hasLogoPrint ? `\n- Right Logo Print: ₹${logoPrintFee * numTees} (${numTees} × ₹39)` : ""}${hasBackPrint ? `\n- Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)` : ""}${hasLeftSleeve ? `\n- Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasRightSleeve ? `\n- Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)` : ""}
+- Customization Fee: ₹${customizationFee} (${numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})${hasFrontPrint ? `\n- Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)` : ""}${hasLogoPrint ? `\n- Right Logo Print: ${isLogoFree ? "FREE (with Front/Back)" : `₹${logoPrintFee * numTees} (${numTees} × ₹49)`}` : ""}${hasBackPrint ? `\n- Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)` : ""}${hasLeftSleeve ? `\n- Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasRightSleeve ? `\n- Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)` : ""}
 - Shipping: FREE
 - *Total: ₹${orderTotal}*
 
@@ -7572,8 +7728,20 @@ Can't wait to wear my ENYTM!
 
 *MORE THAN A MOMENT.*`;
 
-      window.open(`https://wa.me/919405815466?text=${encodeURIComponent(text)}`, "_blank");
-      setShowConfirmModal(false);
+      const waUrl = `https://wa.me/919405815466?text=${encodeURIComponent(text)}`;
+      setReadyWhatsAppUrl(waUrl);
+
+      if (isIOS) {
+        // iOS Safari blocks window.open(..., "_blank") after async work; top-level navigation triggers Universal Links reliably
+        window.location.assign(waUrl);
+      } else {
+        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+        if (!popup || popup.closed || typeof popup.closed === "undefined") {
+          window.location.assign(waUrl);
+        } else {
+          setShowConfirmModal(false);
+        }
+      }
     } catch (err) {
       console.error("WhatsApp Order error:", err);
       alert("Error generating mockups: " + err.message);
@@ -8177,7 +8345,8 @@ Can't wait to wear my ENYTM!
                       {
                         id: "right-logo",
                         label: "Right Logo",
-                        price: 39,
+                        price: isLogoFree ? 0 : 49,
+                        hint: isLogoFree ? "Free with Front/Back" : "Free with Front or Back",
                         side: "front",
                         renderRect: () => <rect x="20" y="14" width="4" height="4" rx="1" fill="#d8be9b" />,
                       },
@@ -8189,6 +8358,7 @@ Can't wait to wear my ENYTM!
                           key={p.id}
                           type="button"
                           className={`placement-mini-btn ${isEditing ? "is-selected" : ""} ${hasActiveDesign ? "has-design" : ""}`}
+                          title={p.hint || undefined}
                           onClick={() => {
                             setActivePlacement(p.id);
                             setPlacement(p.id);
@@ -8211,7 +8381,9 @@ Can't wait to wear my ENYTM!
                             {p.renderRect()}
                           </svg>
                           <span className="placement-label-text">{p.label}</span>
-                          <span className="placement-price-tag">+₹{p.price}</span>
+                          <span className="placement-price-tag" style={p.price === 0 ? { color: "#86efac" } : undefined}>
+                            {p.price === 0 ? "FREE" : `+₹${p.price}`}
+                          </span>
                         </button>
                       );
                     })}
@@ -8239,8 +8411,10 @@ Can't wait to wear my ENYTM!
                 )}
                 {hasLogoPrint && (
                   <div className="summary-line-item">
-                    <span>Right Logo Print ({numTees} × ₹39)</span>
-                    <span>+₹{logoPrintFee * numTees}</span>
+                    <span>Right Logo Print ({isLogoFree ? "Free with Front/Back" : `${numTees} × ₹49`})</span>
+                    <span style={isLogoFree ? { color: "#86efac", fontWeight: 700 } : undefined}>
+                      {isLogoFree ? "FREE" : `+₹${logoPrintFee * numTees}`}
+                    </span>
                   </div>
                 )}
                 {hasBackPrint && (
@@ -8282,7 +8456,7 @@ Can't wait to wear my ENYTM!
                   <button
                     type="button"
                     className="whatsapp-main-send-btn"
-                    onClick={() => setShowConfirmModal(true)}
+                    onClick={() => { setReadyWhatsAppUrl(""); setShowConfirmModal(true); }}
                   >
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
                       <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
@@ -8417,7 +8591,9 @@ Can't wait to wear my ENYTM!
                 {hasLogoPrint && (
                   <div className="spec-row">
                     <span>Right Logo Print:</span>
-                    <strong>+₹{logoPrintFee * numTees} ({numTees} × ₹39)</strong>
+                    <strong style={isLogoFree ? { color: "#86efac" } : undefined}>
+                      {isLogoFree ? "FREE (with Front/Back)" : `+₹${logoPrintFee * numTees} (${numTees} × ₹49)`}
+                    </strong>
                   </div>
                 )}
                 {hasBackPrint && (
@@ -8476,17 +8652,36 @@ Can't wait to wear my ENYTM!
 
               {/* EXCLUSIVE WHATSAPP CONFIRMATION ACTION */}
               <div className="confirm-actions-group">
-                <button
-                  type="button"
-                  className="confirm-whatsapp-btn full-width"
-                  disabled={!hasConfirmedCheckbox || isSavingDesign}
-                  onClick={handleWhatsAppOrder}
-                >
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
-                  </svg>
-                  <span>{isSavingDesign ? "Saving & Preparing WhatsApp..." : "Send Everything on WhatsApp →"}</span>
-                </button>
+                {(() => {
+                  const waIcon = (
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
+                    </svg>
+                  );
+                  return readyWhatsAppUrl ? (
+                    <a
+                      href={readyWhatsAppUrl}
+                      target="_top"
+                      rel="noopener noreferrer"
+                      className="confirm-whatsapp-btn full-width"
+                      style={{ textDecoration: "none" }}
+                      onClick={() => setShowConfirmModal(false)}
+                    >
+                      {waIcon}
+                      <span>Design Ready — Tap to Open WhatsApp →</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="confirm-whatsapp-btn full-width"
+                      disabled={!hasConfirmedCheckbox || isSavingDesign}
+                      onClick={handleWhatsAppOrder}
+                    >
+                      {waIcon}
+                      <span>{isSavingDesign ? "Saving & Preparing WhatsApp..." : "Send Everything on WhatsApp →"}</span>
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -8507,8 +8702,16 @@ Can't wait to wear my ENYTM!
               </button>
               <div className="size-guide-head">
                 <Ruler size={20} className="champagne-icon" />
-                <h3>Oversized Tee Measurements</h3>
-                <p>All dimensions in inches (Inches). Tailored engineered drop shoulder fit.</p>
+                <h3>Boxy Fit Oversized Size Chart</h3>
+                <p>All dimensions in inches. Note: All other colours are 1 inch smaller than Off White in chest, shoulder and length.</p>
+              </div>
+
+              <div style={{ margin: "12px 0 16px" }}>
+                <img
+                  src="/enytm-size-guide.jpg?v=2"
+                  alt="ENYTM Boxy Fit Oversized Size Chart"
+                  style={{ width: "100%", height: "auto", borderRadius: "8px", border: "1px solid #2a2723", display: "block" }}
+                />
               </div>
 
               <div className="size-table-wrapper">
@@ -8516,18 +8719,16 @@ Can't wait to wear my ENYTM!
                   <thead>
                     <tr>
                       <th>Size</th>
-                      <th>Chest</th>
-                      <th>Length</th>
-                      <th>Shoulder</th>
-                      <th>Sleeve</th>
+                      <th>Off White (C / S / L)</th>
+                      <th>Other Colours (C / S / L)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr><td><strong>S</strong></td><td>42"</td><td>28"</td><td>20"</td><td>9"</td></tr>
-                    <tr><td><strong>M</strong></td><td>44"</td><td>29"</td><td>21"</td><td>9.5"</td></tr>
-                    <tr className="recommended-row"><td><strong>L (Standard)</strong></td><td>46"</td><td>30"</td><td>22"</td><td>10"</td></tr>
-                    <tr><td><strong>XL</strong></td><td>48"</td><td>31"</td><td>23"</td><td>10.5"</td></tr>
-                    <tr><td><strong>XXL</strong></td><td>50"</td><td>32"</td><td>24"</td><td>11"</td></tr>
+                    <tr><td><strong>S</strong></td><td>44 / 21.5 / 27</td><td>43 / 20.5 / 26</td></tr>
+                    <tr><td><strong>M</strong></td><td>46 / 22.5 / 27.5</td><td>45 / 21.5 / 26.5</td></tr>
+                    <tr className="recommended-row"><td><strong>L (Standard)</strong></td><td>48 / 23.5 / 28</td><td>47 / 22.5 / 27</td></tr>
+                    <tr><td><strong>XL</strong></td><td>50 / 24.5 / 28.5</td><td>49 / 23.5 / 27.5</td></tr>
+                    <tr><td><strong>XXL</strong></td><td>52 / 25.5 / 29</td><td>51 / 24.5 / 28</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -9242,13 +9443,102 @@ function AdminMediaUpload({ fieldKey, label, hint, value, onUploaded, video = fa
     </div>
   );
 }
+function toLocalDateTimeInput(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toIsoOrEmpty(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+}
+
+function AdminDateTimeField({ label, value, onChange, min }) {
+  const inputRef = useRef(null);
+  const openPicker = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    try {
+      if (typeof el.showPicker === "function") el.showPicker();
+    } catch {
+      // Ignore if browser blocks showPicker outside a user gesture
+    }
+  };
+  return (
+    <div className="admin-product-field">
+      <div className="admin-datetime-head">
+        <span>{label}</span>
+        {value && (
+          <button type="button" className="admin-datetime-clear" onClick={() => onChange("")}>
+            CLEAR
+          </button>
+        )}
+      </div>
+      <div className="admin-datetime-wrap">
+        <input
+          ref={inputRef}
+          type="datetime-local"
+          value={value}
+          min={min || undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onClick={(e) => {
+            if (!e.currentTarget.value) openPicker();
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function AdminCoupons({ products }) {
   const empty = { code: "", title: "", discountType: "percentage", discountValue: 10, maxDiscount: 0, minOrderValue: 0, usageLimit: 0, perCustomerLimit: 1, startsAt: "", expiresAt: "", categories: [], productIds: [], active: true };
   const [coupon, setCoupon] = useState(empty); const [list, setList] = useState([]); const [editing, setEditing] = useState(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
   const load = async () => { try { setList(await api("/admin/coupons")) } catch (e) { setMessage(e.message || "Could not load coupons.") } };
   useEffect(() => { load() }, []);
-  const save = async () => { setBusy(true); setMessage(""); try { await api("/admin/coupons", { method: "POST", body: JSON.stringify({ ...coupon, id: editing || undefined, code: coupon.code.toUpperCase(), startsAt: coupon.startsAt ? new Date(coupon.startsAt).toISOString() : "", expiresAt: coupon.expiresAt ? new Date(coupon.expiresAt).toISOString() : "" }) }); setCoupon(empty); setEditing(null); setMessage("Coupon saved."); await load() } catch (e) { setMessage(e.message || "Could not save coupon.") } finally { setBusy(false) } };
-  const edit = c => { setEditing(c.id); setCoupon({ ...empty, ...c, startsAt: c.startsAt ? new Date(c.startsAt).toISOString().slice(0, 16) : "", expiresAt: c.expiresAt ? new Date(c.expiresAt).toISOString().slice(0, 16) : "" }); setMessage("") };
+  const save = async () => {
+    setMessage("");
+    const startsAtIso = toIsoOrEmpty(coupon.startsAt);
+    const expiresAtIso = toIsoOrEmpty(coupon.expiresAt);
+    if (coupon.startsAt && !startsAtIso) {
+      setMessage("Please enter a valid start date and time.");
+      return;
+    }
+    if (coupon.expiresAt && !expiresAtIso) {
+      setMessage("Please enter a valid expiry date and time.");
+      return;
+    }
+    if (startsAtIso && expiresAtIso && new Date(expiresAtIso).getTime() <= new Date(startsAtIso).getTime()) {
+      setMessage("Expiry date and time must be after start date and time.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/admin/coupons", {
+        method: "POST",
+        body: JSON.stringify({
+          ...coupon,
+          id: editing || undefined,
+          code: coupon.code.toUpperCase(),
+          startsAt: startsAtIso,
+          expiresAt: expiresAtIso
+        })
+      });
+      setCoupon(empty);
+      setEditing(null);
+      setMessage("Coupon saved.");
+      await load();
+    } catch (e) {
+      setMessage(e.message || "Could not save coupon.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const edit = c => { setEditing(c.id); setCoupon({ ...empty, ...c, startsAt: toLocalDateTimeInput(c.startsAt), expiresAt: toLocalDateTimeInput(c.expiresAt) }); setMessage("") };
   const remove = async c => { if (!window.confirm(`Delete coupon ${c.code}?`)) return; try { await api(`/admin/coupons/${c.id}`, { method: "DELETE" }); await load() } catch (e) { setMessage(e.message || "Could not delete coupon.") } };
   const toggleCategory = (value, checked) => setCoupon(c => ({ ...c, categories: checked ? [...c.categories, value] : c.categories.filter(x => x !== value) }));
   return <div className="admin-coupons"><section className="admin-product-editor"><div className="admin-editor-head"><div><p className="eyebrow">{editing ? "EDIT COUPON" : "PROMOTIONS"}</p><h2>{editing ? "Update coupon" : "Create a coupon code"}</h2><p className="muted">Build seasonal offers, influencer codes and customer promotions without editing code.</p></div>{editing && <button className="admin-text-btn" onClick={() => { setEditing(null); setCoupon(empty) }}>CANCEL</button>}</div><div className="admin-product-form">
@@ -9260,8 +9550,8 @@ function AdminCoupons({ products }) {
     <label className="admin-product-field"><span>MINIMUM ORDER VALUE (₹)</span><input type="number" min="0" value={coupon.minOrderValue} onChange={e => setCoupon(c => ({ ...c, minOrderValue: e.target.value }))} /></label>
     <label className="admin-product-field"><span>TOTAL USAGE LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.usageLimit} onChange={e => setCoupon(c => ({ ...c, usageLimit: e.target.value }))} /></label>
     <label className="admin-product-field"><span>PER CUSTOMER LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.perCustomerLimit} onChange={e => setCoupon(c => ({ ...c, perCustomerLimit: e.target.value }))} /></label>
-    <label className="admin-product-field"><span>START DATE / TIME</span><input type="datetime-local" value={coupon.startsAt} onChange={e => setCoupon(c => ({ ...c, startsAt: e.target.value }))} /></label>
-    <label className="admin-product-field"><span>EXPIRY DATE / TIME</span><input type="datetime-local" value={coupon.expiresAt} onChange={e => setCoupon(c => ({ ...c, expiresAt: e.target.value }))} /></label>
+    <AdminDateTimeField label="START DATE / TIME" value={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, startsAt: val }))} />
+    <AdminDateTimeField label="EXPIRY DATE / TIME" value={coupon.expiresAt} min={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, expiresAt: val }))} />
     <div className="admin-product-field admin-product-wide"><span>APPLIES TO CATEGORIES (NONE = ALL)</span><div className="admin-coupon-checks">{["Oversized", "Polos", "Hoodies", "Sweatshirts"].map(cat => <label key={cat}><input type="checkbox" checked={coupon.categories.includes(cat)} onChange={e => toggleCategory(cat, e.target.checked)} />{cat}</label>)}</div></div>
     <div className="admin-product-field admin-product-wide"><span>SPECIFIC PRODUCTS (NONE = ALL)</span><select multiple value={coupon.productIds.map(String)} onChange={e => setCoupon(c => ({ ...c, productIds: [...e.target.selectedOptions].map(o => Number(o.value)) }))}>{products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
     <label className="admin-coupon-active admin-product-wide"><input type="checkbox" checked={coupon.active} onChange={e => setCoupon(c => ({ ...c, active: e.target.checked }))} /> Coupon is active and can be used at checkout</label>

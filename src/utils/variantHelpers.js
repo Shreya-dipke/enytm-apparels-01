@@ -213,6 +213,56 @@ export function createEmptyVariant(productId = 0, index = 0, defaultColor = { na
   };
 }
 
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Shuffles and interleaves flattened variant cards so variants of the same
+ * design (parentId) do not appear consecutively one after another.
+ */
+function interleaveCardsByDesign(cards) {
+  if (!Array.isArray(cards) || cards.length <= 1) return cards || [];
+
+  const buckets = new Map();
+  for (const card of cards) {
+    const key = String(card.parentId ?? card.id);
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(card);
+  }
+
+  // Shuffle color order within each design and randomize initial design order
+  const entries = shuffleArray(
+    Array.from(buckets.entries()).map(([key, list]) => [key, shuffleArray(list)])
+  );
+
+  const result = [];
+  let lastKey = null;
+
+  while (result.length < cards.length) {
+    const nonEmpty = entries.filter(([, list]) => list.length > 0);
+    if (!nonEmpty.length) break;
+
+    const differentDesign = nonEmpty.filter(([key]) => key !== lastKey);
+    const pool = differentDesign.length ? differentDesign : nonEmpty;
+
+    // Pick randomly among designs with the most remaining variants to prevent clustering at the end
+    const maxLen = Math.max(...pool.map(([, list]) => list.length));
+    const topPool = pool.filter(([, list]) => list.length === maxLen);
+    const chosen = topPool[Math.floor(Math.random() * topPool.length)];
+
+    result.push(chosen[1].shift());
+    lastKey = chosen[0];
+  }
+
+  return result;
+}
+
 /**
  * Flattens parent products into individual storefront cards.
  * If a product has 3 active colorVariants with showIndividually=true,
@@ -298,7 +348,7 @@ export function flattenProductsForStorefront(products = []) {
     }
   }
 
-  return cards;
+  return interleaveCardsByDesign(cards);
 }
 
 /**
