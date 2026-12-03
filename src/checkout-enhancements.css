@@ -787,17 +787,18 @@
   background: #000000 !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 820px) {
   .whatsapp-float {
     z-index: 99999 !important;
-    width: 52px !important;
-    height: 52px !important;
+    width: 50px !important;
+    height: 50px !important;
     right: 14px !important;
-    bottom: 20px !important;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  .whatsapp-float.whatsapp-float-customize {
-    bottom: 84px !important;
+  .whatsapp-float.whatsapp-float-customize,
+  .whatsapp-float.whatsapp-float-product {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

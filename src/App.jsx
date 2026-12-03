@@ -474,6 +474,13 @@ function QuickSizeModal({
   );
 }
 
+const normalizeBadgeLabel = b => String(b || "").trim().toUpperCase();
+const isBestSellerBadge = b => {
+  const s = normalizeBadgeLabel(b).replace(/[^A-Z0-9]/g, "");
+  return s === "BESTSELLER" || s === "BESTSELLERS";
+};
+const formatBadgeDisplay = b => (isBestSellerBadge(b) ? "BEST SELLER" : (normalizeBadgeLabel(b) || "NEW"));
+
 function ProductCard({ product }) {
   const { addToCart, wishlist, toggleWishlist } = useCart();
   const [added, setAdded] = useState(false);
@@ -578,13 +585,16 @@ function ProductCard({ product }) {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="product-image">
-        {product.badge && !outOfStock && !isComingSoon ? (
-          <span className="product-badge">{product.badge}</span>
-        ) : !isComingSoon ? (
-          <span className="product-badge">NEW</span>
-        ) : isComingSoon ? (
+        {!isComingSoon ? (
+          <span className={`product-badge ${isBestSellerBadge(product.badge) ? "is-bestseller" : ""}`}>
+            {product.badge ? formatBadgeDisplay(product.badge) : "NEW"}
+          </span>
+        ) : (
           <span className="product-stock-badge coming-soon">COMING SOON</span>
-        ) : null}
+        )}
+        {outOfStock && !isComingSoon && (
+          <span className="product-stock-badge out" style={{ top: 44, left: 12 }}>OUT OF STOCK</span>
+        )}
 
         <button
           type="button"
@@ -785,18 +795,19 @@ function Home() {
 
   const filteredProducts = useMemo(() => {
     let list = products;
-    if (activeTab === "new") list = products.filter(p => p.badge === "NEW" || p.id === 1 || p.id === 7);
-    else if (activeTab === "bestsellers") list = products.filter(p => p.badge === "BESTSELLER" || p.badge === "SIGNATURE" || p.id === 2 || p.id === 3);
+    if (activeTab === "new") list = products.filter(p => normalizeBadgeLabel(p.badge) === "NEW" || p.id === 1 || p.id === 7);
+    else if (activeTab === "bestsellers") list = products.filter(p => isBestSellerBadge(p.badge) || normalizeBadgeLabel(p.badge) === "SIGNATURE" || p.id === 2 || p.id === 3);
     else if (activeTab === "heavyweight") list = products.filter(p => (p.fabric && p.fabric.includes("French Terry")) || p.category === "Lowers" || p.category === "Hoodies");
 
     if (!list || !list.length) return [];
-    // Shuffle and pick 4 random products each time
-    const shuffled = [...list];
-    for (let i = shuffled.length - 1; i > 0; i--) {
+    // Keep BEST SELLER tagged products on top, then pick from remaining items
+    const best = list.filter(p => isBestSellerBadge(p.badge));
+    const rest = list.filter(p => !isBestSellerBadge(p.badge));
+    for (let i = rest.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      [rest[i], rest[j]] = [rest[j], rest[i]];
     }
-    return shuffled.slice(0, 4);
+    return [...best, ...rest].slice(0, 4);
   }, [products, activeTab]);
 
   return (
@@ -1187,7 +1198,10 @@ function Shop() {
       list = list.filter(p => p.sizeStock && Number(p.sizeStock[selectedSize]) > 0);
     }
     if (sort === "low") list.sort((x, y) => Number(x.price) - Number(y.price));
-    if (sort === "high") list.sort((x, y) => Number(y.price) - Number(x.price));
+    else if (sort === "high") list.sort((x, y) => Number(y.price) - Number(x.price));
+    else {
+      list.sort((x, y) => (isBestSellerBadge(y.badge) ? 1 : 0) - (isBestSellerBadge(x.badge) ? 1 : 0));
+    }
     return list;
   }, [flattenedCatalog, category, selectedColor, selectedSize, sort]);
 
@@ -1386,15 +1400,6 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) {
-      setError("Please add a review headline / title.");
-      return;
-    }
-    if (!comment.trim()) {
-      setError("Please write your detailed feedback about the product.");
-      return;
-    }
-
     setSubmitting(true);
     setError("");
     try {
@@ -1471,10 +1476,9 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
           </div>
 
           <div className="review-form-group">
-            <label className="review-form-label">HEADLINE / REVIEW TITLE</label>
+            <label className="review-form-label">HEADLINE / REVIEW TITLE <span style={{ opacity: 0.6, fontWeight: 500 }}>(Optional)</span></label>
             <input
               type="text"
-              required
               className="review-input"
               placeholder="e.g. Unbelievable 240 GSM quality & perfect boxy fit!"
               value={title}
@@ -1483,9 +1487,8 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
           </div>
 
           <div className="review-form-group">
-            <label className="review-form-label">DETAILED REVIEW</label>
+            <label className="review-form-label">DETAILED REVIEW <span style={{ opacity: 0.6, fontWeight: 500 }}>(Optional)</span></label>
             <textarea
-              required
               rows={4}
               className="review-textarea"
               placeholder="How does the fabric feel? How is the collar rib and sizing? Would you recommend it?"
@@ -1628,11 +1631,17 @@ function ProductReviewsSection({ productId, productName, productImage, onStatsLo
     } catch { }
   };
 
+  const isReviewVerified = (r) => {
+    if (!r) return false;
+    if (r.isVerified) return true;
+    const ts = new Date(r.createdAt || 0).getTime();
+    return Number.isFinite(ts) && ts > 0 && (Date.now() - ts >= 24 * 60 * 60 * 1000);
+  };
   const { reviews = [], stats } = reviewsData;
   const filteredReviews = reviews.filter((r) => {
     if (filter === "5") return Math.round(r.rating) === 5;
     if (filter === "4") return Math.round(r.rating) === 4;
-    if (filter === "verified") return r.isVerified;
+    if (filter === "verified") return isReviewVerified(r);
     return true;
   });
 
@@ -1792,16 +1801,16 @@ function ProductReviewsSection({ productId, productName, productImage, onStatsLo
                         <span className={`pdp-star-badge rating-${Math.round(rev.rating)}`}>
                           {rev.rating} ★
                         </span>
-                        <h3 className="pdp-review-headline">{rev.title}</h3>
+                        {rev.title ? <h3 className="pdp-review-headline">{rev.title}</h3> : null}
                       </div>
-                      {rev.isVerified && (
+                      {isReviewVerified(rev) && (
                         <span className="pdp-verified-badge">
                           <CheckCircle size={12} /> Verified Purchase
                         </span>
                       )}
                     </div>
 
-                    <p className="pdp-review-desc">{rev.comment}</p>
+                    {rev.comment ? <p className="pdp-review-desc">{rev.comment}</p> : null}
 
                     <div className="pdp-review-footer">
                       <div className="pdp-reviewer-meta">
@@ -2175,6 +2184,11 @@ function ProductPage() {
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
+              {(product.badge || isComingSoon) && (
+                <span className={`pdp-top-badge ${isBestSellerBadge(product.badge) && !isComingSoon ? "is-bestseller" : ""}`}>
+                  {isComingSoon ? "COMING SOON" : formatBadgeDisplay(product.badge)}
+                </span>
+              )}
               {activeMedia?.type === "video" ? (
                 <div className="product-video-frame">
                   <video
@@ -2277,6 +2291,11 @@ function ProductPage() {
         </section>
 
         <section className="product-details pdp-details-v4 pdp-details-v5">
+          {product.badge && !isComingSoon && (
+            <div className={`pdp-eyebrow-badge ${isBestSellerBadge(product.badge) ? "is-bestseller" : ""}`}>
+              {formatBadgeDisplay(product.badge)}
+            </div>
+          )}
           <div className="pdp-title-row">
             <h1 className="pdp-title">{product.name}</h1>
             <div className="pdp-title-actions">
@@ -4349,6 +4368,7 @@ function OrderDetails() {
   const location = useLocation();
   const id = location.pathname.split("/").pop();
   const trackToken = useMemo(() => new URLSearchParams(location.search).get("t") || "", [location.search]);
+  const payBalanceFromMail = useMemo(() => new URLSearchParams(location.search).get("payBalance") === "1", [location.search]);
   const hasAuthToken = Boolean(localStorage.getItem("enytm-token"));
   const nav = useNavigate();
   const [order, setOrder] = useState(null);
@@ -4362,8 +4382,10 @@ function OrderDetails() {
   useEffect(() => { if (!hasAuthToken && !trackToken) { sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`); nav("/login"); return } load(); const refresh = window.setInterval(() => { api(orderEndpoint).then(setOrder).catch(() => { }) }, 30000); return () => window.clearInterval(refresh) }, [id, trackToken]);
   const status = String(order?.status || "payment_pending");
   const isFailed = status === "failed" || order?.paymentStatus === "failed" || (status === "payment_pending" && (!order?.advancePaid || Number(order.advancePaid) <= 0));
-  const shipped = ["shipped", "out_for_delivery", "delivered"].includes(status);
+  const shipped = ["packed", "shipped", "out_for_delivery", "delivered"].includes(status.toLowerCase());
   const cancelled = status === "cancelled";
+  const balanceDue = Math.max(0, Number(order?.total || 0) - Number(order?.advancePaid || 0) - Number(order?.balancePaid || 0));
+  const hasPartialBalanceDue = !cancelled && !isFailed && order?.paymentStatus !== "paid" && Number(order?.advancePaid || 0) > 0 && balanceDue > 0;
   // The steps array has 5 steps: 0: confirmed, 1: packed, 2: shipped, 3: out_for_delivery, 4: delivered
   // Only advance to step 1 (PACKED) when admin explicitly updates order status to 'packed'!
   const statusIndex = {
@@ -4381,7 +4403,52 @@ function OrderDetails() {
   const deliveryDate = order?.estimatedDeliveryDate ? new Date(order.estimatedDeliveryDate) : null;
   const formatDate = d => d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
   const cancelOrder = async () => { if (!window.confirm("Cancel this order? You will be asked to choose where an eligible refund should go.")) return; const paid = Number(order?.advancePaid || 0) + Number(order?.balancePaid || 0); let refundTo = "original"; if (paid > 0) { const choice = window.prompt("Refund preference: type WALLET to refund to your ENYTM wallet, or ORIGINAL to refund to the original payment method.", "ORIGINAL"); if (choice === null) return; const normalized = choice.trim().toLowerCase(); if (!["wallet", "original"].includes(normalized)) { setMessage("Please type WALLET or ORIGINAL. No cancellation was made."); return; } refundTo = normalized; } setActionBusy(true); setMessage(""); try { const o = await api(`/orders/${id}/cancel`, { method: "POST", body: JSON.stringify({ refundTo }) }); setOrder(o); setMessage(o.refundStatus === "initiated" ? "Order cancelled. Your refund has been initiated." : o.refundStatus === "wallet_credited" ? "Order cancelled and eligible refund credited to your ENYTM wallet." : "Order cancelled successfully.") } catch (e) { setMessage(e.message || "Could not cancel the order.") } finally { setActionBusy(false) } };
-  const payBalance = async () => { setActionBusy(true); setMessage(""); try { const data = await api(`/orders/${id}/balance/order`, { method: "POST" }); if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection."); const rzp = new window.Razorpay({ key: data.keyId, amount: data.amount, currency: data.currency, name: "ENYTM APPARELS", description: "ENYTM pre-order balance", order_id: data.razorpayOrderId, theme: { color: "#111111" }, handler: async response => { try { const result = await api("/checkout/verify", { method: "POST", body: JSON.stringify({ ...response, orderId: data.orderId }) }); setOrder(result.order); setMessage("Balance payment successful. Your order is fully paid and will be dispatched after launch."); } catch (e) { setMessage(e.message || "Payment verification is pending. Refresh the order shortly."); } }, modal: { ondismiss: () => setActionBusy(false) } }); rzp.on("payment.failed", r => { setMessage(r.error?.description || "Balance payment failed. Please try again."); setActionBusy(false) }); rzp.open(); } catch (e) { setMessage(e.message || "Could not start balance payment."); setActionBusy(false) } };
+  const payBalance = async () => {
+    setActionBusy(true);
+    setMessage("");
+    try {
+      const balUrl = trackToken ? `/orders/${id}/balance/order?t=${encodeURIComponent(trackToken)}` : `/orders/${id}/balance/order`;
+      const data = await api(balUrl, { method: "POST", body: JSON.stringify({ trackToken }) });
+      if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: "ENYTM APPARELS",
+        description: `Remaining balance for Order ${order?.receipt || id}`,
+        order_id: data.razorpayOrderId,
+        prefill: {
+          name: order?.customer?.name || "",
+          email: order?.customer?.email || "",
+          contact: order?.customer?.phone || ""
+        },
+        theme: { color: "#111111" },
+        handler: async response => {
+          try {
+            const result = await api("/checkout/verify", {
+              method: "POST",
+              body: JSON.stringify({ ...response, orderId: data.orderId, trackToken })
+            });
+            setOrder(result.order);
+            setMessage("Remaining payment received! Your order is now 100% paid and ready for dispatch.");
+          } catch (e) {
+            setMessage(e.message || "Payment verification is pending. Refresh the order shortly.");
+          } finally {
+            setActionBusy(false);
+          }
+        },
+        modal: { ondismiss: () => setActionBusy(false) }
+      });
+      rzp.on("payment.failed", r => {
+        setMessage(r.error?.description || "Balance payment failed. Please try again.");
+        setActionBusy(false);
+      });
+      rzp.open();
+    } catch (e) {
+      setMessage(e.message || "Could not start balance payment.");
+      setActionBusy(false);
+    }
+  };
   if (loading) return <main className="empty loading-page"><p className="eyebrow">ENYTM ORDER</p><h1>LOADING ORDER...</h1></main>;
   if (error || !order) return <main className="empty"><p className="eyebrow">ENYTM ORDER</p><h1>ORDER NOT FOUND</h1>{error && <div className="error">{error}</div>}<Link className="btn primary" to="/orders">BACK TO MY ORDERS</Link></main>;
 
@@ -4573,6 +4640,22 @@ function OrderDetails() {
   return <main className="order-detail-page">
     <div className="order-detail-top"><div><p className="eyebrow">ENYTM / ORDER DETAILS</p><h1>{order.receipt || order.id}</h1><p className="muted">Placed on {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })}</p></div><Link className="text-link" to="/orders">← MY ORDERS</Link></div>
     {message && <div className="order-action-message">{message}</div>}
+    {hasPartialBalanceDue && (
+      <section className={`order-balance-banner ${payBalanceFromMail || status === "packed" ? "is-urgent" : ""}`}>
+        <div>
+          <p className="eyebrow">{status === "packed" ? "ORDER PACKED · PAYMENT REQUIRED FOR DISPATCH" : "30% ADVANCE PAID · BALANCE PENDING"}</p>
+          <h2>Remaining Balance: ₹{balanceDue.toLocaleString("en-IN")}</h2>
+          <p>
+            {status === "packed"
+              ? "Your ENYTM order is packed and ready to ship. Complete the remaining 70% payment below right on our website so we can dispatch immediately."
+              : `You paid ₹${Number(order.advancePaid || 0).toLocaleString("en-IN")} advance. Complete the remaining ₹${balanceDue.toLocaleString("en-IN")} anytime or when packed.`}
+          </p>
+        </div>
+        <button type="button" className="btn primary" disabled={actionBusy} onClick={payBalance}>
+          {actionBusy ? "OPENING RAZORPAY..." : `PAY REMAINING ₹${balanceDue.toLocaleString("en-IN")}`}
+        </button>
+      </section>
+    )}
     <section className="order-status-card">
       <div className="order-status-head"><div><span className={`order-status-big ${cancelled ? "cancelled" : ""}`}>{cancelled ? "ORDER CANCELLED" : statusLabel}</span><h2>{cancelled ? "This order has been cancelled." : deliveryDate ? `Estimated delivery: ${formatDate(deliveryDate)}` : "Delivery date will be updated soon."}</h2></div>{!cancelled && <Truck size={30} />}</div>
       {!cancelled ? <div className="order-timeline">{steps.map((step, i) => { const active = i <= statusIndex; return <div className={`timeline-step ${active ? "active" : ""}`} key={step[0]}><div className="timeline-dot">{active ? <CheckCircle size={16} /> : <span>{i + 1}</span>}</div><div><b>{step[1]}</b><small>{step[2]}</small></div></div> })}</div> : <div className="cancelled-note">If your payment was online, refund status: <b>{String(order.refundStatus || "pending").replace(/_/g, " ")}</b>.</div>}
@@ -4584,9 +4667,9 @@ function OrderDetails() {
         <div className="order-panel"><div className="panel-head"><h2>DELIVERY ADDRESS</h2><MapPin size={18} /></div><div className="delivery-address"><b>{order.customer?.name}</b><p>{order.customer?.address}</p><p>{order.customer?.city}, {order.customer?.state} — {order.customer?.pincode}</p><p>{order.customer?.phone}</p></div></div>
       </section>
       <aside className="order-detail-side">
-        <div className="order-panel price-panel"><div className="panel-head"><h2>PRICE DETAILS</h2></div><div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div><div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>{Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}{Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}{Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}{Number(order.codFee || 0) > 0 && <div><span>COD fee</span><b>₹{Number(order.codFee).toLocaleString("en-IN")}</b></div>}<hr /><div className="grand"><span>ORDER TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>{order.paymentMethod === "cod" ? (<><div><span>Payment method</span><b>Partial Payment (30% Advance)</b></div><div><span>Advance paid online (30%)</span><b>₹{Number(order.advancePaid || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due before dispatch (70%)</span><b>₹{Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0)).toLocaleString("en-IN")}</b></div></>) : (<><div><span>Payment method</span><b>Online Payment (100% Prepaid)</b></div><div><span>Amount paid online</span><b>₹{Number(order.advancePaid || order.total || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due on delivery</span><b style={{ color: "#4ade80" }}>₹0 (Fully Paid)</b></div></>)}<p className="payment-meta">Payment: {String(order.paymentMethod || "online").toUpperCase()} · {String(order.paymentStatus || "").replace(/_/g, " ").toUpperCase()}</p>{!cancelled && order.paymentStatus !== "paid" && order.paymentMethod !== "cod" && Number(order.advancePaid || 0) > 0 && <button className="btn primary full" disabled={actionBusy} onClick={payBalance}>{actionBusy ? "PROCESSING..." : `PAY BALANCE ₹${Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0)).toLocaleString("en-IN")}`}</button>}</div>
+        <div className="order-panel price-panel"><div className="panel-head"><h2>PRICE DETAILS</h2></div><div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div><div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>{Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}{Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}{Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}{Number(order.codFee || 0) > 0 && <div><span>COD fee</span><b>₹{Number(order.codFee).toLocaleString("en-IN")}</b></div>}<hr /><div className="grand"><span>ORDER TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>{(order.paymentMethod === "cod" || order.paymentPlan === "partial" || Number(order.balancePaid || 0) > 0) ? (<><div><span>Payment method</span><b>Partial Payment (30% Advance)</b></div><div><span>Advance paid online (30%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || 0).toLocaleString("en-IN")}</b></div>{Number(order.balancePaid || 0) > 0 && <div><span>Remaining balance paid (70%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.balancePaid || 0).toLocaleString("en-IN")}</b></div>}<div><span>Balance due before dispatch</span><b style={{ color: balanceDue > 0 ? "#fbbf24" : "#4ade80" }}>{balanceDue > 0 ? `₹${balanceDue.toLocaleString("en-IN")}` : "₹0 (Fully Paid)"}</b></div></>) : (<><div><span>Payment method</span><b>Online Payment (100% Prepaid)</b></div><div><span>Amount paid online</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || order.total || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due on delivery</span><b style={{ color: "#4ade80" }}>₹0 (Fully Paid)</b></div></>)}<p className="payment-meta">Payment: {order.paymentMethod === "cod" ? "30% ADVANCE" : String(order.paymentMethod || "online").toUpperCase()} · {String(order.paymentStatus || "").replace(/_/g, " ").toUpperCase()}</p>{hasPartialBalanceDue && <button className="btn primary full" disabled={actionBusy} onClick={payBalance}>{actionBusy ? "PROCESSING..." : `PAY REMAINING ₹${balanceDue.toLocaleString("en-IN")}`}</button>}</div>
         <div className="order-panel delivery-summary"><div className="panel-head"><h2>DELIVERY</h2><CalendarDays size={18} /></div><b>{deliveryDate ? formatDate(deliveryDate) : "To be confirmed"}</b><p className="muted">Standard delivery</p></div>
-        <div className="order-actions-panel">{hasAuthToken ? (!cancelled && <><button className="btn primary full" disabled={actionBusy || shipped} onClick={cancelOrder}>{shipped ? "CANCELLATION CLOSED" : actionBusy ? "PROCESSING..." : "CANCEL ORDER"}</button><p className="action-note">Cancellation is available until the order is shipped.</p></>) : (<><Link className="btn primary full" to="/login" onClick={() => sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`)}>LOGIN TO MANAGE ORDER</Link><p className="action-note">Sign in to cancel your order or rate delivered items.</p></>)}<Link className="btn outline full" to="/shop">CONTINUE SHOPPING</Link></div>
+        <div className="order-actions-panel">{hasAuthToken ? (!cancelled && <><button className="btn primary full" disabled={actionBusy || shipped} onClick={cancelOrder}>{shipped ? "CANCELLATION CLOSED" : actionBusy ? "PROCESSING..." : "CANCEL ORDER"}</button><p className="action-note">{shipped ? "This order is already packed and can no longer be cancelled." : "Cancellation is available until the order is packed."}</p></>) : (<><Link className="btn primary full" to="/login" onClick={() => sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`)}>LOGIN TO MANAGE ORDER</Link><p className="action-note">Sign in to cancel your order or rate delivered items.</p></>)}<Link className="btn outline full" to="/shop">CONTINUE SHOPPING</Link></div>
       </aside>
     </div>
     {reviewModalTarget && (
@@ -4840,10 +4923,17 @@ function OrderSuccess() {
                     <span>30% Advance Paid Online:</span>
                     <strong>₹{advancePaid.toLocaleString("en-IN")}</strong>
                   </div>
-                  <div className="split-badge balance-badge">
-                    <span>Remaining 70% Due Before Dispatch:</span>
-                    <strong>₹{balanceRemaining.toLocaleString("en-IN")}</strong>
-                  </div>
+                  {balanceRemaining > 0 && order.paymentStatus !== "paid" ? (
+                    <div className="split-badge balance-badge">
+                      <span>Remaining 70% Due Before Dispatch:</span>
+                      <strong>₹{balanceRemaining.toLocaleString("en-IN")}</strong>
+                    </div>
+                  ) : (
+                    <div className="split-badge full-badge">
+                      <span>Remaining Balance Paid Online:</span>
+                      <strong>₹{Number(order.balancePaid || 0).toLocaleString("en-IN")} (100% Settled)</strong>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="order-success-split-status">
@@ -4856,6 +4946,11 @@ function OrderSuccess() {
             </div>
 
             <div className="order-success-actions">
+              {isCOD && balanceRemaining > 0 && order.paymentStatus !== "paid" && order.status !== "cancelled" && (
+                <Link to={`/order/${order.id}?payBalance=1`} className="btn primary full order-success-btn">
+                  PAY REMAINING BALANCE (₹{balanceRemaining.toLocaleString("en-IN")}) <ArrowRight size={16} />
+                </Link>
+              )}
               <a
                 href={`https://wa.me/919405815466?text=${encodeURIComponent(
                   [
@@ -5569,12 +5664,16 @@ function Account() {
 
   const paidOrders = orders.filter(
     order =>
-      order.paymentStatus === "paid"
+      String(order.status || "").toLowerCase() !== "cancelled" &&
+      String(order.status || "").toLowerCase() !== "failed" &&
+      (order.paymentStatus === "paid" || Number(order.advancePaid || 0) > 0)
   );
 
   const spent = paidOrders.reduce(
-    (sum, order) =>
-      sum + Number(order.total || 0),
+    (sum, order) => {
+      const paid = Number(order.advancePaid || 0) + Number(order.balancePaid || 0);
+      return sum + (paid > 0 ? paid : (order.paymentStatus === "paid" ? Number(order.total || 0) : 0));
+    },
     0
   );
 
@@ -5656,6 +5755,23 @@ function Account() {
                 ? "ORDER FAILED"
                 : String(order.status || "").replaceAll("_", " ")}
             </span>
+
+            {(() => {
+              const ordSt = String(order.status || "").toLowerCase();
+              const due = Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0));
+              if (!["cancelled", "failed"].includes(ordSt) && order.paymentStatus !== "paid" && Number(order.advancePaid || 0) > 0 && due > 0) {
+                return (
+                  <button
+                    type="button"
+                    className="order-balance-due-chip"
+                    onClick={(e) => { e.stopPropagation(); nav(`/order/${order.id}?payBalance=1`); }}
+                  >
+                    PAY BALANCE ₹{due.toLocaleString("en-IN")}
+                  </button>
+                );
+              }
+              return null;
+            })()}
 
             <strong>
               ₹{Number(order.total || 0).toLocaleString("en-IN")}
@@ -6273,7 +6389,75 @@ function Wishlist() {
     </main>
   );
 }
-function About() { return <main className="enytm-about-page"><section className="about-hero"><img src="/enytm-story-hero.jpg" alt="ENYTM store collection - More Than A Moment" /><div><p className="eyebrow">THE STORY</p><h1>MORE THAN<br /><em>A MOMENT.</em></h1></div></section><section className="about-quality-section"><div className="about-quality-heading"><p className="eyebrow">THE DETAILS MATTER</p><h2>FEEL THE<br /><em>DIFFERENCE.</em></h2><p>Premium-feeling fabrics. Thoughtful construction. Everyday pieces made to be reached for again and again.</p></div><img className="about-quality-triptych" src="/enytm-quality-triptych.png" alt="Close-up details of ENYTM garment fabric, collar, folded clothing and stitching" /><div className="about-quality-caption"><span>FABRIC, FIT & FINISH</span><span>MADE FOR EVERYDAY WEAR</span></div></section><section className="about-copy"><p className="eyebrow">01 / A LITTLE ABOUT ENYTM</p><h2>MADE FOR THE<br /><em>WAY YOU LIVE.</em></h2><p>ENYTM APPARELS began with a simple belief: what you wear should feel as natural as being yourself. We create everyday streetwear with considered silhouettes, comfortable fabrics and clean details.</p><p>From oversized tees and polos to heavyweight layers, each piece is designed to bring together ease, character and lasting versatility—without unnecessary noise.</p><div className="about-vision"><p className="eyebrow">OUR VISION</p><p>To make everyday clothing feel more personal: pieces that move with you, fit into your life and let your confidence speak quietly.</p></div></section><section className="about-why"><p className="eyebrow">02 / WHY ENYTM</p><h2>LESS NOISE.<br /><em>MORE YOU.</em></h2><div className="about-why-grid"><div><span>01</span><h3>CONSIDERED FITS</h3><p>Relaxed silhouettes and balanced proportions made for everyday movement.</p></div><div><span>02</span><h3>BETTER-FEELING FABRICS</h3><p>We pay attention to fabric weight, texture and the way a garment feels in use.</p></div><div><span>03</span><h3>DETAILS THAT LAST</h3><p>Clean finishes and versatile design, made to be worn, styled and worn again.</p></div></div><Link className="btn outline" to="/shop">EXPLORE THE COLLECTION <ArrowRight size={16} /></Link></section></main> }
+function About() {
+  return (
+    <main className="enytm-about-page">
+      <section className="about-hero">
+        <img src="/enytm-story-hero.jpg" alt="ENYTM store collection - More Than A Moment" />
+        <div>
+          <p className="eyebrow">THE STORY</p>
+          <h1>MORE THAN<br /><em>A MOMENT.</em></h1>
+        </div>
+      </section>
+      <section className="about-quality-section">
+        <div className="about-quality-heading">
+          <p className="eyebrow">THE DETAILS MATTER</p>
+          <h2>FEEL THE<br /><em>DIFFERENCE.</em></h2>
+          <p>Premium-feeling fabrics. Thoughtful construction. Everyday pieces made to be reached for again and again.</p>
+        </div>
+        <img className="about-quality-triptych" src="/enytm-quality-triptych.png" alt="Close-up details of ENYTM garment fabric, collar, folded clothing and stitching" />
+        <div className="about-quality-caption">
+          <span>FABRIC, FIT &amp; FINISH</span>
+          <span>MADE FOR EVERYDAY WEAR</span>
+        </div>
+      </section>
+      <section className="about-copy">
+        <p className="eyebrow">01 / A LITTLE ABOUT ENYTM</p>
+        <h2>MADE FOR THE<br /><em>WAY YOU LIVE.</em></h2>
+        <p>ENYTM APPARELS began with a simple belief: what you wear should feel as natural as being yourself. We create everyday streetwear with considered silhouettes, comfortable fabrics and clean details.</p>
+        <p>From oversized tees and polos to heavyweight layers, each piece is designed to bring together ease, character and lasting versatility—without unnecessary noise.</p>
+      </section>
+      <section className="about-vision-banner" aria-label="Our Vision">
+        <div className="about-vision-inner">
+          <div className="about-vision-topbar">
+            <BrandLogo className="about-vision-brand" />
+            <span className="about-vision-tag">OUR VISION</span>
+          </div>
+          <blockquote className="about-vision-quote">
+            To make everyday clothing feel more personal &mdash; pieces that move with you, fit into your life and let your <em>confidence</em> speak quietly.
+          </blockquote>
+          <div className="about-vision-sign" aria-hidden="true">
+            <span className="about-vision-line" />
+            <span className="about-vision-wordmark">ENYTM</span>
+            <span className="about-vision-line" />
+          </div>
+        </div>
+      </section>
+      <section className="about-why">
+        <p className="eyebrow">02 / WHY ENYTM</p>
+        <h2>LESS NOISE.<br /><em>MORE YOU.</em></h2>
+        <div className="about-why-grid">
+          <div>
+            <span>01</span>
+            <h3>CONSIDERED FITS</h3>
+            <p>Relaxed silhouettes and balanced proportions made for everyday movement.</p>
+          </div>
+          <div>
+            <span>02</span>
+            <h3>BETTER-FEELING FABRICS</h3>
+            <p>We pay attention to fabric weight, texture and the way a garment feels in use.</p>
+          </div>
+          <div>
+            <span>03</span>
+            <h3>DETAILS THAT LAST</h3>
+            <p>Clean finishes and versatile design, made to be worn, styled and worn again.</p>
+          </div>
+        </div>
+        <Link className="btn outline" to="/shop">EXPLORE THE COLLECTION <ArrowRight size={16} /></Link>
+      </section>
+    </main>
+  );
+}
 function PrivacyPolicyPage() {
   return (
     <main className="policy-page">
@@ -8153,7 +8337,6 @@ function CustomizeTeePage() {
           sizes: [sizeTee1],
           quantity: numTees,
           placement,
-          printSize,
           customText: customText || null,
           uploadedDesign: uploadedDesign ? { name: uploadedDesign.name, size: uploadedDesign.size } : null,
           mockupImages: mockupImages || null,
@@ -8200,7 +8383,6 @@ function CustomizeTeePage() {
       customColor: currentColorObj.name,
       customSizes: sizesDesc,
       customPlacement: placement,
-      customPrintSize: printSize,
       customFabric: `${fabricName} (Base: ₹${baseTeePrice})`,
       customText: customText || null,
       customDesign: uploadedDesign ? uploadedDesign.name : (customText ? "Custom Typography" : "Blank Oversized T-Shirt"),
@@ -8313,7 +8495,7 @@ function CustomizeTeePage() {
               : d.name || "Complete T-Shirt Design";
             return `• Complete T-Shirt Design (${completeDesignImages.length || 1} file${completeDesignImages.length > 1 ? "s" : ""}): ${names}`;
           }
-          const title = k === "front-center" ? "Front (Center)" : k === "back-center" ? `Back Center (${printSize})` : k === "sleeve-left" ? "Left Sleeve" : k === "sleeve-right" ? "Right Sleeve" : k === "sleeves" ? "Sleeves" : "Right Logo";
+          const title = k === "front-center" ? "Front (Center)" : k === "back-center" ? "Back Center" : k === "sleeve-left" ? "Left Sleeve" : k === "sleeve-right" ? "Right Sleeve" : k === "sleeves" ? "Sleeves" : "Right Logo";
           return `• ${title}: ${d.name || "Custom Design"}`;
         });
 
@@ -8695,10 +8877,6 @@ Can't wait to wear my ENYTM!
                                     title="Drag to Resize"
                                   />
 
-                                  {/* LIVE DIMENSION BADGE */}
-                                  <div className="canvas-elem-dim-badge">
-                                    {Math.round(20 * (designItem.scale || 1))} × {Math.round(20 * (designItem.scale || 1))} cm
-                                  </div>
                                 </div>
                               )}
                             </div>
@@ -9495,7 +9673,7 @@ Can't wait to wear my ENYTM!
                 </div>
                 <div className="spec-row">
                   <span>Print Placement:</span>
-                  <strong>{placement.toUpperCase()} ({printSize})</strong>
+                  <strong>{placement.toUpperCase()}</strong>
                 </div>
                 {customText && (
                   <div className="spec-row">
@@ -9727,13 +9905,14 @@ Can't wait to wear my ENYTM!
 function Footer() {
   const location = useLocation();
   const isCustomizePage = location.pathname === "/customize" || location.pathname === "/customise";
+  const isProductPage = location.pathname.startsWith("/product/");
   const whatsappLink = isCustomizePage
     ? `https://wa.me/919405815466?text=${encodeURIComponent("Hi ENYTM! I need assistance customizing my T-shirt.")}`
     : "https://wa.me/message/5KFLGKP4XCG7C1";
   return (
     <>
       <a
-        className={`whatsapp-float ${isCustomizePage ? "whatsapp-float-customize" : ""}`}
+        className={`whatsapp-float ${isCustomizePage ? "whatsapp-float-customize" : ""} ${isProductPage ? "whatsapp-float-product" : ""}`.trim()}
         href={whatsappLink}
         target="_blank"
         rel="noreferrer"
@@ -9992,9 +10171,47 @@ function WalletPage() {
   return <main className="account-page"><div className="page-heading compact"><p className="eyebrow">ENYTM MEMBERS</p><h1>MY WALLET</h1><p>Your balance and wallet activity.</p></div><section className="account-card wallet-card"><p className="eyebrow">AVAILABLE BALANCE</p><h2 style={{ fontSize: 42, margin: "8px 0 24px" }}>₹{Number(wallet.balance || 0).toLocaleString("en-IN")}</h2><div className="wallet-topup"><label htmlFor="wallet-add-amount">ADD MONEY (₹100–₹50,000)</label><input id="wallet-add-amount" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ""))} /><button className="btn primary" disabled={busy} onClick={addMoney}>{busy ? "PROCESSING..." : "ADD MONEY SECURELY"}</button></div>{message && <p className="order-action-message">{message}</p>}<h2>WALLET ACTIVITY</h2>{wallet.transactions?.length ? wallet.transactions.map((t, i) => <div className="wallet-transaction" key={t.id || i}><span>{t.description || t.type || "Wallet transaction"}<small>{t.createdAt ? new Date(t.createdAt).toLocaleString("en-IN") : ""}</small></span><b>{t.amount >= 0 ? "+" : "−"}₹{Math.abs(Number(t.amount || 0)).toLocaleString("en-IN")}</b></div>) : <p className="muted">No wallet transactions yet.</p>}</section></main>
 }
 
+const getAdminOrderPaid = order => {
+  const recorded = Number(order?.advancePaid || 0) + Number(order?.balancePaid || 0);
+  if (recorded > 0) return recorded;
+  return String(order?.paymentStatus || "").toLowerCase() === "paid" ? Number(order?.total || 0) : 0;
+};
+
+const getAdminOrderBalanceDue = order => {
+  const st = String(order?.status || "").toLowerCase();
+  const ps = String(order?.paymentStatus || "").toLowerCase();
+  if (st === "cancelled" || st === "failed" || ps === "failed") return 0;
+  return Math.max(0, Number(order?.total || 0) - getAdminOrderPaid(order));
+};
+
+const formatAdminMoney = v => `₹${Number(v || 0).toLocaleString("en-IN")}`;
+
+const formatAdminWaPhone = phone => {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length >= 11) return digits;
+  return "";
+};
+
+const downloadAdminCsv = (filename, headers, rows) => {
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(","), ...rows.map(r => r.map(esc).join(","))].join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
 function Admin() {
   const [logged, setLogged] = useState(!!localStorage.getItem("enytm-admin"));
   const [tab, setTab] = useState("dashboard");
+  const [orderFilter, setOrderFilter] = useState("all");
+  const [focusOrderId, setFocusOrderId] = useState(null);
   const [data, setData] = useState(null);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -10002,8 +10219,36 @@ function Admin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [error, setError] = useState("");
-  const load = async () => { try { setData(await api("/admin/dashboard")); setOrders(await api("/admin/orders")); setCustomers(await api("/admin/customers")); setProducts(await api("/admin/products")); } catch { localStorage.removeItem("enytm-admin"); setLogged(false) } };
+  const [toast, setToast] = useState(null);
+  const notify = (text, tone = "ok") => {
+    setToast({ text, tone });
+    window.clearTimeout(window.__enytmAdminToastTimer);
+    window.__enytmAdminToastTimer = window.setTimeout(() => setToast(null), 3600);
+  };
+  const load = async () => {
+    setRefreshing(true);
+    try {
+      const [dashRes, ordersRes, custRes, prodRes] = await Promise.all([
+        api("/admin/dashboard"),
+        api("/admin/orders"),
+        api("/admin/customers"),
+        api("/admin/products")
+      ]);
+      setData(dashRes);
+      setOrders(Array.isArray(ordersRes) ? ordersRes : []);
+      setCustomers(Array.isArray(custRes) ? custRes : []);
+      setProducts(Array.isArray(prodRes) ? prodRes : []);
+      setLastUpdated(new Date());
+    } catch {
+      localStorage.removeItem("enytm-admin");
+      setLogged(false);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   useEffect(() => { if (logged) load() }, [logged]);
   const login = async () => {
     setBusy(true); setError("");
@@ -10014,14 +10259,287 @@ function Admin() {
     } catch (e) { setError(e.message || "Admin login failed."); }
     finally { setBusy(false) }
   };
+  const openOrdersTab = (filter = "all", orderId = null) => {
+    setOrderFilter(filter);
+    setFocusOrderId(orderId);
+    setTab("orders");
+  };
   if (!logged) return <main className="admin-login"><div className="auth-card"><p className="eyebrow">ENYTM CONTROL</p><h1>ADMIN LOGIN</h1><p className="muted">Use the ADMIN_EMAIL and ADMIN_PASSWORD from your server .env file.</p><input autoComplete="username" placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} /><input autoComplete="current-password" type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} />{error && <div className="admin-login-error">{error}</div>}<button className="btn primary full" disabled={busy} onClick={login}>{busy ? "CHECKING..." : "LOGIN"}</button></div></main>;
-  return <main className="admin-page"><aside className="admin-side"><div className="logo"><BrandLogo /></div>{["dashboard", "orders", "custom designs", "customers", "products", "coupons", "settings"].map(t => <button className={tab === t ? "active" : ""} onClick={() => setTab(t)} key={t}>{t.toUpperCase()}</button>)}<button onClick={() => { localStorage.removeItem("enytm-admin"); setLogged(false) }}>LOG OUT</button></aside><section className="admin-content"><div className="admin-top"><div><p className="eyebrow">ENYTM APPARELS</p><h1>{tab.toUpperCase()}</h1></div><Link className="btn outline" to="/">VIEW STORE</Link></div>{tab === "dashboard" && data && <div className="metric-grid">{[["REVENUE", `₹${data.revenue.toLocaleString("en-IN")}`], ["ORDERS", data.orders], ["PAID", data.paidOrders], ["CUSTOMERS", data.customers], ["PRODUCTS", data.products], ["PENDING", data.pendingPayments]].map(([a, b]) => <div className="metric" key={a}><span>{a}</span><strong>{b}</strong></div>)}</div>}{tab === "orders" && <AdminOrders orders={orders} reload={load} />} {tab === "custom designs" && <AdminCustomDesigns />}  {tab === "customers" && <AdminTable headers={["NAME", "EMAIL", "PHONE", "CREATED", "WHATSAPP", "EMAIL"]} rows={customers.map(c => [c.name, c.email, c.phone || "—", new Date(c.createdAt).toLocaleDateString(), c.whatsappOptIn ? "ON" : "OFF", c.emailOptIn ? "ON" : "OFF"])} />} {tab === "products" && <AdminProducts products={products} reload={load} />} {tab === "coupons" && <AdminCoupons products={products} />} {tab === "settings" && <AdminSettings />}</section></main>
+  const activeOrders = orders.filter(o => String(o.status || "").toLowerCase() !== "cancelled");
+  const cancelledOrders = orders
+    .filter(o => String(o.status || "").toLowerCase() === "cancelled")
+    .sort((a, b) => Number(b.cancelledAt || b.updatedAt || b.createdAt || 0) - Number(a.cancelledAt || a.updatedAt || a.createdAt || 0));
+  const recentOrders = activeOrders.slice(0, 6);
+  const lowStockProducts = products.flatMap(p => {
+    if (Array.isArray(p.variants) && p.variants.length) {
+      return p.variants
+        .filter(v => v.isActive !== false && Number(v.stock ?? 0) <= 5)
+        .map(v => ({ key: `${p.id}-${v.id || v.color}`, name: p.name, detail: v.color || v.sku || "Variant", stock: Number(v.stock ?? 0) }));
+    }
+    return Number(p.stock ?? 0) <= 5 ? [{ key: String(p.id), name: p.name, detail: "Default", stock: Number(p.stock ?? 0) }] : [];
+  });
+  const pipelineStages = [
+    ["confirmed", "Confirmed"],
+    ["processing", "Processing"],
+    ["packed", "Packed"],
+    ["shipped", "Shipped"],
+    ["out_for_delivery", "Out for Delivery"],
+    ["delivered", "Delivered"],
+    ["payment_pending", "Payment Pending"]
+  ];
+  const dailySeries = Array.isArray(data?.dailyRevenue) ? data.dailyRevenue : [];
+  const maxDailyPaid = Math.max(1, ...dailySeries.map(d => Number(d.paid || 0)));
+  const topProducts = Array.isArray(data?.topProducts) ? data.topProducts : [];
+  return (
+    <main className="admin-page">
+      {toast && <div className={`admin-toast ${toast.tone || "ok"}`} role="status">{toast.text}</div>}
+      <aside className="admin-side">
+        <div className="logo"><BrandLogo /></div>
+        {["dashboard", "orders", "cancelled orders", "custom designs", "customers", "products", "coupons", "settings"].map(t => (
+          <button
+            className={tab === t ? "active" : ""}
+            onClick={() => {
+              if (t === "orders") { setOrderFilter("all"); setFocusOrderId(null); }
+              setTab(t);
+            }}
+            key={t}
+          >
+            {t === "cancelled orders" && cancelledOrders.length
+              ? `CANCELLED (${cancelledOrders.length})`
+              : t === "orders" && activeOrders.length
+                ? `ORDERS (${activeOrders.length})`
+                : t === "products" && lowStockProducts.length
+                  ? `PRODUCTS · ${lowStockProducts.length} LOW`
+                  : t.toUpperCase()}
+          </button>
+        ))}
+        <button onClick={() => { localStorage.removeItem("enytm-admin"); setLogged(false) }}>LOG OUT</button>
+      </aside>
+      <section className="admin-content">
+        <div className="admin-top">
+          <div>
+            <p className="eyebrow">ENYTM APPARELS · MANAGEMENT CONSOLE</p>
+            <h1>{tab.toUpperCase()}</h1>
+            {lastUpdated && <p className="admin-sync-note">Synced {lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</p>}
+          </div>
+          <div className="admin-top-actions">
+            <button type="button" className="btn outline" onClick={() => { load(); notify("Dashboard data refreshed."); }} disabled={refreshing}>{refreshing ? "REFRESHING..." : "REFRESH DATA"}</button>
+            <Link className="btn outline" to="/">VIEW STORE</Link>
+          </div>
+        </div>
+        {tab === "dashboard" && data && (
+          <div className="admin-dashboard-stack">
+            <div className="metric-grid admin-metric-grid-4">
+              <div className="metric metric-revenue is-clickable" onClick={() => openOrdersTab("paid")}>
+                <span>PAID AMOUNT COLLECTED</span>
+                <strong className="val-green">{formatAdminMoney(data.paidAmountCollected ?? data.revenue)}</strong>
+                <small>{data.paidOrders || 0} full paid · {data.partialOrders || 0} partial (30% adv)</small>
+              </div>
+              <div className="metric metric-due is-clickable" onClick={() => openOrdersTab("partial")}>
+                <span>BALANCE PENDING (DUE)</span>
+                <strong className={Number(data.balanceDue || 0) > 0 ? "val-amber" : ""}>{formatAdminMoney(data.balanceDue)}</strong>
+                <small>{data.pendingPayments || 0} active orders awaiting balance</small>
+              </div>
+              <div className="metric is-clickable" onClick={() => openOrdersTab("all")}>
+                <span>GROSS ORDER VALUE</span>
+                <strong>{formatAdminMoney(data.grossOrderValue)}</strong>
+                <small>{data.activeOrders ?? activeOrders.length} active placed orders</small>
+              </div>
+              <div className="metric metric-refund is-clickable" onClick={() => setTab("cancelled orders")}>
+                <span>CANCELLED / REFUNDED</span>
+                <strong className="val-red">{formatAdminMoney(data.refundedAmount)}</strong>
+                <small>{data.cancelledOrders ?? cancelledOrders.length} cancelled orders · click to view</small>
+              </div>
+            </div>
+
+            <div className="metric-grid admin-metric-grid-4">
+              <div className="metric is-clickable" onClick={() => openOrdersTab("all")}>
+                <span>TODAY'S COLLECTED</span>
+                <strong className="val-gold">{formatAdminMoney(data.todayRevenue)}</strong>
+                <small>{data.todayOrders || 0} orders today (IST)</small>
+              </div>
+              <div className="metric is-clickable" onClick={() => openOrdersTab("all")}>
+                <span>TOTAL ORDERS</span>
+                <strong>{data.orders || 0}</strong>
+                <small>{activeOrders.length} active · {cancelledOrders.length} cancelled</small>
+              </div>
+              <div className="metric is-clickable" onClick={() => setTab("customers")}>
+                <span>CUSTOMERS</span>
+                <strong>{data.customers || 0}</strong>
+                <small>Registered member accounts</small>
+              </div>
+              <div className="metric is-clickable" onClick={() => setTab("products")}>
+                <span>PRODUCTS &amp; STOCK</span>
+                <strong>{data.products || 0}</strong>
+                <small className={(data.lowStockCount || 0) > 0 ? "val-amber" : ""}>{data.lowStockCount || 0} items with low stock</small>
+              </div>
+            </div>
+
+            <div className="admin-dash-split">
+              <section className="admin-panel-box">
+                <div className="admin-panel-head">
+                  <div>
+                    <p className="eyebrow">7-DAY CASH FLOW (IST)</p>
+                    <h3>Daily Paid Revenue</h3>
+                  </div>
+                  <span className="admin-count-pill">LAST 7 DAYS</span>
+                </div>
+                {dailySeries.length ? (
+                  <div className="admin-bar-chart" aria-label="Last 7 days paid revenue chart">
+                    {dailySeries.map(d => {
+                      const pct = Math.max(4, Math.round((Number(d.paid || 0) / maxDailyPaid) * 100));
+                      return (
+                        <div className="admin-bar-col" key={d.label} title={`${d.label}: ${formatAdminMoney(d.paid)} (${d.orders} orders)`}>
+                          <small className="admin-bar-val">{Number(d.paid || 0) > 0 ? formatAdminMoney(d.paid) : "₹0"}</small>
+                          <div className="admin-bar-track">
+                            <div className={`admin-bar-fill ${Number(d.paid || 0) > 0 ? "has-val" : ""}`} style={{ height: `${Number(d.paid || 0) > 0 ? pct : 3}%` }} />
+                          </div>
+                          <span className="admin-bar-lbl">{d.label}</span>
+                          <span className="admin-bar-sub">{d.orders} ord</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : <p className="admin-order-muted">No recent daily trend data.</p>}
+              </section>
+
+              <section className="admin-panel-box">
+                <div className="admin-panel-head">
+                  <div>
+                    <p className="eyebrow">BEST PERFORMERS</p>
+                    <h3>Top Selling Products</h3>
+                  </div>
+                  <button type="button" className="btn outline" onClick={() => setTab("products")}>CATALOG</button>
+                </div>
+                {topProducts.length ? (
+                  <div className="admin-lowstock-list">
+                    {topProducts.map((tp, idx) => (
+                      <div className="admin-lowstock-row" key={`${tp.name}-${idx}`}>
+                        <div>
+                          <strong>#{idx + 1} · {tp.name}</strong>
+                          <span>{tp.units} {tp.units === 1 ? "unit" : "units"} ordered</span>
+                        </div>
+                        <span className="admin-stock-pill top-sale">{formatAdminMoney(tp.value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="admin-order-muted">Sales rankings appear here once orders arrive.</p>}
+              </section>
+            </div>
+
+            <section className="admin-panel-box">
+              <div className="admin-panel-head">
+                <div>
+                  <p className="eyebrow">ORDER PIPELINE</p>
+                  <h3>Fulfilment &amp; Payment Stages</h3>
+                </div>
+                <button type="button" className="btn outline" onClick={() => openOrdersTab("all")}>OPEN ALL ORDERS</button>
+              </div>
+              <div className="admin-pipeline-pills">
+                {pipelineStages.map(([key, label]) => (
+                  <button key={key} type="button" className="admin-pipeline-pill" onClick={() => openOrdersTab(key)}>
+                    <span>{label}</span>
+                    <strong>{data.statusCounts?.[key] || 0}</strong>
+                  </button>
+                ))}
+                <button type="button" className="admin-pipeline-pill danger" onClick={() => setTab("cancelled orders")}>
+                  <span>Cancelled</span>
+                  <strong>{data.cancelledOrders ?? cancelledOrders.length}</strong>
+                </button>
+              </div>
+            </section>
+
+            <div className="admin-dash-split">
+              <section className="admin-panel-box">
+                <div className="admin-panel-head">
+                  <div>
+                    <p className="eyebrow">RECENT ACTIVITY</p>
+                    <h3>Latest Orders</h3>
+                  </div>
+                  <button type="button" className="btn outline" onClick={() => openOrdersTab("all")}>VIEW ALL</button>
+                </div>
+                {recentOrders.length ? (
+                  <div className="admin-table-wrap admin-orders-table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>ORDER</th>
+                          <th>CUSTOMER</th>
+                          <th>TOTAL</th>
+                          <th>PAID</th>
+                          <th>DUE</th>
+                          <th>STATUS</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recentOrders.map(o => {
+                          const paid = getAdminOrderPaid(o);
+                          const due = getAdminOrderBalanceDue(o);
+                          return (
+                            <tr key={o.id || o.receipt}>
+                              <td>
+                                <button className="admin-order-link" onClick={() => openOrdersTab("all", o.id || o.receipt)}>
+                                  {o.receipt || o.id}
+                                </button>
+                              </td>
+                              <td>{o.customer?.name || "—"}</td>
+                              <td>{formatAdminMoney(o.total)}</td>
+                              <td className="val-green">{formatAdminMoney(paid)}</td>
+                              <td className={due > 0 ? "val-amber" : "admin-muted-cell"}>{formatAdminMoney(due)}</td>
+                              <td><span className={`admin-status-chip st-${String(o.status || "unknown").toLowerCase()}`}>{String(o.status || "—").replaceAll("_", " ")}</span></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <p className="admin-order-muted">No orders yet.</p>}
+              </section>
+
+              <section className="admin-panel-box">
+                <div className="admin-panel-head">
+                  <div>
+                    <p className="eyebrow">INVENTORY WATCH</p>
+                    <h3>Low Stock Alerts</h3>
+                  </div>
+                  <button type="button" className="btn outline" onClick={() => setTab("products")}>MANAGE INVENTORY</button>
+                </div>
+                {lowStockProducts.length ? (
+                  <div className="admin-lowstock-list">
+                    {lowStockProducts.slice(0, 8).map(item => (
+                      <div className="admin-lowstock-row" key={item.key}>
+                        <div>
+                          <strong>{item.name}</strong>
+                          <span>{item.detail}</span>
+                        </div>
+                        <span className={`admin-stock-pill ${item.stock <= 0 ? "out" : "low"}`}>
+                          {item.stock <= 0 ? "OUT OF STOCK" : `${item.stock} LEFT`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="admin-order-muted">All active products have healthy stock levels (&gt; 5 units).</p>}
+              </section>
+            </div>
+          </div>
+        )}
+        {tab === "orders" && <AdminOrders key={`orders-${orderFilter}-${focusOrderId || ""}`} orders={activeOrders} reload={load} initialFilter={orderFilter} focusOrderId={focusOrderId} onClearFocus={() => setFocusOrderId(null)} notify={notify} />}
+        {tab === "cancelled orders" && <AdminOrders key="cancelled" orders={cancelledOrders} reload={load} cancelledOnly notify={notify} />}
+        {tab === "custom designs" && <AdminCustomDesigns />}
+        {tab === "customers" && <AdminCustomers customers={customers} orders={orders} notify={notify} />}
+        {tab === "products" && <AdminProducts products={products} reload={load} />}
+        {tab === "coupons" && <AdminCoupons products={products} />}
+        {tab === "settings" && <AdminSettings notify={notify} />}
+      </section>
+    </main>
+  );
 }
 
 function AdminCustomDesigns() {
   const [designs, setDesigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [query, setQuery] = useState("");
 
   const loadDesigns = async () => {
     try {
@@ -10057,26 +10575,59 @@ function AdminCustomDesigns() {
     }
   };
 
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredDesigns = designs.filter(d => {
+    if (!normalizedQuery) return true;
+    const hay = [
+      d.customId,
+      d.id,
+      d.color,
+      d.customText,
+      d.status,
+      d.customer?.name,
+      d.customer?.email,
+      d.customer?.phone
+    ].filter(Boolean).join(" ").toLowerCase();
+    return hay.includes(normalizedQuery);
+  });
+
+  const waTarget = phone => {
+    const digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length === 10) return `91${digits}`;
+    if (digits.length >= 11) return digits;
+    return "919405815466";
+  };
+
   return (
     <div className="admin-custom-designs-pane">
       <div className="admin-editor-head">
         <div>
           <p className="eyebrow">STUDIO ARCHIVE</p>
-          <h2>Custom T-Shirt Orders ({designs.length})</h2>
+          <h2>Custom T-Shirt Orders ({filteredDesigns.length}{filteredDesigns.length !== designs.length ? ` of ${designs.length}` : ""})</h2>
           <p className="muted">
-            Inspect customer-submitted designs, view uploaded high-res graphics, and manage production workflow.
+            Inspect customer-submitted designs, contact details, high-res mockups, and manage production workflow.
           </p>
         </div>
-        <button type="button" className="admin-text-btn" onClick={loadDesigns}>
+        <button type="button" className="btn outline" onClick={loadDesigns}>
           REFRESH
         </button>
       </div>
 
+      <div className="admin-toolbar">
+        <input
+          className="admin-search-input"
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Search by Custom ID, customer name, phone, email, or color..."
+        />
+      </div>
+
       {loading ? (
         <p className="admin-order-muted">Loading custom design orders...</p>
-      ) : designs.length === 0 ? (
+      ) : filteredDesigns.length === 0 ? (
         <div className="admin-empty-pane">
-          <p className="admin-order-muted">No custom designs submitted yet.</p>
+          <p className="admin-order-muted">{designs.length ? "No custom designs match your search." : "No custom designs submitted yet."}</p>
         </div>
       ) : (
         <div className="admin-table-wrap">
@@ -10084,6 +10635,7 @@ function AdminCustomDesigns() {
             <thead>
               <tr>
                 <th>CUSTOM ID</th>
+                <th>CUSTOMER</th>
                 <th>DATE</th>
                 <th>GARMENT & SIZES</th>
                 <th>PRINT SPEC</th>
@@ -10094,17 +10646,25 @@ function AdminCustomDesigns() {
               </tr>
             </thead>
             <tbody>
-              {designs.map((d) => {
+              {filteredDesigns.map((d) => {
                 const idVal = d.customId || d.id;
                 const dateStr = d.createdAt ? new Date(d.createdAt).toLocaleDateString("en-IN") : "Recent";
                 const isDouble = d.packageType === "double" || (d.sizes && d.sizes.length > 1);
                 const sizesStr = isDouble && d.sizes ? d.sizes.join(", ") : (d.size || (d.sizes && d.sizes[0]) || "L");
                 const artworkUrl = d.uploadedDesign && d.uploadedDesign.dataUrl ? d.uploadedDesign.dataUrl : d.uploadedDesignUrl || null;
+                const cust = d.customer || {};
 
                 return (
                   <tr key={idVal}>
                     <td>
                       <strong className="champagne-text">{idVal}</strong>
+                    </td>
+                    <td>
+                      <div className="admin-garment-cell">
+                        <span className="cell-bold">{cust.name || "Studio Customer"}</span>
+                        {cust.phone && <span className="cell-sub">{cust.phone}</span>}
+                        {cust.email && <span className="cell-sub">{cust.email}</span>}
+                      </div>
                     </td>
                     <td>{dateStr}</td>
                     <td>
@@ -10116,7 +10676,7 @@ function AdminCustomDesigns() {
                     <td>
                       <div className="admin-print-cell">
                         <span className="placement-badge">{(d.placement || "Chest").toUpperCase()}</span>
-                        <span className="cell-sub">Size: {d.printSize || "A4"}</span>
+                        <span className="cell-sub">Custom Print</span>
                       </div>
                     </td>
                     <td>
@@ -10177,7 +10737,7 @@ function AdminCustomDesigns() {
                     </td>
                     <td>
                       <a
-                        href={`https://wa.me/919405815466?text=${encodeURIComponent("Hi! Regarding Customization ID " + idVal + ": ")}`}
+                        href={`https://wa.me/${waTarget(cust.phone)}?text=${encodeURIComponent(`Hi${cust.name ? " " + cust.name : ""}! Regarding your ENYTM Custom Design ${idVal}: `)}`}
                         target="_blank"
                         rel="noreferrer"
                         className="admin-wa-chat-btn"
@@ -10197,55 +10757,458 @@ function AdminCustomDesigns() {
   );
 }
 
-function AdminOrders({ orders, reload }) {
+function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "all", focusOrderId = null, onClearFocus, notify }) {
   const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState(initialFilter || "all");
   const [status, setStatus] = useState("confirmed");
   const [courier, setCourier] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
+  const [refundStatus, setRefundStatus] = useState("completed");
+  const [refundNote, setRefundNote] = useState("");
+  const [adminNotes, setAdminNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [payBusy, setPayBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const money = value => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+  const money = value => formatAdminMoney(value);
   const date = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
   const field = (label, value) => <div className="order-detail-field" key={label}><span>{label}</span><strong>{value || "—"}</strong></div>;
-  const openOrder = order => { setSelected(order); setStatus(order.status || "confirmed"); setCourier(order.tracking?.courier || ""); setTrackingNumber(order.tracking?.trackingNumber || ""); setTrackingUrl(order.tracking?.trackingUrl || ""); setMessage(""); };
-  const saveDelivery = async () => {
+  const openOrder = order => {
+    setSelected(order);
+    setStatus(order.status || "confirmed");
+    setCourier(order.tracking?.courier || "");
+    setTrackingNumber(order.tracking?.trackingNumber || "");
+    setTrackingUrl(order.tracking?.trackingUrl || "");
+    setRefundStatus(order.refundStatus || "pending_manual_refund");
+    setRefundNote(order.refundError || "");
+    setAdminNotes(order.adminNotes || "");
+    setMessage("");
+  };
+  useEffect(() => {
+    if (focusOrderId && orders.length) {
+      const target = orders.find(o => String(o.id) === String(focusOrderId) || String(o.receipt) === String(focusOrderId));
+      if (target) openOrder(target);
+    }
+  }, [focusOrderId, orders]);
+  const saveDelivery = async (nextStatus = status) => {
     if (!selected) return;
     setSaving(true); setMessage("");
     try {
-      const updated = await api(`/admin/orders/${selected.id}/status`, { method: "PUT", body: JSON.stringify({ status, tracking: { courier: courier.trim(), trackingNumber: trackingNumber.trim(), trackingUrl: trackingUrl.trim() } }) });
-      setSelected(updated); setStatus(updated.status || status); setCourier(updated.tracking?.courier || ""); setTrackingNumber(updated.tracking?.trackingNumber || ""); setTrackingUrl(updated.tracking?.trackingUrl || "");
-      setMessage("Delivery details saved. The customer order page will reflect the updated status.");
+      const updated = await api(`/admin/orders/${selected.id}/status`, { method: "PUT", body: JSON.stringify({ status: nextStatus, tracking: { courier: courier.trim(), trackingNumber: trackingNumber.trim(), trackingUrl: trackingUrl.trim() } }) });
+      setSelected(updated); setStatus(updated.status || nextStatus); setCourier(updated.tracking?.courier || ""); setTrackingNumber(updated.tracking?.trackingNumber || ""); setTrackingUrl(updated.tracking?.trackingUrl || "");
+      const okMsg = `Order updated to ${String(updated.status || nextStatus).replaceAll("_", " ")}.`;
+      setMessage(okMsg);
+      notify?.(okMsg);
       if (reload) await reload();
-    } catch (e) { setMessage(e.message || "Could not update delivery details."); }
+    } catch (e) { setMessage(e.message || "Could not update delivery details."); notify?.(e.message || "Update failed", "err"); }
     finally { setSaving(false); }
+  };
+  const markBalancePaid = async () => {
+    if (!selected) return;
+    setPayBusy(true); setMessage("");
+    try {
+      const updated = await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: "mark_balance_paid" }) });
+      setSelected(updated);
+      setMessage("Remaining balance marked as collected. Revenue & Paid totals updated.");
+      notify?.("Remaining balance marked as paid.");
+      if (reload) await reload();
+    } catch (e) { setMessage(e.message || "Could not update payment status."); }
+    finally { setPayBusy(false); }
+  };
+  const saveRefundUpdate = async () => {
+    if (!selected) return;
+    setPayBusy(true); setMessage("");
+    try {
+      const updated = await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: "update_refund", refundStatus, refundNote }) });
+      setSelected(updated);
+      setRefundStatus(updated.refundStatus || refundStatus);
+      setRefundNote(updated.refundError || "");
+      setMessage("Refund record updated.");
+      notify?.("Refund status saved.");
+      if (reload) await reload();
+    } catch (e) { setMessage(e.message || "Could not update refund record."); }
+    finally { setPayBusy(false); }
+  };
+  const saveStaffNotes = async () => {
+    if (!selected) return;
+    setPayBusy(true);
+    try {
+      const updated = await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: "update_notes", notes: adminNotes }) });
+      setSelected(updated);
+      notify?.("Internal staff note saved.");
+      if (reload) await reload();
+    } catch (e) { notify?.(e.message || "Could not save note.", "err"); }
+    finally { setPayBusy(false); }
+  };
+  const sendBalanceEmailLink = async () => {
+    if (!selected) return;
+    setPayBusy(true); setMessage("");
+    try {
+      await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: "send_balance_email" }) });
+      setMessage("Remaining balance payment email (with website link) sent to the customer.");
+      notify?.("Balance payment email sent.");
+    } catch (e) { setMessage(e.message || "Could not send balance email."); notify?.(e.message || "Email failed", "err"); }
+    finally { setPayBusy(false); }
+  };
+  const cancelByAdmin = async () => {
+    if (!selected) return;
+    if (!window.confirm(`Cancel order ${selected.receipt || selected.id}? It will move to the Cancelled Orders tab.`)) return;
+    setPayBusy(true);
+    try {
+      await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: "cancel_order", reason: adminNotes || "Cancelled by admin" }) });
+      notify?.(`Order ${selected.receipt || selected.id} moved to Cancelled Orders.`);
+      setSelected(null);
+      onClearFocus?.();
+      if (reload) await reload();
+    } catch (e) { notify?.(e.message || "Failed to cancel order.", "err"); }
+    finally { setPayBusy(false); }
   };
   if (selected) {
     const order = selected;
     const customer = order.customer || {};
     const items = Array.isArray(order.items) ? order.items : [];
+    const isCancelled = String(order.status || "").toLowerCase() === "cancelled";
+    const paidAmount = getAdminOrderPaid(order);
+    const balanceDue = getAdminOrderBalanceDue(order);
+    const waPhone = formatAdminWaPhone(customer.phone);
+    const stepStages = [
+      ["confirmed", "Confirmed"],
+      ["processing", "Processing"],
+      ["packed", "Packed"],
+      ["shipped", "Shipped"],
+      ["out_for_delivery", "Out for Delivery"],
+      ["delivered", "Delivered"]
+    ];
+    const currentStageIdx = stepStages.findIndex(([k]) => k === String(status || "").toLowerCase());
+    const waReminderText = balanceDue > 0
+      ? `Hi ${customer.name || "there"}, this is ENYTM APPARELS regarding Order ${order.receipt || order.id}. Your remaining balance is ₹${balanceDue.toLocaleString("en-IN")} (Paid: ₹${paidAmount.toLocaleString("en-IN")}). Let us know if you need any assistance!`
+      : `Hi ${customer.name || "there"}, update from ENYTM APPARELS on Order ${order.receipt || order.id} (Status: ${String(order.status || "").replaceAll("_", " ")}).${order.tracking?.trackingNumber ? ` AWB: ${order.tracking.trackingNumber}` : ""}`;
     return <section className="admin-order-detail">
-      <div className="admin-order-detail-head"><button className="btn outline" onClick={() => setSelected(null)}>← BACK TO ORDERS</button><div><p className="eyebrow">ORDER DETAILS</p><h2>{order.receipt || order.id}</h2><p className="admin-order-muted">Placed {date(order.createdAt)}</p></div><button className="btn outline" onClick={() => window.print()}>PRINT ORDER</button></div>
-      <div className="admin-order-badges"><span>ORDER: {String(order.status || "unknown").replaceAll("_", " ")}</span><span>PAYMENT: {String(order.paymentStatus || "unknown").replaceAll("_", " ")}</span></div>
-      <section className="admin-order-card admin-delivery-editor"><p className="eyebrow">DELIVERY & CUSTOMER TRACKING</p><h3>Update order progress</h3><p className="admin-order-muted">Save changes here to update the status shown in the customer's order details. Add courier tracking details when available.</p>
-        <div className="admin-delivery-form">
-          <label>ORDER STATUS<select value={status} onChange={e => setStatus(e.target.value)}>{[["payment_pending", "Payment pending"], ["confirmed", "Order confirmed"], ["processing", "Processing"], ["packed", "Packed"], ["shipped", "Shipped"], ["out_for_delivery", "Out for delivery"], ["delivered", "Delivered"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>COURIER PARTNER<input value={courier} onChange={e => setCourier(e.target.value)} placeholder="e.g. Delhivery, Shiprocket" /></label>
-          <label>TRACKING / AWB NUMBER<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter AWB or tracking number" /></label>
-          <label>TRACKING URL<input type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} placeholder="https://courier-tracking-link" /></label>
+      <div className="admin-order-detail-head"><button className="btn outline" onClick={() => { setSelected(null); onClearFocus?.(); }}>← {cancelledOnly ? "BACK TO CANCELLED ORDERS" : "BACK TO ORDERS"}</button><div><p className="eyebrow">ORDER DETAILS</p><h2>{order.receipt || order.id}</h2><p className="admin-order-muted">Placed {date(order.createdAt)}{isCancelled && order.cancelledAt ? ` · Cancelled ${date(order.cancelledAt)}` : ""}</p></div><div className="admin-top-actions">{waPhone && <a className="btn outline" href={`https://wa.me/${waPhone}?text=${encodeURIComponent(waReminderText)}`} target="_blank" rel="noreferrer">{balanceDue > 0 ? "WHATSAPP BALANCE REMINDER" : "WHATSAPP CUSTOMER"}</a>}<button className="btn outline" onClick={() => window.print()}>PRINT ORDER</button></div></div>
+      <div className="admin-order-badges"><span>ORDER: {String(order.status || "unknown").replaceAll("_", " ")}</span><span>PAYMENT: {String(order.paymentStatus || "unknown").replaceAll("_", " ")}</span><span>PAID: {money(paidAmount)}</span>{!isCancelled && <span>DUE: {money(balanceDue)}</span>}{isCancelled && <span>REFUND: {String(order.refundStatus || "pending").replaceAll("_", " ")}</span>}</div>
+      {!isCancelled && (
+        <section className="admin-order-card">
+          <p className="eyebrow">ONE-CLICK FULFILMENT STEPPER</p>
+          <div className="admin-stepper-row">
+            {stepStages.map(([key, label], idx) => {
+              const isCurrent = key === String(order.status || "").toLowerCase();
+              const isDone = currentStageIdx >= 0 && idx < currentStageIdx;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={saving}
+                  className={`admin-step-btn ${isCurrent ? "current" : isDone ? "done" : ""}`}
+                  onClick={() => { setStatus(key); saveDelivery(key); }}
+                >
+                  <small>{idx + 1}</small>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      <section className="admin-order-card admin-revenue-card">
+        <p className="eyebrow">REVENUE &amp; PAYMENT LEDGER</p>
+        <div className="admin-revenue-strip">
+          <div><span>ORDER TOTAL</span><strong>{money(order.total)}</strong></div>
+          <div><span>PAID COLLECTED</span><strong className="val-green">{money(paidAmount)}</strong></div>
+          <div><span>BALANCE DUE</span><strong className={balanceDue > 0 ? "val-amber" : ""}>{money(balanceDue)}</strong></div>
+          <div><span>METHOD</span><strong>{order.paymentMethod === "cod" ? "30% Advance (Online)" : (order.paymentMethod || "Online")}</strong></div>
         </div>
-        <button className="btn primary" disabled={saving} onClick={saveDelivery}>{saving ? "SAVING..." : "SAVE DELIVERY UPDATE"}</button>{message && <p className="admin-save-message">{message}</p>}
+        {!isCancelled && balanceDue > 0 && (
+          <div className="admin-revenue-actions">
+            <button type="button" className="btn primary" disabled={payBusy} onClick={markBalancePaid}>{payBusy ? "UPDATING..." : `MARK REMAINING BALANCE PAID (${money(balanceDue)})`}</button>
+            <button type="button" className="btn outline" disabled={payBusy} onClick={sendBalanceEmailLink}>{payBusy ? "SENDING..." : "SEND PAYMENT EMAIL LINK"}</button>
+          </div>
+        )}
       </section>
+      {isCancelled ? (
+        <section className="admin-order-card admin-delivery-editor">
+          <p className="eyebrow">CANCELLATION &amp; REFUND SUMMARY</p>
+          <h3>Cancelled order record</h3>
+          <div className="admin-order-fields">
+            {field("Cancelled on", date(order.cancelledAt || order.updatedAt))}
+            {field("Cancellation reason", order.cancellationReason || "Customer cancelled")}
+            {field("Refund status", String(order.refundStatus || "pending").replaceAll("_", " "))}
+            {field("Refund destination", order.refundDestination ? String(order.refundDestination).toUpperCase() : "—")}
+            {field("Amount paid / refundable", money(order.walletRefundAmount || paidAmount))}
+            {order.refundIds?.length ? field("Razorpay refund IDs", order.refundIds.join(", ")) : null}
+            {order.refundError ? field("Refund note", order.refundError) : null}
+          </div>
+          <div className="admin-delivery-form">
+            <label>UPDATE REFUND STATUS
+              <select value={refundStatus} onChange={e => setRefundStatus(e.target.value)}>
+                <option value="pending_manual_refund">Pending Manual Refund</option>
+                <option value="initiated">Refund Initiated</option>
+                <option value="completed">Refund Completed</option>
+                <option value="wallet_credited">Wallet Credited</option>
+                <option value="failed">Refund Failed</option>
+              </select>
+            </label>
+            <label>REFUND NOTE / TRANSACTION REF<input value={refundNote} onChange={e => setRefundNote(e.target.value)} placeholder="Razorpay refund ID or note" /></label>
+          </div>
+          <button className="btn primary" disabled={payBusy} onClick={saveRefundUpdate}>{payBusy ? "SAVING..." : "SAVE REFUND STATUS"}</button>
+          {message && <p className="admin-save-message">{message}</p>}
+        </section>
+      ) : (
+        <section className="admin-order-card admin-delivery-editor"><p className="eyebrow">DELIVERY & CUSTOMER TRACKING</p><h3>Update order progress</h3><p className="admin-order-muted">Save changes here to update the status shown in the customer's order details. Add courier tracking details when available.</p>
+          <div className="admin-delivery-form">
+            <label>ORDER STATUS<select value={status} onChange={e => setStatus(e.target.value)}>{[["payment_pending", "Payment pending"], ["confirmed", "Order confirmed"], ["processing", "Processing"], ["packed", "Packed"], ["shipped", "Shipped"], ["out_for_delivery", "Out for delivery"], ["delivered", "Delivered"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label>COURIER PARTNER<input value={courier} onChange={e => setCourier(e.target.value)} placeholder="e.g. Delhivery, Shiprocket" /></label>
+            <label>TRACKING / AWB NUMBER<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter AWB or tracking number" /></label>
+            <label>TRACKING URL<input type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} placeholder="https://courier-tracking-link" /></label>
+          </div>
+          <div className="admin-top-actions">
+            <button className="btn primary" disabled={saving} onClick={() => saveDelivery(status)}>{saving ? "SAVING..." : "SAVE DELIVERY UPDATE"}</button>
+            <button type="button" className="btn outline" disabled={payBusy} onClick={cancelByAdmin} style={{ borderColor: "#f87171", color: "#f87171" }}>CANCEL ORDER</button>
+          </div>
+          {message && <p className="admin-save-message">{message}</p>}
+        </section>
+      )}
       <div className="admin-order-detail-grid">
         <section className="admin-order-card"><p className="eyebrow">CUSTOMER & DELIVERY</p><h3>{customer.name || "Customer details unavailable"}</h3><div className="admin-order-fields">{field("Email", customer.email)}{field("Phone", customer.phone)}{field("Address", customer.address)}{field("City", customer.city)}{field("State", customer.state)}{field("PIN code", customer.pincode)}{field("Landmark", customer.landmark)}</div></section>
-        <section className="admin-order-card"><p className="eyebrow">PAYMENT INFORMATION</p><div className="admin-order-fields">{field("Payment status", order.paymentStatus)}{field("Payment method", order.paymentMethod)}{field("Payment ID", order.paymentId)}{field("Gateway order ID", order.razorpayOrderId)}{field("Order ID", order.receipt || order.id)}{field("Last updated", date(order.updatedAt))}</div></section>
+        <section className="admin-order-card"><p className="eyebrow">PAYMENT INFORMATION</p><div className="admin-order-fields">{field("Payment status", order.paymentStatus)}{field("Payment method", order.paymentMethod === "cod" ? "30% Advance (Online)" : order.paymentMethod)}{field("Advance paid", money(order.advancePaid))}{field("Balance paid", money(order.balancePaid))}{field("Payment ID", order.paymentId)}{field("Gateway order ID", order.razorpayOrderId)}{field("Order ID", order.receipt || order.id)}{field("Last updated", date(order.updatedAt))}</div></section>
       </div>
+      <section className="admin-order-card">
+        <p className="eyebrow">PRIVATE INTERNAL STAFF NOTES</p>
+        <div className="admin-notes-row">
+          <textarea rows={2} value={adminNotes} onChange={e => setAdminNotes(e.target.value)} placeholder="Add internal fulfilment, customer call, or courier remarks (not shown to customer)..." />
+          <button type="button" className="btn outline" disabled={payBusy} onClick={saveStaffNotes}>{payBusy ? "SAVING..." : "SAVE NOTE"}</button>
+        </div>
+      </section>
       <section className="admin-order-card admin-order-items"><p className="eyebrow">ITEMS IN THIS ORDER</p><div className="admin-order-item-list">{items.length ? items.map((item, i) => <div className="admin-order-item" key={`${item.productId || item.name}-${i}`}><div className="admin-order-item-image">{item.image ? <img src={normalizeImageUrl(item.image) || item.image} alt={item.name || "Ordered product"} /> : <span>ENYTM</span>}</div><div className="admin-order-item-name"><strong>{item.name || "Product"}</strong><span>{item.category || "Apparel"}{item.size ? ` · Size ${item.size}` : ""}{item.color ? ` · ${item.color}` : ""}</span><small>Qty: {Number(item.qty || 1)}</small></div><div className="admin-order-item-price"><span>{money(item.price)} each</span><strong>{money(Number(item.price || 0) * Number(item.qty || 1))}</strong></div></div>) : <p className="admin-order-muted">No product line items were saved with this order.</p>}</div>
         <div className="admin-order-totals">{field("Subtotal", money(order.subtotal))}{field("Discount", money(order.discount))}{field("Shipping", Number(order.shipping || 0) ? money(order.shipping) : "Free")}{field("Order total", money(order.total))}</div></section>
       <p className="admin-order-note">Details are shown from the order record saved by your store. Fields that were not collected at checkout appear as “—”.</p>
     </section>;
   }
-  return <div className="admin-table-wrap admin-orders-table"><table><thead><tr>{["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "TOTAL", "PAYMENT", "ORDER STATUS", "DATE"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{orders.map(order => <tr key={order.id || order.receipt}><td><button className="admin-order-link" onClick={() => openOrder(order)}>{order.receipt || order.id}</button></td><td>{order.customer?.name || "—"}</td><td>{order.customer?.phone || "—"}</td><td>{money(order.total)}</td><td>{order.paymentStatus || "—"}</td><td>{String(order.status || "—").replaceAll("_", " ")}</td><td>{date(order.createdAt)}</td></tr>)}</tbody></table>{!orders.length && <p className="admin-order-muted">No orders found.</p>}</div>;
+  const normalizedSearch = search.trim().toLowerCase();
+  const filterOptions = cancelledOnly
+    ? [["all", "All"], ["completed", "Completed"], ["wallet_credited", "Wallet Credited"], ["initiated", "Initiated"], ["pending_manual_refund", "Pending Refund"]]
+    : [["all", "All"], ["paid", "Fully Paid"], ["partial", "Balance Due"], ["confirmed", "Confirmed"], ["processing", "Processing"], ["packed", "Packed"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["payment_pending", "Payment Pending"]];
+  const filteredOrders = orders.filter(order => {
+    const st = String(order.status || "").toLowerCase();
+    const ps = String(order.paymentStatus || "").toLowerCase();
+    const rs = String(order.refundStatus || "").toLowerCase();
+    const paid = getAdminOrderPaid(order);
+    const due = getAdminOrderBalanceDue(order);
+    if (filter !== "all") {
+      if (cancelledOnly) {
+        if (rs !== filter) return false;
+      } else if (filter === "paid") {
+        if (!(ps === "paid" || (paid > 0 && due === 0))) return false;
+      } else if (filter === "partial") {
+        if (!(paid > 0 && due > 0)) return false;
+      } else if (st !== filter) {
+        return false;
+      }
+    }
+    if (!normalizedSearch) return true;
+    const hay = [
+      order.receipt,
+      order.id,
+      order.customer?.name,
+      order.customer?.phone,
+      order.customer?.email,
+      order.paymentId,
+      st,
+      ps
+    ].filter(Boolean).join(" ").toLowerCase();
+    return hay.includes(normalizedSearch);
+  });
+  const totalValueSum = filteredOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const totalPaidSum = filteredOrders.reduce((s, o) => s + getAdminOrderPaid(o), 0);
+  const totalDueSum = filteredOrders.reduce((s, o) => s + getAdminOrderBalanceDue(o), 0);
+  const totalRefundSum = filteredOrders.reduce((s, o) => s + Math.max(0, Number(o.walletRefundAmount || 0) || getAdminOrderPaid(o)), 0);
+  const exportOrdersCsv = () => {
+    const headers = cancelledOnly
+      ? ["Order ID", "Customer", "Phone", "Email", "Order Total", "Refundable Amount", "Refund Status", "Destination", "Cancelled On"]
+      : ["Order ID", "Customer", "Phone", "Email", "Order Total", "Paid Amount", "Balance Due", "Payment Method", "Payment Status", "Order Status", "Placed Date"];
+    const rows = filteredOrders.map(o => {
+      const paid = getAdminOrderPaid(o);
+      const due = getAdminOrderBalanceDue(o);
+      const refAmt = Math.max(0, Number(o.walletRefundAmount || 0) || paid);
+      return cancelledOnly
+        ? [o.receipt || o.id, o.customer?.name, o.customer?.phone, o.customer?.email, o.total, refAmt, o.refundStatus, o.refundDestination, date(o.cancelledAt || o.updatedAt || o.createdAt)]
+        : [o.receipt || o.id, o.customer?.name, o.customer?.phone, o.customer?.email, o.total, paid, due, o.paymentMethod === "cod" ? "30% Advance" : o.paymentMethod, o.paymentStatus, o.status, date(o.createdAt)];
+    });
+    downloadAdminCsv(cancelledOnly ? "enytm-cancelled-orders.csv" : "enytm-orders.csv", headers, rows);
+    notify?.(`Exported ${filteredOrders.length} orders to CSV.`);
+  };
+
+  return (
+    <div className="admin-orders-pane">
+      <div className="admin-toolbar">
+        <input
+          className="admin-search-input"
+          type="search"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search orders by Order ID, customer name, phone, email, or payment ID..."
+        />
+        <button type="button" className="btn outline" onClick={exportOrdersCsv} disabled={!filteredOrders.length}>
+          EXPORT CSV ({filteredOrders.length})
+        </button>
+      </div>
+      <div className="admin-filter-chips" style={{ marginBottom: 16 }}>
+        {filterOptions.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`admin-chip ${filter === key ? "active" : ""}`}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="admin-ledger-strip">
+        <div><span>SHOWING ORDERS</span><strong>{filteredOrders.length}</strong></div>
+        <div><span>ORDER VALUE</span><strong>{money(totalValueSum)}</strong></div>
+        <div><span>{cancelledOnly ? "TOTAL REFUNDABLE" : "PAID COLLECTED"}</span><strong className={cancelledOnly ? "val-red" : "val-green"}>{money(cancelledOnly ? totalRefundSum : totalPaidSum)}</strong></div>
+        {!cancelledOnly && <div><span>BALANCE PENDING</span><strong className={totalDueSum > 0 ? "val-amber" : ""}>{money(totalDueSum)}</strong></div>}
+      </div>
+
+      <div className="admin-table-wrap admin-orders-table">
+        <table>
+          <thead>
+            <tr>
+              {(cancelledOnly
+                ? ["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "ORDER TOTAL", "REFUND AMOUNT", "REFUND STATUS", "DESTINATION", "CANCELLED ON"]
+                : ["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "ORDER TOTAL", "PAID AMOUNT", "BALANCE DUE", "PAYMENT", "ORDER STATUS", "DATE", "CONTACT"]
+              ).map(h => <th key={h}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredOrders.map(order => {
+              const paid = getAdminOrderPaid(order);
+              const due = getAdminOrderBalanceDue(order);
+              const refAmt = Math.max(0, Number(order.walletRefundAmount || 0) || paid);
+              const payStatus = String(order.paymentStatus || "—").toLowerCase();
+              const ordStatus = String(order.status || "—").toLowerCase();
+              const waPhone = formatAdminWaPhone(order.customer?.phone);
+              return (
+                <tr key={order.id || order.receipt}>
+                  <td><button className="admin-order-link" onClick={() => openOrder(order)}>{order.receipt || order.id}</button></td>
+                  <td>{order.customer?.name || "—"}</td>
+                  <td>{order.customer?.phone || "—"}</td>
+                  <td>{money(order.total)}</td>
+                  <td className={cancelledOnly ? "val-red" : "val-green"}>{money(cancelledOnly ? refAmt : paid)}</td>
+                  {cancelledOnly ? (
+                    <>
+                      <td><span className="admin-status-chip">{String(order.refundStatus || "pending").replaceAll("_", " ")}</span></td>
+                      <td>{order.refundDestination ? String(order.refundDestination).toUpperCase() : "—"}</td>
+                      <td>{date(order.cancelledAt || order.updatedAt || order.createdAt)}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className={due > 0 ? "val-amber" : "admin-muted-cell"}>{money(due)}</td>
+                      <td><span className={`admin-status-chip pay-${payStatus}`}>{payStatus.replaceAll("_", " ")}</span></td>
+                      <td><span className={`admin-status-chip st-${ordStatus}`}>{ordStatus.replaceAll("_", " ")}</span></td>
+                      <td>{date(order.createdAt)}</td>
+                      <td>
+                        {waPhone ? (
+                          <a
+                            className="admin-wa-chat-btn"
+                            href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi ${order.customer?.name || ""}! Regarding ENYTM Order ${order.receipt || order.id}: `)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            WhatsApp
+                          </a>
+                        ) : "—"}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!filteredOrders.length && <p className="admin-order-muted" style={{ padding: 18 }}>{cancelledOnly ? "No cancelled orders match your filters." : "No orders match your filters."}</p>}
+      </div>
+    </div>
+  );
+}
+
+function AdminCustomers({ customers, orders, notify }) {
+  const [search, setSearch] = useState("");
+  const normalized = search.trim().toLowerCase();
+  const rows = customers
+    .map(c => {
+      const custEmail = String(c.email || "").trim().toLowerCase();
+      const custOrders = orders.filter(o => {
+        const matchUser = o.userId && c.id && String(o.userId) === String(c.id);
+        const matchEmail = custEmail && String(o.customer?.email || "").trim().toLowerCase() === custEmail;
+        return (matchUser || matchEmail) && String(o.status || "").toLowerCase() !== "cancelled";
+      });
+      const totalPaid = custOrders.reduce((s, o) => s + getAdminOrderPaid(o), 0);
+      return { ...c, orderCount: custOrders.length, totalPaid };
+    })
+    .filter(c => {
+      if (!normalized) return true;
+      return [c.name, c.email, c.phone].filter(Boolean).join(" ").toLowerCase().includes(normalized);
+    });
+  const exportCustomersCsv = () => {
+    downloadAdminCsv(
+      "enytm-customers.csv",
+      ["Name", "Email", "Phone", "Orders", "Total Paid", "Wallet Balance", "Joined Date", "WhatsApp Opt-In", "Email Opt-In"],
+      rows.map(c => [c.name, c.email, c.phone, c.orderCount, c.totalPaid, Number(c.walletBalance || 0), c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-IN") : "", c.whatsappOptIn ? "ON" : "OFF", c.emailOptIn ? "ON" : "OFF"])
+    );
+    notify?.(`Exported ${rows.length} customers to CSV.`);
+  };
+
+  return (
+    <div className="admin-customers-pane">
+      <div className="admin-toolbar">
+        <input
+          className="admin-search-input"
+          type="search"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search customers by name, email, or phone..."
+        />
+        <span className="admin-count-pill">{rows.length} CUSTOMERS</span>
+        <button type="button" className="btn outline" onClick={exportCustomersCsv} disabled={!rows.length}>EXPORT CSV</button>
+      </div>
+      <div className="admin-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>NAME</th>
+              <th>EMAIL</th>
+              <th>PHONE</th>
+              <th>ORDERS</th>
+              <th>TOTAL PAID</th>
+              <th>WALLET</th>
+              <th>CREATED</th>
+              <th>WHATSAPP</th>
+              <th>EMAIL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(c => (
+              <tr key={c.id || c.email}>
+                <td><strong>{c.name || "—"}</strong></td>
+                <td>{c.email || "—"}</td>
+                <td>{c.phone || "—"}</td>
+                <td>{c.orderCount}</td>
+                <td className="val-green">{formatAdminMoney(c.totalPaid)}</td>
+                <td className={Number(c.walletBalance || 0) > 0 ? "val-gold" : "admin-muted-cell"}>{formatAdminMoney(c.walletBalance || 0)}</td>
+                <td>{c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-IN") : "—"}</td>
+                <td><span className={`admin-status-chip ${c.whatsappOptIn ? "pay-paid" : ""}`}>{c.whatsappOptIn ? "ON" : "OFF"}</span></td>
+                <td><span className={`admin-status-chip ${c.emailOptIn ? "pay-paid" : ""}`}>{c.emailOptIn ? "ON" : "OFF"}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows.length && <p className="admin-order-muted" style={{ padding: 18 }}>No matching customers found.</p>}
+      </div>
+    </div>
+  );
 }
 
 function AdminTable({ headers, rows }) { return <div className="admin-table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div> }
@@ -10837,10 +11800,27 @@ function AdminProducts({ products, reload }) {
             "number"
           )}
 
-          {field(
-            "badge",
-            "BADGE"
-          )}
+          <label className="admin-product-field">
+            <span>BADGE</span>
+            <input
+              type="text"
+              value={p.badge ?? ""}
+              placeholder="e.g. BEST SELLER, NEW, SIGNATURE"
+              onChange={(e) => setP({ ...p, badge: e.target.value })}
+            />
+            <div className="admin-badge-presets">
+              {["BEST SELLER", "NEW", "SIGNATURE", "LIMITED"].map(tag => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`admin-chip ${normalizeBadgeLabel(p.badge) === tag ? "active" : ""}`}
+                  onClick={() => setP({ ...p, badge: tag })}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </label>
 
           {/* COLOR VARIANT MANAGEMENT */}
           <AdminColorVariants
@@ -11294,7 +12274,104 @@ function AdminProducts({ products, reload }) {
   );
 }
 
-function AdminSettings() { const [s, setS] = useState({ shippingFreeAbove: 0, shippingCharge: 0 }); useEffect(() => { api("/admin/settings").then(setS) }, []); return <div className="admin-settings"><h2>STORE SETTINGS</h2><label>Shipping Policy <input value="Free shipping on all orders (₹0 minimum)" disabled style={{ opacity: 0.8, cursor: "not-allowed" }} /></label><label>Standard shipping charge (₹) <input value={s.shippingCharge || "0"} onChange={e => setS({ ...s, shippingCharge: Number(e.target.value) || 0, shippingFreeAbove: 0 })} /></label><button className="btn primary" onClick={async () => { await api("/admin/settings", { method: "PUT", body: JSON.stringify({ ...s, shippingFreeAbove: 0, shippingCharge: 0 }) }); alert("Settings saved") }}>SAVE SETTINGS</button><p className="muted">Payment credentials, SMTP and WhatsApp credentials belong in the server .env file, not the browser.</p></div> }
+function AdminSettings({ notify }) {
+  const [s, setS] = useState({ shippingFreeAbove: 0, shippingCharge: 0 });
+  const [integrations, setIntegrations] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [testEmailTo, setTestEmailTo] = useState("");
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [testEmailMsg, setTestEmailMsg] = useState("");
+  const [testWaPhone, setTestWaPhone] = useState("");
+  const [testingWa, setTestingWa] = useState(false);
+  const [testWaMsg, setTestWaMsg] = useState("");
+  useEffect(() => {
+    api("/admin/settings").then(setS).catch(() => { });
+    api("/admin/integrations").then(setIntegrations).catch(() => { });
+  }, []);
+  const saveSettings = async () => {
+    setSaving(true); setSaveMsg("");
+    try {
+      await api("/admin/settings", { method: "PUT", body: JSON.stringify({ ...s, shippingFreeAbove: 0, shippingCharge: Number(s.shippingCharge || 0) }) });
+      setSaveMsg("Store settings saved.");
+      notify?.("Store settings saved.");
+    } catch (e) { setSaveMsg(e.message || "Failed to save settings."); }
+    finally { setSaving(false); }
+  };
+  const sendTestEmail = async () => {
+    if (!testEmailTo.trim()) { setTestEmailMsg("Enter a recipient email address first."); return; }
+    setTestingEmail(true); setTestEmailMsg("");
+    try {
+      await api("/admin/test-email", { method: "POST", body: JSON.stringify({ to: testEmailTo.trim() }) });
+      setTestEmailMsg(`Test email sent to ${testEmailTo.trim()}.`);
+      notify?.("Test email sent.");
+    } catch (e) { setTestEmailMsg(e.message || "Test email failed. Check Brevo/SMTP environment config."); }
+    finally { setTestingEmail(false); }
+  };
+  const sendTestWa = async () => {
+    if (!testWaPhone.trim()) { setTestWaMsg("Enter a 10-digit or +91 phone number first."); return; }
+    setTestingWa(true); setTestWaMsg("");
+    try {
+      await api("/admin/test-whatsapp", { method: "POST", body: JSON.stringify({ phone: testWaPhone.trim() }) });
+      setTestWaMsg(`Test WhatsApp message sent to ${testWaPhone.trim()}.`);
+      notify?.("Test WhatsApp message sent.");
+    } catch (e) { setTestWaMsg(e.message || "Test WhatsApp failed. Check Meta WhatsApp API tokens."); }
+    finally { setTestingWa(false); }
+  };
+  return (
+    <div className="admin-settings-grid">
+      <div className="admin-settings admin-panel-box">
+        <p className="eyebrow">SHIPPING &amp; CHECKOUT</p>
+        <h2>STORE SETTINGS</h2>
+        <label>Shipping Policy <input value="Free shipping on all orders (₹0 minimum)" disabled style={{ opacity: 0.8, cursor: "not-allowed" }} /></label>
+        <label>Standard shipping charge (₹) <input value={s.shippingCharge ?? "0"} onChange={e => setS({ ...s, shippingCharge: Number(e.target.value) || 0, shippingFreeAbove: 0 })} /></label>
+        <button className="btn primary" disabled={saving} onClick={saveSettings}>{saving ? "SAVING..." : "SAVE SETTINGS"}</button>
+        {saveMsg && <p className="admin-save-message">{saveMsg}</p>}
+        <p className="muted">Payment keys, Brevo/SMTP, and WhatsApp secrets stay secured inside server environment variables.</p>
+      </div>
+      <div className="admin-panel-box">
+        <p className="eyebrow">NOTIFICATIONS &amp; GATEWAYS</p>
+        <h3>INTEGRATION HEALTH</h3>
+        {integrations ? (
+          <div className="admin-integrations-list">
+            <div className="admin-integration-row">
+              <span>Razorpay Gateway</span>
+              <span className={`admin-status-chip ${integrations.razorpay ? "pay-paid" : ""}`}>{integrations.razorpay ? "CONNECTED" : "DISABLED"}</span>
+            </div>
+            <div className="admin-integration-row">
+              <span>Email (Brevo / SMTP)</span>
+              <span className={`admin-status-chip ${integrations.email ? "pay-paid" : ""}`}>{integrations.email ? "CONNECTED" : "NOT CONFIGURED"}</span>
+            </div>
+            <div className="admin-integration-row">
+              <span>WhatsApp Cloud API</span>
+              <span className={`admin-status-chip ${integrations.whatsapp ? "pay-paid" : ""}`}>{integrations.whatsapp ? "CONNECTED" : "NOT CONFIGURED"}</span>
+            </div>
+            <div className="admin-integration-row">
+              <span>WhatsApp Order Templates</span>
+              <span className={`admin-status-chip ${integrations.whatsappTemplates ? "pay-paid" : ""}`}>{integrations.whatsappTemplates ? "CONFIGURED" : "TEXT FALLBACK"}</span>
+            </div>
+          </div>
+        ) : <p className="admin-order-muted">Checking server integrations...</p>}
+        <div className="admin-test-tools">
+          <div className="admin-test-row">
+            <input type="email" value={testEmailTo} onChange={e => setTestEmailTo(e.target.value)} placeholder="Recipient email for test" />
+            <button type="button" className="btn outline" disabled={testingEmail} onClick={sendTestEmail}>
+              {testingEmail ? "SENDING..." : "TEST EMAIL"}
+            </button>
+          </div>
+          {testEmailMsg && <p className="admin-save-message">{testEmailMsg}</p>}
+          <div className="admin-test-row" style={{ marginTop: 10 }}>
+            <input type="tel" value={testWaPhone} onChange={e => setTestWaPhone(e.target.value)} placeholder="Phone (+91...) for WhatsApp test" />
+            <button type="button" className="btn outline" disabled={testingWa} onClick={sendTestWa}>
+              {testingWa ? "SENDING..." : "TEST WHATSAPP"}
+            </button>
+          </div>
+          {testWaMsg && <p className="admin-save-message">{testWaMsg}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
 function BrandIntro() {
   const [visible, setVisible] = useState(true);
   useEffect(() => {

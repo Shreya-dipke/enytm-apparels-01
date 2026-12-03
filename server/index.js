@@ -750,7 +750,7 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
   }).join("");
 
   const paymentSummaryText = isCOD
-    ? `Cash on Delivery (30% Advance Paid: ₹${advancePaid.toLocaleString("en-IN")} | Balance Due on Delivery: ₹${balanceRemaining.toLocaleString("en-IN")})`
+    ? `Partial Payment — 30% Advance Paid: ₹${advancePaid.toLocaleString("en-IN")} | Remaining 70% Due Before Dispatch: ₹${balanceRemaining.toLocaleString("en-IN")}`
     : `Paid Online: ₹${(advancePaid || total).toLocaleString("en-IN")} (100% Settled)`;
 
   const addressLine = [
@@ -905,17 +905,69 @@ async function notifyOrder(order, type, req = null) {
 }
 async function notifyOrderStatus(order, req = null) {
   const user = db.data.users.find(u => String(u.id) === String(order.userId));
-  if (!user) return;
+  if (!user && !order?.customer?.email) return;
+  const recipientName = user?.name || order?.customer?.name || "Customer";
+  const recipientEmail = user?.email || order?.customer?.email || "";
+  const recipientPhone = user?.phone || order?.customer?.phone || "";
   const labels = { payment_pending: "Payment pending", confirmed: "Order confirmed", processing: "Processing", packed: "Packed", shipped: "Shipped", out_for_delivery: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled" };
   const label = labels[order.status] || String(order.status || "").replace(/_/g, " ");
   const tracking = order.tracking || {};
   const appUrl = resolveAppUrl(req);
   const trackToken = createOrderTrackToken(order.id);
-  const orderUrl = tracking.trackingUrl || `${appUrl}/order/${order.id}?t=${trackToken}`;
+  const total = Number(order.total || 0);
+  const advancePaid = Number(order.advancePaid || 0);
+  const balancePaid = Number(order.balancePaid || 0);
+  const balanceRemaining = Math.max(0, total - advancePaid - balancePaid);
+  const isPackedBalanceDue =
+    String(order.status || "").toLowerCase() === "packed" &&
+    String(order.paymentStatus || "").toLowerCase() !== "paid" &&
+    advancePaid > 0 &&
+    balanceRemaining > 0;
+  const websiteOrderUrl = `${appUrl}/order/${order.id}?t=${trackToken}`;
+  const payBalanceUrl = `${websiteOrderUrl}&payBalance=1`;
+  const orderUrl = isPackedBalanceDue ? payBalanceUrl : (tracking.trackingUrl || websiteOrderUrl);
   const orderRef = order.receipt || order.id;
-  const statusBodyHtml = `
+  const statusBodyHtml = isPackedBalanceDue ? `
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+      Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, great news — your ENYTM APPARELS order has been <strong style="color:#e6c69c;">PACKED</strong> and is ready for dispatch!
+    </p>
+    <p style="margin:0 0 16px;font-size:13.5px;line-height:1.65;color:#cfc8bc;">
+      Since you placed this order with <strong>30% Advance</strong>, please complete your remaining payment of <strong style="color:#e6c69c;">₹${balanceRemaining.toLocaleString("en-IN")}</strong> on our website so we can ship your order right away.
+    </p>
+    <div style="background:#181613;border:1px solid #443828;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+        <tr>
+          <td style="padding:4px 0;color:#a9a296;">Order Reference</td>
+          <td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Current Status</td>
+          <td style="padding:6px 0 0;text-align:right;">
+            <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#221e17;border:1px solid #443828;color:#e6c69c;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">
+              PACKED
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Order Total</td>
+          <td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">₹${total.toLocaleString("en-IN")}</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Advance Paid Online (30%)</td>
+          <td style="padding:6px 0 0;text-align:right;color:#4ade80;font-weight:700;">₹${advancePaid.toLocaleString("en-IN")}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0 0;color:#e6c69c;font-weight:700;">Remaining Balance Due (70%)</td>
+          <td style="padding:8px 0 0;text-align:right;color:#e6c69c;font-size:15px;font-weight:800;">₹${balanceRemaining.toLocaleString("en-IN")}</td>
+        </tr>
+      </table>
+    </div>
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.6;color:#a9a296;">
+      Payment Link on ENYTM Website:<br />
+      <a href="${escapeHtml(payBalanceUrl)}" style="color:#e6c69c;word-break:break-all;">${escapeHtml(payBalanceUrl)}</a>
+    </p>` : `
     <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#d6cfc4;">
-      Hi <strong style="color:#ffffff;">${escapeHtml(user.name || "Customer")}</strong>, there is a new update on your order.
+      Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, there is a new update on your order.
     </p>
     <div style="background:#181613;border:1px solid #352e24;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
@@ -936,22 +988,31 @@ async function notifyOrderStatus(order, req = null) {
       </table>
     </div>`;
   const html = renderEnytmEmail({
-    preheader: `Order ${orderRef} is now: ${label}.`,
-    badge: "ORDER UPDATE",
-    title: `Status: ${label}`,
+    preheader: isPackedBalanceDue
+      ? `Order ${orderRef} is packed! Complete your remaining payment of ₹${balanceRemaining.toLocaleString("en-IN")} on our website.`
+      : `Order ${orderRef} is now: ${label}.`,
+    badge: isPackedBalanceDue ? "PACKED · PAYMENT REQUIRED" : "ORDER UPDATE",
+    title: isPackedBalanceDue ? "Order Packed — Complete Remaining Payment" : `Status: ${label}`,
     subtitle: `Order ${escapeHtml(orderRef)}`,
     bodyHtml: statusBodyHtml,
-    ctaLabel: tracking.trackingUrl ? "TRACK SHIPMENT" : "VIEW ORDER DETAILS",
+    ctaLabel: isPackedBalanceDue
+      ? `PAY REMAINING BALANCE (₹${balanceRemaining.toLocaleString("en-IN")})`
+      : (tracking.trackingUrl ? "TRACK SHIPMENT" : "VIEW ORDER DETAILS"),
     ctaUrl: orderUrl,
-    footerNote: "Thank you for shopping with ENYTM APPARELS.",
+    footerNote: isPackedBalanceDue
+      ? "Once payment is completed on enytm.co.in, your order status and payment details update immediately and dispatch begins."
+      : "Thank you for shopping with ENYTM APPARELS.",
     appUrl,
   });
-  if (user.emailOptIn !== false && user.email) {
-    try { await sendEmail(user.email, `ENYTM order update — ${order.receipt || order.id}: ${label}`, html); } catch (e) { console.error("[ENYTM STATUS EMAIL]", e.message); }
+  const emailSubject = isPackedBalanceDue
+    ? `ENYTM Order Packed — Pay Remaining ₹${balanceRemaining.toLocaleString("en-IN")} (${orderRef})`
+    : `ENYTM order update — ${orderRef}: ${label}`;
+  if ((!user || user.emailOptIn !== false) && recipientEmail) {
+    try { await sendEmail(recipientEmail, emailSubject, html); } catch (e) { console.error("[ENYTM STATUS EMAIL]", e.message); }
   }
   // Transactional WhatsApp messages require approved templates outside the customer-service window.
-  if (user.whatsappOptIn && user.phone && process.env.WHATSAPP_ORDER_STATUS_TEMPLATE) {
-    try { await sendWhatsAppTemplate(user.phone, process.env.WHATSAPP_ORDER_STATUS_TEMPLATE, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", [user.name || "Customer", order.receipt || order.id, label, tracking.trackingNumber || "Not available"]); } catch (e) { console.error("[ENYTM STATUS WHATSAPP]", e.message); }
+  if (user?.whatsappOptIn && recipientPhone && process.env.WHATSAPP_ORDER_STATUS_TEMPLATE) {
+    try { await sendWhatsAppTemplate(recipientPhone, process.env.WHATSAPP_ORDER_STATUS_TEMPLATE, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", [recipientName, orderRef, label, tracking.trackingNumber || "Not available"]); } catch (e) { console.error("[ENYTM STATUS WHATSAPP]", e.message); }
   }
 }
 
@@ -2020,34 +2081,61 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   });
 });
 
-app.post("/api/checkout/verify", auth, async (req, res) => {
+function getAuthUserIdFromRequest(req) {
+  const bearerToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
+  if (!bearerToken) return null;
+  try {
+    const payload = jwt.verify(bearerToken, process.env.JWT_SECRET || "dev-secret");
+    return payload.id || payload._id || null;
+  } catch {
+    return null;
+  }
+}
+
+app.post("/api/checkout/verify", async (req, res) => {
   try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
-  const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-  const order = (db.data.orders || []).find(o => o.id === orderId && o.userId === req.user.id);
+  const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, trackToken } = req.body || {};
+  const authUserId = getAuthUserIdFromRequest(req);
+  const tToken = String(trackToken || req.query?.t || "").trim();
+  const hasTrackAuth = tToken && orderId ? verifyOrderTrackToken(orderId, tToken) : false;
+  if (!authUserId && !hasTrackAuth) {
+    return res.status(401).json({ message: "Please login to continue." });
+  }
+  const order = (db.data.orders || []).find(o => {
+    if (String(o.id) !== String(orderId)) return false;
+    if (hasTrackAuth && verifyOrderTrackToken(o.id, tToken)) return true;
+    return Boolean(authUserId) && String(o.userId) === String(authUserId);
+  });
   if (!order) return res.status(404).json({ message: "Order not found." });
   const stage = order.razorpayOrderIds?.balance === razorpay_order_id ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
   const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${razorpay_order_id}|${razorpay_payment_id}`).digest("hex");
   const expectedOrderId = order.razorpayOrderIds?.[stage] || order.razorpayOrderId;
   if (expected !== razorpay_signature || expectedOrderId !== razorpay_order_id) return res.status(400).json({ message: "Payment verification failed." });
   if ((order.paymentIds || []).some(p => p.id === razorpay_payment_id)) return res.json({ ok: true, order });
-  const amountPaid = stage === "balance" ? Number(order.balanceAmount || 0) : (stage === "full" ? Number(order.total) : Number(order.advanceAmount || order.total));
+  const amountPaid = stage === "balance" ? Number(order.balanceAmount || Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0))) : (stage === "full" ? Number(order.total) : Number(order.advanceAmount || order.total));
   if (stage === "balance" || stage === "full") {
     if (stage === "full") {
       order.advancePaid = amountPaid;
       order.balancePaid = 0;
       order.balanceAmount = 0;
       order.paymentMethod = "online";
+      order.status = "confirmed";
     } else {
-      order.balancePaid = amountPaid;
+      order.balancePaid = Number(order.balancePaid || 0) + amountPaid;
+      order.balanceAmount = Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0));
+      order.balancePaidAt = Date.now();
+      if (!order.status || order.status === "payment_pending") {
+        order.status = "confirmed";
+      }
     }
     order.paymentStatus = "paid";
-    order.status = "confirmed";
+    const ownerId = order.userId || authUserId;
     if (order.couponId && !order.couponUsageCounted) {
       const coupon = (db.data.coupons || []).find(c => c.id === order.couponId);
       if (coupon) {
         coupon.usageCount = Number(coupon.usageCount || 0) + 1;
         coupon.userUsage ||= {};
-        coupon.userUsage[req.user.id] = Number(coupon.userUsage[req.user.id] || 0) + 1;
+        if (ownerId) coupon.userUsage[ownerId] = Number(coupon.userUsage[ownerId] || 0) + 1;
       }
       order.couponUsageCounted = true;
     }
@@ -2058,8 +2146,10 @@ app.post("/api/checkout/verify", auth, async (req, res) => {
       }
       deductStock(order.items);
       order.stockDeducted = true;
-      const cart = db.data.carts.find(c => c.userId === req.user.id);
-      if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
+      if (ownerId) {
+        const cart = db.data.carts.find(c => c.userId === ownerId);
+        if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
+      }
     }
   } else {
     // stage === "advance" (COD 30% advance paid to confirm order)
@@ -2072,7 +2162,7 @@ app.post("/api/checkout/verify", auth, async (req, res) => {
       if (coupon) {
         coupon.usageCount = Number(coupon.usageCount || 0) + 1;
         coupon.userUsage ||= {};
-        coupon.userUsage[req.user.id] = Number(coupon.userUsage[req.user.id] || 0) + 1;
+        if (order.userId) coupon.userUsage[order.userId] = Number(coupon.userUsage[order.userId] || 0) + 1;
       }
       order.couponUsageCounted = true;
     }
@@ -2083,12 +2173,15 @@ app.post("/api/checkout/verify", auth, async (req, res) => {
       }
       deductStock(order.items);
       order.stockDeducted = true;
-      const cart = db.data.carts.find(c => c.userId === req.user.id);
-      if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
+      if (order.userId) {
+        const cart = db.data.carts.find(c => c.userId === order.userId);
+        if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
+      }
     }
   }
-  if (order.customer && !order.customer.email && req.user?.email) {
-    order.customer.email = req.user.email;
+  const ownerUser = db.data.users.find(u => String(u.id) === String(order.userId));
+  if (order.customer && !order.customer.email && ownerUser?.email) {
+    order.customer.email = ownerUser.email;
   }
   order.paymentId = razorpay_payment_id;
   order.paymentIds ||= [];
@@ -2101,6 +2194,43 @@ app.post("/api/checkout/verify", auth, async (req, res) => {
       await notifyOrder(order, "placed", req);
     } catch (e) {
       console.error("[notifyOrder error]", e);
+    }
+  } else if (stage === "balance") {
+    try {
+      const appUrl = resolveAppUrl(req);
+      const tok = createOrderTrackToken(order.id);
+      const orderLink = `${appUrl}/order/${order.id}?t=${tok}`;
+      const orderRef = order.receipt || order.id;
+      const recipientEmail = ownerUser?.email || order.customer?.email;
+      const recipientName = ownerUser?.name || order.customer?.name || "Customer";
+      if (recipientEmail && (!ownerUser || ownerUser.emailOptIn !== false)) {
+        const paidHtml = renderEnytmEmail({
+          preheader: `Remaining balance ₹${amountPaid.toLocaleString("en-IN")} received for order ${orderRef}.`,
+          badge: "PAYMENT COMPLETE",
+          title: "Remaining Payment Received",
+          subtitle: `Order ${escapeHtml(orderRef)} · 100% Settled`,
+          bodyHtml: `
+            <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+              Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, thank you! We have received your remaining payment of <strong style="color:#4ade80;">₹${amountPaid.toLocaleString("en-IN")}</strong> on our website.
+            </p>
+            <div style="background:#181613;border:1px solid #2e402f;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+                <tr><td style="padding:4px 0;color:#a9a296;">Order Reference</td><td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td></tr>
+                <tr><td style="padding:6px 0 0;color:#a9a296;">Order Total</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">₹${Number(order.total || 0).toLocaleString("en-IN")}</td></tr>
+                <tr><td style="padding:6px 0 0;color:#a9a296;">Advance Paid</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;">₹${Number(order.advancePaid || 0).toLocaleString("en-IN")}</td></tr>
+                <tr><td style="padding:6px 0 0;color:#a9a296;">Balance Paid Now</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;font-weight:700;">₹${amountPaid.toLocaleString("en-IN")}</td></tr>
+                <tr><td style="padding:8px 0 0;color:#a9a296;">Balance Remaining</td><td style="padding:8px 0 0;text-align:right;color:#4ade80;font-weight:800;">₹0 (Fully Paid)</td></tr>
+              </table>
+            </div>`,
+          ctaLabel: "VIEW ORDER ON WEBSITE",
+          ctaUrl: orderLink,
+          footerNote: "Your packed order will now proceed for dispatch.",
+          appUrl,
+        });
+        await sendEmail(recipientEmail, `ENYTM Payment Complete — Order ${orderRef} Ready for Dispatch`, paidHtml);
+      }
+    } catch (e) {
+      console.error("[notifyBalancePaid error]", e.message);
     }
   }
   res.json({ ok: true, order });
@@ -2124,16 +2254,27 @@ app.post("/api/checkout/cancel-pending", auth, async (req, res) => {
   res.json({ ok: true, status: "failed" });
 });
 
-app.post("/api/orders/:id/balance/order", auth, async (req, res) => {
-  const order = db.data.orders.find(o => o.id === req.params.id && o.userId === req.user.id);
+app.post("/api/orders/:id/balance/order", async (req, res) => {
+  const trackToken = String(req.query?.t || req.body?.trackToken || "").trim();
+  const authUserId = getAuthUserIdFromRequest(req);
+  const hasTrackAuth = trackToken ? verifyOrderTrackToken(req.params.id, trackToken) : false;
+  if (!authUserId && !hasTrackAuth) {
+    return res.status(401).json({ message: "Please login to continue." });
+  }
+  try { await db.read("orders"); } catch (e) { }
+  const order = (db.data.orders || []).find(o => {
+    if (String(o.id) !== String(req.params.id)) return false;
+    if (hasTrackAuth && verifyOrderTrackToken(o.id, trackToken)) return true;
+    return Boolean(authUserId) && String(o.userId) === String(authUserId);
+  });
   if (!order) return res.status(404).json({ message: "Order not found." });
   if (order.status === "cancelled") return res.status(409).json({ message: "This order is cancelled." });
-  if (order.paymentStatus === "paid" || order.paymentPlan === "full") return res.status(409).json({ message: "The order is already fully paid." });
+  const balanceAmount = Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0));
+  if (order.paymentStatus === "paid" || balanceAmount <= 0) return res.status(409).json({ message: "The order is already fully paid." });
   if (Number(order.advancePaid || 0) <= 0) return res.status(409).json({ message: "Pay the advance first." });
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ message: "Razorpay is not configured." });
-  const balanceAmount = Number(order.total) - Number(order.advancePaid);
   const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
-  const rpOrder = await razorpay.orders.create({ amount: Math.round(balanceAmount * 100), currency: "INR", receipt: `${order.receipt}-BAL-${Date.now()}`, notes: { customerId: req.user.id, orderId: order.id, paymentStage: "balance", brand: "ENYTM APPARELS" } });
+  const rpOrder = await razorpay.orders.create({ amount: Math.round(balanceAmount * 100), currency: "INR", receipt: `${order.receipt}-BAL-${Date.now()}`, notes: { customerId: order.userId || authUserId, orderId: order.id, paymentStage: "balance", brand: "ENYTM APPARELS" } });
   order.razorpayOrderIds ||= {};
   order.razorpayOrderIds.balance = rpOrder.id;
   order.balanceAmount = balanceAmount;
@@ -2242,9 +2383,9 @@ app.post("/api/wallet/topup/verify", auth, async (req, res) => {
 app.post("/api/orders/:id/cancel", auth, async (req, res) => {
   const order = db.data.orders.find(o => o.id === req.params.id && o.userId === req.user.id);
   if (!order) return res.status(404).json({ message: "Order not found." });
-  const blocked = ["shipped", "out_for_delivery", "delivered", "cancelled"];
-  if (blocked.includes(String(order.status))) {
-    return res.status(409).json({ message: "This order can no longer be cancelled." });
+  const blocked = ["packed", "shipped", "out_for_delivery", "delivered", "cancelled"];
+  if (blocked.includes(String(order.status || "").trim().toLowerCase())) {
+    return res.status(409).json({ message: "This order has already been packed and can no longer be cancelled." });
   }
 
   order.status = "cancelled";
@@ -2307,6 +2448,15 @@ app.post("/api/orders/:id/change-size", auth, async (req, res) => {
 // PRODUCT RATINGS & REVIEWS ENDPOINTS (Real Customer Reviews Only)
 // ============================================================
 
+const REVIEW_AUTO_VERIFY_MS = 24 * 60 * 60 * 1000;
+
+function isReviewVerifiedEffective(review) {
+  if (!review) return false;
+  if (review.isVerified) return true;
+  const createdTs = new Date(review.createdAt || 0).getTime();
+  return Number.isFinite(createdTs) && createdTs > 0 && (Date.now() - createdTs >= REVIEW_AUTO_VERIFY_MS);
+}
+
 function computeReviewStats(reviewsList) {
   const totalCount = reviewsList.length;
   if (totalCount === 0) {
@@ -2324,7 +2474,7 @@ function computeReviewStats(reviewsList) {
     const star = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
     breakdown[star] = (breakdown[star] || 0) + 1;
     sum += star;
-    if (r.isVerified) verified++;
+    if (isReviewVerifiedEffective(r)) verified++;
   }
   const averageRating = Number((sum / totalCount).toFixed(1));
   return { averageRating, totalCount, verifiedCount: verified, breakdown };
@@ -2335,9 +2485,22 @@ app.get("/api/products/:id/reviews", async (req, res) => {
   try { await db.read("reviews"); } catch (e) { }
   const productId = String(req.params.id);
 
+  let promoted = false;
   const realReviews = (db.data.reviews || [])
     .filter(r => String(r.productId) === productId)
+    .map(r => {
+      if (!r.isVerified && isReviewVerifiedEffective(r)) {
+        r.isVerified = true;
+        r.verifiedAt ||= new Date().toISOString();
+        promoted = true;
+      }
+      return { ...r, isVerified: isReviewVerifiedEffective(r) };
+    })
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  if (promoted) {
+    try { await db.write(["reviews"]); } catch (e) { }
+  }
 
   const stats = computeReviewStats(realReviews);
   res.json({
@@ -2357,12 +2520,8 @@ app.post("/api/reviews", auth, async (req, res) => {
   if (!productId) return res.status(400).json({ message: "Product ID is required." });
 
   const numRating = Math.min(5, Math.max(1, parseInt(rating, 10) || 5));
-  if (!title || !String(title).trim()) {
-    return res.status(400).json({ message: "Please enter a review headline / title." });
-  }
-  if (!comment || !String(comment).trim()) {
-    return res.status(400).json({ message: "Please write your review feedback." });
-  }
+  const cleanTitle = String(title || "").trim();
+  const cleanComment = String(comment || "").trim();
 
   let verifiedOrder = null;
   let isVerified = false;
@@ -2405,8 +2564,8 @@ app.post("/api/reviews", auth, async (req, res) => {
     db.data.reviews[existingIdx] = {
       ...db.data.reviews[existingIdx],
       rating: numRating,
-      title: String(title).trim(),
-      comment: String(comment).trim(),
+      title: cleanTitle,
+      comment: cleanComment,
       userName: displayName,
       isVerified: isVerified || db.data.reviews[existingIdx].isVerified || false,
       orderId: verifiedOrder?.id || db.data.reviews[existingIdx].orderId || null,
@@ -2424,8 +2583,8 @@ app.post("/api/reviews", auth, async (req, res) => {
       orderId: verifiedOrder?.id || null,
       orderReceipt: verifiedOrder?.receipt || null,
       rating: numRating,
-      title: String(title).trim(),
-      comment: String(comment).trim(),
+      title: cleanTitle,
+      comment: cleanComment,
       isVerified,
       helpfulCount: 0,
       createdAt: new Date().toISOString(),
@@ -2441,7 +2600,20 @@ app.post("/api/reviews", auth, async (req, res) => {
 // 3. Get User's Own Reviews
 app.get("/api/reviews/my", auth, async (req, res) => {
   try { await db.read("reviews"); } catch (e) { }
-  const myReviews = (db.data.reviews || []).filter(r => String(r.userId) === String(req.user.id));
+  let promoted = false;
+  const myReviews = (db.data.reviews || [])
+    .filter(r => String(r.userId) === String(req.user.id))
+    .map(r => {
+      if (!r.isVerified && isReviewVerifiedEffective(r)) {
+        r.isVerified = true;
+        r.verifiedAt ||= new Date().toISOString();
+        promoted = true;
+      }
+      return { ...r, isVerified: isReviewVerifiedEffective(r) };
+    });
+  if (promoted) {
+    try { await db.write(["reviews"]); } catch (e) { }
+  }
   res.json(myReviews);
 });
 
@@ -2738,17 +2910,101 @@ app.patch("/api/admin/custom-designs/:id/status", adminAuth, async (req, res) =>
   }
 });
 
+const getOrderPaidAmount = o => {
+  const recorded = Number(o?.advancePaid || 0) + Number(o?.balancePaid || 0);
+  if (recorded > 0) return recorded;
+  return String(o?.paymentStatus || "").toLowerCase() === "paid" ? Number(o?.total || 0) : 0;
+};
+
 app.get("/api/admin/dashboard", adminAuth, async (req, res) => {
   try {
     await db.read(["orders", "users", "products"]);
   } catch (e) { }
-  const revenue = db.data.orders.filter(o => o.paymentStatus === "paid").reduce((s, o) => s + o.total, 0);
+  const allOrders = db.data.orders || [];
+  const statusOf = o => String(o?.status || "").toLowerCase();
+  const payOf = o => String(o?.paymentStatus || "").toLowerCase();
+  const cancelledList = allOrders.filter(o => statusOf(o) === "cancelled");
+  const activeOrders = allOrders.filter(o => !["cancelled", "failed"].includes(statusOf(o)) && payOf(o) !== "failed");
+  const placedActiveOrders = activeOrders.filter(o => getOrderPaidAmount(o) > 0 || statusOf(o) !== "payment_pending");
+  const paidAmountCollected = placedActiveOrders.reduce((s, o) => s + getOrderPaidAmount(o), 0);
+  const grossOrderValue = placedActiveOrders.reduce((s, o) => s + Number(o?.total || 0), 0);
+  const balanceDue = placedActiveOrders.reduce((s, o) => s + Math.max(0, Number(o?.total || 0) - getOrderPaidAmount(o)), 0);
+  const refundedAmount = cancelledList.reduce((s, o) => {
+    const ref = Number(o?.walletRefundAmount || 0) || getOrderPaidAmount(o);
+    return s + Math.max(0, ref);
+  }, 0);
+  const istOffset = 330 * 60 * 1000;
+  const nowIst = new Date(Date.now() + istOffset);
+  const todayStart = Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate()) - istOffset;
+  const todayOrdersList = placedActiveOrders.filter(o => Number(o?.createdAt || 0) >= todayStart);
+  const todayRevenue = todayOrdersList.reduce((s, o) => s + getOrderPaidAmount(o), 0);
+  const dailyRevenue = [];
+  for (let d = 6; d >= 0; d -= 1) {
+    const dayStart = todayStart - d * 24 * 60 * 60 * 1000;
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+    const istDate = new Date(dayStart + istOffset);
+    const label = istDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
+    const dayOrders = placedActiveOrders.filter(o => {
+      const ts = Number(o?.createdAt || 0);
+      return ts >= dayStart && ts < dayEnd;
+    });
+    dailyRevenue.push({
+      label,
+      paid: dayOrders.reduce((s, o) => s + getOrderPaidAmount(o), 0),
+      orders: dayOrders.length
+    });
+  }
+  const productSalesMap = new Map();
+  placedActiveOrders.forEach(o => {
+    (Array.isArray(o.items) ? o.items : []).forEach(it => {
+      const key = String(it.name || it.productId || "Product").trim();
+      const prev = productSalesMap.get(key) || { name: key, units: 0, value: 0 };
+      const qty = Math.max(1, Number(it.qty || 1));
+      prev.units += qty;
+      prev.value += Number(it.price || 0) * qty;
+      productSalesMap.set(key, prev);
+    });
+  });
+  const topProducts = Array.from(productSalesMap.values())
+    .sort((a, b) => b.value - a.value || b.units - a.units)
+    .slice(0, 5);
+  const statusCounts = allOrders.reduce((acc, o) => {
+    const st = statusOf(o) || "unknown";
+    acc[st] = (acc[st] || 0) + 1;
+    return acc;
+  }, {});
+  const lowStockCount = (db.data.products || []).filter(p => {
+    const prod = normalizeProduct(p);
+    if (Array.isArray(prod.variants) && prod.variants.length) {
+      return prod.variants.some(v => v.isActive !== false && Number(v.stock ?? 0) <= 5);
+    }
+    return Number(prod.stock ?? 0) <= 5;
+  }).length;
   const customers = db.data.users.filter(u => u.role !== "admin").length;
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   res.json({
-    revenue, orders: db.data.orders.length, paidOrders: db.data.orders.filter(o => o.paymentStatus === "paid").length,
-    customers, products: db.data.products.length,
-    pendingPayments: db.data.orders.filter(o => o.paymentStatus !== "paid").length
+    revenue: paidAmountCollected,
+    paidAmountCollected,
+    grossOrderValue,
+    balanceDue,
+    refundedAmount,
+    todayRevenue,
+    todayOrders: todayOrdersList.length,
+    dailyRevenue,
+    topProducts,
+    orders: allOrders.length,
+    activeOrders: placedActiveOrders.length,
+    paidOrders: placedActiveOrders.filter(o => payOf(o) === "paid" || getOrderPaidAmount(o) >= Number(o?.total || 0)).length,
+    partialOrders: placedActiveOrders.filter(o => {
+      const paid = getOrderPaidAmount(o);
+      return paid > 0 && paid < Number(o?.total || 0);
+    }).length,
+    cancelledOrders: cancelledList.length,
+    customers,
+    products: (db.data.products || []).length,
+    lowStockCount,
+    pendingPayments: placedActiveOrders.filter(o => getOrderPaidAmount(o) < Number(o?.total || 0)).length,
+    statusCounts
   });
 });
 app.get("/api/admin/orders", adminAuth, async (req, res) => {
@@ -3001,6 +3257,67 @@ app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
   }
   if (status === "delivered" && previousStatus !== "delivered") await notifyOrder(order, "delivered", req);
   res.json(order);
+});
+
+app.put("/api/admin/orders/:id/payment", adminAuth, async (req, res) => {
+  try { await db.read("orders"); } catch (e) { }
+  const order = db.data.orders.find(o => String(o.id) === String(req.params.id));
+  if (!order) return res.status(404).json({ message: "Order not found." });
+  const action = String(req.body?.action || "");
+  if (action === "mark_balance_paid") {
+    const total = Number(order.total || 0);
+    const advance = Number(order.advancePaid || 0);
+    order.balancePaid = Math.max(Number(order.balancePaid || 0), Math.max(0, total - advance));
+    order.balanceAmount = 0;
+    order.paymentStatus = "paid";
+    order.balancePaidAt = Date.now();
+    order.updatedAt = Date.now();
+    await db.write("orders");
+    return res.json(order);
+  }
+  if (action === "update_refund") {
+    const allowedRefund = ["completed", "initiated", "wallet_credited", "pending_manual_refund", "failed"];
+    const nextRefund = String(req.body?.refundStatus || "");
+    if (!allowedRefund.includes(nextRefund)) return res.status(400).json({ message: "Invalid refund status." });
+    order.refundStatus = nextRefund;
+    if (req.body?.refundNote !== undefined) order.refundError = String(req.body.refundNote || "").trim();
+    order.updatedAt = Date.now();
+    await db.write("orders");
+    return res.json(order);
+  }
+  if (action === "update_notes") {
+    order.adminNotes = String(req.body?.notes || "").trim();
+    order.updatedAt = Date.now();
+    await db.write("orders");
+    return res.json(order);
+  }
+  if (action === "cancel_order") {
+    const reason = String(req.body?.reason || "Cancelled by admin").trim();
+    order.status = "cancelled";
+    order.cancelledAt = order.cancelledAt || Date.now();
+    order.cancellationReason = reason;
+    if (!order.refundStatus) {
+      const paid = getOrderPaidAmount(order);
+      order.refundStatus = paid > 0 ? "pending_manual_refund" : "completed";
+    }
+    order.updatedAt = Date.now();
+    await db.write("orders");
+    return res.json(order);
+  }
+  if (action === "send_balance_email") {
+    await db.read("users");
+    const balanceDue = Math.max(0, Number(order.total || 0) - getOrderPaidAmount(order));
+    if (balanceDue <= 0) return res.status(400).json({ message: "This order has no remaining balance." });
+    const prevStatus = order.status;
+    if (order.status !== "packed") {
+      // Temporarily render packed balance email format even if admin resends link manually
+      order.status = "packed";
+    }
+    await notifyOrderStatus(order, req);
+    order.status = prevStatus;
+    return res.json({ ok: true, order });
+  }
+  return res.status(400).json({ message: "Invalid payment action." });
 });
 
 app.post("/api/admin/test-email", adminAuth, async (req, res) => {
