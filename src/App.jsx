@@ -4402,7 +4402,44 @@ function OrderDetails() {
   const statusLabel = status === "payment_pending" ? "PAYMENT PENDING" : status.replace(/_/g, " ").toUpperCase();
   const deliveryDate = order?.estimatedDeliveryDate ? new Date(order.estimatedDeliveryDate) : null;
   const formatDate = d => d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-  const cancelOrder = async () => { if (!window.confirm("Cancel this order? You will be asked to choose where an eligible refund should go.")) return; const paid = Number(order?.advancePaid || 0) + Number(order?.balancePaid || 0); let refundTo = "original"; if (paid > 0) { const choice = window.prompt("Refund preference: type WALLET to refund to your ENYTM wallet, or ORIGINAL to refund to the original payment method.", "ORIGINAL"); if (choice === null) return; const normalized = choice.trim().toLowerCase(); if (!["wallet", "original"].includes(normalized)) { setMessage("Please type WALLET or ORIGINAL. No cancellation was made."); return; } refundTo = normalized; } setActionBusy(true); setMessage(""); try { const o = await api(`/orders/${id}/cancel`, { method: "POST", body: JSON.stringify({ refundTo }) }); setOrder(o); setMessage(o.refundStatus === "initiated" ? "Order cancelled. Your refund has been initiated." : o.refundStatus === "wallet_credited" ? "Order cancelled and eligible refund credited to your ENYTM wallet." : "Order cancelled successfully.") } catch (e) { setMessage(e.message || "Could not cancel the order.") } finally { setActionBusy(false) } };
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [refundTo, setRefundTo] = useState("original");
+  const [cancelReason, setCancelReason] = useState("Changed my mind");
+  const totalPaidForRefund = Number(order?.advancePaid || 0) + Number(order?.balancePaid || 0) ||
+    (String(order?.paymentStatus || "").toLowerCase() === "paid" ? Number(order?.total || 0) : 0);
+  const cancelOrder = () => {
+    setRefundTo("original");
+    setCancelReason("Changed my mind");
+    setCancelModalOpen(true);
+  };
+  const submitCancelOrder = async () => {
+    setActionBusy(true);
+    setMessage("");
+    try {
+      const o = await api(`/orders/${id}/cancel`, {
+        method: "POST",
+        body: JSON.stringify({ refundTo: totalPaidForRefund > 0 ? refundTo : "original", reason: cancelReason })
+      });
+      setOrder(o);
+      setCancelModalOpen(false);
+      const rs = String(o.refundStatus || "").toLowerCase();
+      setMessage(
+        rs === "completed"
+          ? `Order cancelled. Refund of ₹${Number(o.refundedAmount || totalPaidForRefund).toLocaleString("en-IN")} completed to your original payment method.`
+          : rs === "initiated"
+            ? `Order cancelled. Refund of ₹${Number(o.refundedAmount || totalPaidForRefund).toLocaleString("en-IN")} initiated to your original payment method (5–7 business days).`
+            : rs === "wallet_credited"
+              ? `Order cancelled and ₹${Number(o.walletRefundAmount || totalPaidForRefund).toLocaleString("en-IN")} credited instantly to your ENYTM Wallet.`
+              : rs === "not_required"
+                ? "Order cancelled successfully."
+                : "Order cancelled. Our team will process your refund shortly and notify you by email."
+      );
+    } catch (e) {
+      setMessage(e.message || "Could not cancel the order.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
   const payBalance = async () => {
     setActionBusy(true);
     setMessage("");
@@ -4658,7 +4695,39 @@ function OrderDetails() {
     )}
     <section className="order-status-card">
       <div className="order-status-head"><div><span className={`order-status-big ${cancelled ? "cancelled" : ""}`}>{cancelled ? "ORDER CANCELLED" : statusLabel}</span><h2>{cancelled ? "This order has been cancelled." : deliveryDate ? `Estimated delivery: ${formatDate(deliveryDate)}` : "Delivery date will be updated soon."}</h2></div>{!cancelled && <Truck size={30} />}</div>
-      {!cancelled ? <div className="order-timeline">{steps.map((step, i) => { const active = i <= statusIndex; return <div className={`timeline-step ${active ? "active" : ""}`} key={step[0]}><div className="timeline-dot">{active ? <CheckCircle size={16} /> : <span>{i + 1}</span>}</div><div><b>{step[1]}</b><small>{step[2]}</small></div></div> })}</div> : <div className="cancelled-note">If your payment was online, refund status: <b>{String(order.refundStatus || "pending").replace(/_/g, " ")}</b>.</div>}
+      {!cancelled ? (
+        <div className="order-timeline">{steps.map((step, i) => { const active = i <= statusIndex; return <div className={`timeline-step ${active ? "active" : ""}`} key={step[0]}><div className="timeline-dot">{active ? <CheckCircle size={16} /> : <span>{i + 1}</span>}</div><div><b>{step[1]}</b><small>{step[2]}</small></div></div> })}</div>
+      ) : (
+        <div className="order-refund-summary-card">
+          <div className="order-refund-grid">
+            <div>
+              <span>REFUND STATUS</span>
+              <strong className={`refund-st-${String(order.refundStatus || "pending").toLowerCase()}`}>
+                {String(order.refundStatus || "pending").replace(/_/g, " ").toUpperCase()}
+              </strong>
+            </div>
+            <div>
+              <span>REFUND AMOUNT</span>
+              <strong>₹{Number(order.refundedAmount || order.walletRefundAmount || totalPaidForRefund || 0).toLocaleString("en-IN")}</strong>
+            </div>
+            <div>
+              <span>DESTINATION</span>
+              <strong>{order.refundDestination === "wallet" ? "ENYTM Wallet (Instant)" : (order.refundDestination === "original" ? "Original Payment Method (5–7 days)" : "—")}</strong>
+            </div>
+            {order.refundIds?.length ? (
+              <div>
+                <span>GATEWAY REFUND ID</span>
+                <strong style={{ fontFamily: "monospace" }}>{order.refundIds.join(", ")}</strong>
+              </div>
+            ) : null}
+          </div>
+          {order.refundDestination === "wallet" && order.refundStatus === "wallet_credited" && (
+            <Link to="/wallet" className="btn outline" style={{ marginTop: 12, display: "inline-flex", width: "fit-content" }}>
+              VIEW ENYTM WALLET <ArrowRight size={14} />
+            </Link>
+          )}
+        </div>
+      )}
     </section>
     <div className="order-detail-grid">
       <section className="order-detail-main">
@@ -4672,6 +4741,70 @@ function OrderDetails() {
         <div className="order-actions-panel">{hasAuthToken ? (!cancelled && <><button className="btn primary full" disabled={actionBusy || shipped} onClick={cancelOrder}>{shipped ? "CANCELLATION CLOSED" : actionBusy ? "PROCESSING..." : "CANCEL ORDER"}</button><p className="action-note">{shipped ? "This order is already packed and can no longer be cancelled." : "Cancellation is available until the order is packed."}</p></>) : (<><Link className="btn primary full" to="/login" onClick={() => sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`)}>LOGIN TO MANAGE ORDER</Link><p className="action-note">Sign in to cancel your order or rate delivered items.</p></>)}<Link className="btn outline full" to="/shop">CONTINUE SHOPPING</Link></div>
       </aside>
     </div>
+    {cancelModalOpen && (
+      <div className="enytm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title" onClick={() => !actionBusy && setCancelModalOpen(false)}>
+        <div className="enytm-modal-box order-cancel-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="order-cancel-modal-head">
+            <div>
+              <p className="eyebrow">ORDER CANCELLATION &amp; REFUND</p>
+              <h2 id="cancel-modal-title">Cancel Order {order.receipt || order.id}</h2>
+            </div>
+            <button type="button" className="icon-btn" onClick={() => !actionBusy && setCancelModalOpen(false)} aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
+          {totalPaidForRefund > 0 ? (
+            <>
+              <div className="order-cancel-amount-box">
+                <span>ELIGIBLE REFUND AMOUNT</span>
+                <strong>₹{totalPaidForRefund.toLocaleString("en-IN")}</strong>
+              </div>
+              <p className="order-cancel-label">CHOOSE REFUND DESTINATION</p>
+              <div className="order-refund-options">
+                <button
+                  type="button"
+                  className={`order-refund-opt ${refundTo === "original" ? "active" : ""}`}
+                  onClick={() => setRefundTo("original")}
+                >
+                  <div>
+                    <strong>Original Payment Method</strong>
+                    <small>Refunded via Razorpay to your UPI / Card / Bank within 5–7 business days.</small>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className={`order-refund-opt ${refundTo === "wallet" ? "active" : ""}`}
+                  onClick={() => setRefundTo("wallet")}
+                >
+                  <div>
+                    <strong>ENYTM Wallet (Instant Credit)</strong>
+                    <small>Credited immediately as ₹{totalPaidForRefund.toLocaleString("en-IN")} into your ENYTM Wallet.</small>
+                  </div>
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="order-cancel-note">No online payment was captured for this order. Cancelling will close the order immediately.</p>
+          )}
+          <label className="order-cancel-reason-field">
+            <span>REASON FOR CANCELLATION</span>
+            <select value={cancelReason} onChange={(e) => setCancelReason(e.target.value)}>
+              <option value="Changed my mind">Changed my mind</option>
+              <option value="Ordered wrong size or color">Ordered wrong size or color</option>
+              <option value="Delivery timeline concern">Delivery timeline concern</option>
+              <option value="Found another item">Found another item</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <div className="order-cancel-actions">
+            <button type="button" className="btn outline" disabled={actionBusy} onClick={() => setCancelModalOpen(false)}>KEEP ORDER</button>
+            <button type="button" className="btn primary" disabled={actionBusy} onClick={submitCancelOrder}>
+              {actionBusy ? "PROCESSING REFUND..." : (totalPaidForRefund > 0 ? `CANCEL & REFUND ₹${totalPaidForRefund.toLocaleString("en-IN")}` : "CONFIRM CANCELLATION")}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     {reviewModalTarget && (
       <WriteReviewModal
         item={reviewModalTarget.item}
@@ -10830,6 +10963,25 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
     } catch (e) { setMessage(e.message || "Could not update refund record."); }
     finally { setPayBusy(false); }
   };
+  const runRefundAction = async (actionName, successText) => {
+    if (!selected) return;
+    setPayBusy(true); setMessage("");
+    try {
+      const updated = await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: actionName }) });
+      setSelected(updated);
+      setRefundStatus(updated.refundStatus || refundStatus);
+      setRefundNote(updated.refundError || "");
+      const msg = updated.refundStatus === "pending_manual_refund" && updated.refundError
+        ? `Refund notice: ${updated.refundError}`
+        : successText;
+      setMessage(msg);
+      notify?.(msg, updated.refundStatus === "pending_manual_refund" ? "err" : "ok");
+      if (reload) await reload();
+    } catch (e) {
+      setMessage(e.message || "Refund action failed.");
+      notify?.(e.message || "Refund action failed.", "err");
+    } finally { setPayBusy(false); }
+  };
   const saveStaffNotes = async () => {
     if (!selected) return;
     setPayBusy(true);
@@ -10934,10 +11086,25 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
             {field("Cancellation reason", order.cancellationReason || "Customer cancelled")}
             {field("Refund status", String(order.refundStatus || "pending").replaceAll("_", " "))}
             {field("Refund destination", order.refundDestination ? String(order.refundDestination).toUpperCase() : "—")}
-            {field("Amount paid / refundable", money(order.walletRefundAmount || paidAmount))}
+            {field("Amount paid / refundable", money(order.refundedAmount || order.walletRefundAmount || paidAmount))}
             {order.refundIds?.length ? field("Razorpay refund IDs", order.refundIds.join(", ")) : null}
             {order.refundError ? field("Refund note", order.refundError) : null}
           </div>
+          {paidAmount > 0 && !["completed", "wallet_credited"].includes(String(order.refundStatus || "").toLowerCase()) && (
+            <div className="admin-revenue-actions" style={{ marginTop: 14, marginBottom: 14 }}>
+              <button type="button" className="btn primary" disabled={payBusy} onClick={() => runRefundAction("retry_razorpay_refund", "Razorpay refund initiated / synced.")}>
+                {payBusy ? "PROCESSING..." : `PROCESS RAZORPAY REFUND (${money(paidAmount)})`}
+              </button>
+              {order.refundIds?.length ? (
+                <button type="button" className="btn outline" disabled={payBusy} onClick={() => runRefundAction("sync_refund", "Synced refund status from Razorpay.")}>
+                  SYNC RAZORPAY STATUS
+                </button>
+              ) : null}
+              <button type="button" className="btn outline" disabled={payBusy} onClick={() => runRefundAction("refund_to_wallet", "Refund credited to customer ENYTM wallet.")}>
+                CREDIT CUSTOMER WALLET ({money(paidAmount)})
+              </button>
+            </div>
+          )}
           <div className="admin-delivery-form">
             <label>UPDATE REFUND STATUS
               <select value={refundStatus} onChange={e => setRefundStatus(e.target.value)}>

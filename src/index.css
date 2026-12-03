@@ -26316,3 +26316,185 @@ a.btn.outline {
   gap: 6px;
   margin-top: 8px;
 }
+
+/* ================= ENYTM CANCEL & REFUND MODAL + TRACKER ================= */
+.enytm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(5, 5, 5, 0.8);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.order-cancel-modal {
+  width: 100%;
+  max-width: 520px;
+  background: #11100f;
+  border: 1px solid #353028;
+  padding: 26px;
+  color: #f4efe8;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
+}
+
+.order-cancel-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.order-cancel-modal-head h2 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  color: #fff;
+}
+
+.order-cancel-amount-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: #171512;
+  border: 1px solid #3a3328;
+  margin-bottom: 18px;
+}
+
+.order-cancel-amount-box span {
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: #a9a296;
+}
+
+.order-cancel-amount-box strong {
+  font-size: 20px;
+  color: #4ade80;
+}
+
+.order-cancel-label {
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: #cbb89a;
+  margin: 0 0 10px;
+  font-weight: 700;
+}
+
+.order-refund-options {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.order-cancel-modal button.order-refund-opt {
+  text-align: left;
+  background: #161513 !important;
+  color: #f4efe8 !important;
+  border: 1px solid #2e2a24 !important;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.order-cancel-modal button.order-refund-opt strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+  color: #fff;
+}
+
+.order-cancel-modal button.order-refund-opt small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #9e978c;
+}
+
+.order-cancel-modal button.order-refund-opt.active {
+  background: rgba(216, 190, 155, 0.12) !important;
+  border-color: #d8be9b !important;
+}
+
+.order-cancel-modal button.order-refund-opt.active strong {
+  color: #e6c69c;
+}
+
+.order-cancel-reason-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 20px;
+}
+
+.order-cancel-reason-field span {
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: #a9a296;
+  font-weight: 700;
+}
+
+.order-cancel-reason-field select {
+  width: 100%;
+  padding: 12px;
+  background: #0b0b0a;
+  color: #f4efe8;
+  border: 1px solid #353028;
+  font: inherit;
+  font-size: 12px;
+}
+
+.order-cancel-note {
+  font-size: 12.5px;
+  color: #bbb3a8;
+  line-height: 1.55;
+  margin: 0 0 18px;
+}
+
+.order-cancel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.order-refund-summary-card {
+  margin-top: 16px;
+  padding: 18px;
+  background: #141311;
+  border: 1px solid #2e2b25;
+}
+
+.order-refund-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.order-refund-grid span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: .12em;
+  color: #8f8a82;
+  margin-bottom: 5px;
+}
+
+.order-refund-grid strong {
+  font-size: 13px;
+  color: #f4efe8;
+  overflow-wrap: anywhere;
+}
+
+.refund-st-completed,
+.refund-st-wallet_credited {
+  color: #4ade80 !important;
+}
+
+.refund-st-initiated {
+  color: #e6c69c !important;
+}
+
+.refund-st-pending_manual_refund,
+.refund-st-failed {
+  color: #fbbf24 !important;
+}

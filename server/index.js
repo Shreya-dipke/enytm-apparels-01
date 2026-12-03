@@ -2379,18 +2379,186 @@ app.post("/api/wallet/topup/verify", auth, async (req, res) => {
   } catch (e) { res.status(502).json({ message: "Could not verify payment with Razorpay. Please contact support if money was deducted." }); }
 });
 
+async function notifyOrderCancelled(order, req = null) {
+  try {
+    const user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
+    const recipientEmail = user?.email || order?.customer?.email || "";
+    if (!recipientEmail || (user && user.emailOptIn === false)) return;
+    const recipientName = user?.name || order?.customer?.name || "Customer";
+    const appUrl = resolveAppUrl(req);
+    const trackToken = createOrderTrackToken(order.id);
+    const orderUrl = `${appUrl}/order/${order.id}?t=${trackToken}`;
+    const orderRef = order.receipt || order.id;
+    const refundAmt = Number(order.refundedAmount || order.walletRefundAmount || 0) || (Number(order.advancePaid || 0) + Number(order.balancePaid || 0));
+    const destLabel = order.refundDestination === "wallet" ? "ENYTM Wallet (Credited Instantly)" : "Original Payment Method (5–7 business days)";
+    const statusLabel = String(order.refundStatus || "pending").replace(/_/g, " ").toUpperCase();
+    const bodyHtml = `
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+        Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, your order <strong style="color:#e6c69c;">${escapeHtml(orderRef)}</strong> has been cancelled as requested.
+      </p>
+      <div style="background:#181613;border:1px solid #352e24;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+          <tr><td style="padding:4px 0;color:#a9a296;">Order Reference</td><td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td></tr>
+          <tr><td style="padding:6px 0 0;color:#a9a296;">Order Status</td><td style="padding:6px 0 0;text-align:right;color:#f87171;font-weight:700;">CANCELLED</td></tr>
+          ${refundAmt > 0 ? `
+            <tr><td style="padding:6px 0 0;color:#a9a296;">Refund Amount</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;font-weight:800;">₹${refundAmt.toLocaleString("en-IN")}</td></tr>
+            <tr><td style="padding:6px 0 0;color:#a9a296;">Refund Destination</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">${escapeHtml(destLabel)}</td></tr>
+            <tr><td style="padding:6px 0 0;color:#a9a296;">Refund Status</td><td style="padding:6px 0 0;text-align:right;color:#e6c69c;font-weight:700;">${escapeHtml(statusLabel)}</td></tr>
+            ${order.refundIds?.length ? `<tr><td style="padding:6px 0 0;color:#a9a296;">Gateway Refund ID</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;font-family:monospace;">${escapeHtml(order.refundIds.join(", "))}</td></tr>` : ""}
+          ` : ""}
+        </table>
+      </div>`;
+    const html = renderEnytmEmail({
+      preheader: refundAmt > 0 ? `Order ${orderRef} cancelled. Refund of ₹${refundAmt.toLocaleString("en-IN")} (${statusLabel}).` : `Order ${orderRef} has been cancelled.`,
+      badge: "ORDER CANCELLED",
+      title: refundAmt > 0 ? "Order Cancelled & Refund Processed" : "Order Cancelled",
+      subtitle: `Order ${escapeHtml(orderRef)}`,
+      bodyHtml,
+      ctaLabel: order.refundDestination === "wallet" ? "VIEW ENYTM WALLET" : "VIEW ORDER DETAILS",
+      ctaUrl: order.refundDestination === "wallet" ? `${appUrl}/wallet` : orderUrl,
+      footerNote: "If you need help with your refund, contact support@enytm.co.in with your Order Reference.",
+      appUrl,
+    });
+    await sendEmail(recipientEmail, `ENYTM Order Cancelled — ${orderRef}`, html);
+  } catch (e) {
+    console.error("[ENYTM CANCEL EMAIL]", e.message);
+  }
+}
+
+function getCapturedOrderPayments(order) {
+  const fromList = (Array.isArray(order?.paymentIds) ? order.paymentIds : [])
+    .filter(p => p && p.id && Number(p.amount) > 0)
+    .map(p => ({ id: String(p.id), amount: Number(p.amount) }));
+  if (fromList.length) return fromList;
+  const fallbackPaid = Number(order?.advancePaid || 0) + Number(order?.balancePaid || 0) ||
+    (String(order?.paymentStatus || "").toLowerCase() === "paid" ? Number(order?.total || 0) : 0);
+  if (order?.paymentId && fallbackPaid > 0) {
+    return [{ id: String(order.paymentId), amount: fallbackPaid }];
+  }
+  return [];
+}
+
+async function processOrderRefund(order, user, refundTo = "original") {
+  const destination = String(refundTo || "original").toLowerCase() === "wallet" ? "wallet" : "original";
+  const capturedPayments = getCapturedOrderPayments(order);
+  const recordedPaid = Number(order?.advancePaid || 0) + Number(order?.balancePaid || 0) ||
+    (String(order?.paymentStatus || "").toLowerCase() === "paid" ? Number(order?.total || 0) : 0);
+  const refundable = capturedPayments.length
+    ? capturedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0)
+    : recordedPaid;
+
+  if (refundable <= 0) {
+    order.refundStatus = "not_required";
+    order.refundedAmount = 0;
+    return order;
+  }
+
+  if (destination === "wallet") {
+    order.refundDestination = "wallet";
+    // Prevent double-crediting the wallet on repeated calls
+    if (order.refundStatus === "wallet_credited") {
+      return order;
+    }
+    if (user) {
+      user.walletBalance = Number(user.walletBalance || 0) + refundable;
+      user.walletTransactions ||= [];
+      const alreadyTx = user.walletTransactions.some(t => String(t.orderId) === String(order.id) && t.type === "credit");
+      if (!alreadyTx) {
+        user.walletTransactions.push({
+          id: crypto.randomUUID(),
+          type: "credit",
+          amount: refundable,
+          description: `Refund for ${order.receipt || order.id}`,
+          createdAt: Date.now(),
+          orderId: order.id
+        });
+      }
+      order.refundStatus = "wallet_credited";
+      order.walletRefundAmount = refundable;
+      order.refundedAmount = refundable;
+      order.refundCompletedAt = Date.now();
+      order.refundError = "";
+    } else {
+      order.refundStatus = "pending_manual_refund";
+      order.refundError = "Customer account not found for wallet credit.";
+    }
+    return order;
+  }
+
+  order.refundDestination = "original";
+  order.refundedAmount = refundable;
+  if (!capturedPayments.length) {
+    order.refundStatus = "pending_manual_refund";
+    order.refundError = "No gateway payment ID recorded on this order; process manual refund.";
+    return order;
+  }
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    order.refundStatus = "pending_manual_refund";
+    order.refundError = "Razorpay API keys are not configured on the server.";
+    return order;
+  }
+
+  try {
+    const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+    const refundIds = Array.isArray(order.refundIds) ? [...order.refundIds] : [];
+    let allProcessed = true;
+    for (const payment of capturedPayments) {
+      const targetPaise = Math.round(Number(payment.amount) * 100);
+      let payInfo = null;
+      try { payInfo = await razorpay.payments.fetch(payment.id); } catch {}
+      const alreadyRefundedPaise = Number(payInfo?.amount_refunded || 0);
+      const remainingPaise = Math.max(0, targetPaise - alreadyRefundedPaise);
+      if (remainingPaise === 0 && alreadyRefundedPaise > 0) {
+        try {
+          const existingRefs = await razorpay.payments.fetchMultipleRefund(payment.id);
+          for (const rf of existingRefs?.items || []) {
+            if (rf.id && !refundIds.includes(rf.id)) refundIds.push(rf.id);
+            if (rf.status && rf.status !== "processed") allProcessed = false;
+          }
+        } catch {}
+        continue;
+      }
+      const refund = await razorpay.payments.refund(payment.id, {
+        amount: remainingPaise || targetPaise,
+        speed: "normal",
+        notes: {
+          orderId: String(order.id),
+          receipt: String(order.receipt || order.id),
+          reason: String(order.cancellationReason || "Customer requested cancellation").slice(0, 120)
+        }
+      });
+      if (refund?.id && !refundIds.includes(refund.id)) refundIds.push(refund.id);
+      if (refund?.status !== "processed") allProcessed = false;
+    }
+    order.refundIds = refundIds;
+    order.refundRequestedAt ||= Date.now();
+    order.refundError = "";
+    order.refundStatus = allProcessed ? "completed" : "initiated";
+    if (allProcessed) order.refundCompletedAt = Date.now();
+  } catch (e) {
+    order.refundStatus = "pending_manual_refund";
+    order.refundError = e?.error?.description || e?.message || "Gateway refund request failed.";
+  }
+  return order;
+}
+
 // CUSTOMER ORDER CANCELLATION
 app.post("/api/orders/:id/cancel", auth, async (req, res) => {
-  const order = db.data.orders.find(o => o.id === req.params.id && o.userId === req.user.id);
+  try { await db.read(["orders", "users", "products"]); } catch (e) { }
+  const order = (db.data.orders || []).find(o => (String(o.id) === String(req.params.id) || String(o.receipt || "") === String(req.params.id)) && String(o.userId) === String(req.user.id));
   if (!order) return res.status(404).json({ message: "Order not found." });
   const blocked = ["packed", "shipped", "out_for_delivery", "delivered", "cancelled"];
   if (blocked.includes(String(order.status || "").trim().toLowerCase())) {
-    return res.status(409).json({ message: "This order has already been packed and can no longer be cancelled." });
+    const st = String(order.status || "").trim().toLowerCase();
+    return res.status(409).json({ message: st === "cancelled" ? "This order is already cancelled." : "This order has already been packed and can no longer be cancelled." });
   }
 
   order.status = "cancelled";
   order.cancelledAt = Date.now();
   order.updatedAt = Date.now();
+  if (req.body?.reason) {
+    order.cancellationReason = String(req.body.reason).trim().slice(0, 300);
+  }
 
   // Restore stock only once.
   if (order.stockDeducted && !order.stockRestored) {
@@ -2402,40 +2570,12 @@ app.post("/api/orders/:id/cancel", auth, async (req, res) => {
     order.stockRestored = true;
   }
 
-  // Customer chooses wallet credit or original payment refund. Wallet credits are atomic in db.
+  const user = (db.data.users || []).find(u => String(u.id) === String(req.user.id));
   const refundTo = String(req.body?.refundTo || "original").toLowerCase();
-  const capturedPayments = (order.paymentIds || []).filter(p => p.id && Number(p.amount) > 0);
-  if (refundTo === "wallet" && capturedPayments.length) {
-    const user = db.data.users.find(u => String(u.id) === String(req.user.id));
-    const refundable = capturedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-    if (user && refundable > 0) {
-      user.walletBalance = Number(user.walletBalance || 0) + refundable;
-      user.walletTransactions ||= [];
-      user.walletTransactions.push({ id: crypto.randomUUID(), type: "credit", amount: refundable, description: `Refund for ${order.receipt || order.id}`, createdAt: Date.now(), orderId: order.id });
-      order.refundStatus = "wallet_credited";
-      order.refundDestination = "wallet";
-      order.walletRefundAmount = refundable;
-    } else order.refundStatus = "pending_manual_refund";
-  } else if (capturedPayments.length && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
-    order.refundDestination = "original";
-    try {
-      const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
-      const refundIds = [];
-      for (const payment of capturedPayments) {
-        const refund = await razorpay.payments.refund(payment.id, { amount: Math.round(Number(payment.amount) * 100) });
-        refundIds.push(refund.id);
-      }
-      order.refundStatus = "initiated";
-      order.refundIds = refundIds;
-    } catch (e) {
-      order.refundStatus = "pending_manual_refund";
-      order.refundError = e.message;
-    }
-  } else if (!capturedPayments.length) {
-    order.refundStatus = "not_required";
-  }
+  await processOrderRefund(order, user, refundTo);
 
-  await db.write();
+  await db.write(["orders", "users", "products"]);
+  await notifyOrderCancelled(order, req);
   res.json(order);
 });
 
@@ -3316,6 +3456,45 @@ app.put("/api/admin/orders/:id/payment", adminAuth, async (req, res) => {
     await notifyOrderStatus(order, req);
     order.status = prevStatus;
     return res.json({ ok: true, order });
+  }
+  if (action === "retry_razorpay_refund" || action === "refund_to_wallet") {
+    await db.read("users");
+    const user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
+    await processOrderRefund(order, user, action === "refund_to_wallet" ? "wallet" : "original");
+    order.updatedAt = Date.now();
+    await db.write(["orders", "users"]);
+    await notifyOrderCancelled(order, req);
+    return res.json(order);
+  }
+  if (action === "sync_refund") {
+    if (!Array.isArray(order.refundIds) || !order.refundIds.length) {
+      return res.status(400).json({ message: "No gateway refund IDs recorded on this order yet." });
+    }
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(503).json({ message: "Razorpay keys are not configured." });
+    }
+    try {
+      const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+      let allProcessed = true;
+      let anyFailed = false;
+      for (const rfId of order.refundIds) {
+        const rf = await razorpay.refunds.fetch(rfId);
+        if (rf?.status === "failed") anyFailed = true;
+        if (rf?.status !== "processed") allProcessed = false;
+      }
+      if (anyFailed) order.refundStatus = "failed";
+      else if (allProcessed) {
+        order.refundStatus = "completed";
+        order.refundCompletedAt = order.refundCompletedAt || Date.now();
+      } else {
+        order.refundStatus = "initiated";
+      }
+      order.updatedAt = Date.now();
+      await db.write("orders");
+      return res.json(order);
+    } catch (e) {
+      return res.status(502).json({ message: e?.error?.description || e?.message || "Could not sync refund status from Razorpay." });
+    }
   }
   return res.status(400).json({ message: "Invalid payment action." });
 });
