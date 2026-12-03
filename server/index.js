@@ -211,11 +211,21 @@ async function sendEmail(to, subject, html) {
   }
 
   if (process.env.BREVO_API_KEY) {
+    let brevoKey = String(process.env.BREVO_API_KEY).trim();
+    if (!brevoKey.startsWith("xkeysib-")) {
+      try {
+        const decoded = JSON.parse(Buffer.from(brevoKey, "base64").toString("utf8"));
+        if (decoded?.api_key) brevoKey = String(decoded.api_key).trim();
+      } catch {}
+    }
     const senderEmail = (process.env.MAIL_FROM || process.env.SMTP_USER || "").replace(/^.*<([^>]+)>.*$/, "$1").trim();
+    if (!senderEmail) {
+      throw new Error("Set MAIL_FROM to your verified Brevo sender email address.");
+    }
     const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
-        "api-key": process.env.BREVO_API_KEY,
+        "api-key": brevoKey,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -232,11 +242,16 @@ async function sendEmail(to, subject, html) {
     return { sent: true, provider: "brevo" };
   }
 
+  const allowDevFallback = String(process.env.OTP_DEV_MODE) === "true" && !process.env.RENDER && process.env.NODE_ENV !== "production";
+
   // 2. Fallback to SMTP (with timeouts + automatic port 587 STARTTLS retry if 465 is blocked)
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    if (String(process.env.OTP_DEV_MODE) === "true") {
+    if (allowDevFallback) {
       console.log(`[ENYTM DEV EMAIL] To: ${to} | Subject: ${subject} | ${html.replace(/<[^>]*>/g, " ")}`);
       return { dev: true };
+    }
+    if (String(process.env.OTP_DEV_MODE) === "true") {
+      throw new Error("OTP_DEV_MODE is enabled on hosted server, so no real email was sent. Set BREVO_API_KEY or RESEND_API_KEY + MAIL_FROM and disable OTP_DEV_MODE.");
     }
     return { skipped: true };
   }
@@ -275,16 +290,16 @@ async function sendEmail(to, subject, html) {
         await trySmtp(587, false);
         return { sent: true, provider: "smtp-587" };
       } catch (fallbackErr) {
-        if (String(process.env.OTP_DEV_MODE) === "true") {
+        if (allowDevFallback) {
           console.warn(`[ENYTM DEV EMAIL FALLBACK] SMTP failed (${fallbackErr.message}); continuing in dev mode.`);
           return { dev: true };
         }
         throw new Error(
-          `SMTP blocked or unreachable on host (${fallbackErr.message}). Configure RESEND_API_KEY or BREVO_API_KEY in environment variables for cloud hosting.`
+          `SMTP blocked or unreachable on host (${fallbackErr.message}). Configure BREVO_API_KEY or RESEND_API_KEY + MAIL_FROM in environment variables.`
         );
       }
     }
-    if (String(process.env.OTP_DEV_MODE) === "true") {
+    if (allowDevFallback) {
       console.warn(`[ENYTM DEV EMAIL FALLBACK] SMTP failed (${err.message}); continuing in dev mode.`);
       return { dev: true };
     }
@@ -474,17 +489,36 @@ function buildOrderNotificationContent(order, type, recipientName) {
   const advancePaid = Number(order.advancePaid || 0);
   const balanceRemaining = Math.max(0, total - advancePaid - Number(order.balancePaid || 0));
   const isCOD = order.paymentMethod === "cod";
+  const orderDate = new Date(order.createdAt || Date.now()).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const orderStatusLabel = isPlaced
+    ? "Confirmed"
+    : String(order.status || "Delivered").replaceAll("_", " ");
 
   const subject = isPlaced ? `ENYTM Order Confirmed — ${orderRef}` : `ENYTM Order Delivered — ${orderRef}`;
   const heading = isPlaced ? "Your ENYTM order is confirmed." : "Your ENYTM order has been delivered.";
 
   const itemRowsHtml = items.map(item => {
-    const lineTotal = Number(item.price || 0) * Number(item.qty || 1);
+    const unitPrice = Number(item.price || 0);
+    const qty = Number(item.qty || 1);
+    const lineTotal = unitPrice * qty;
+    const metaParts = [
+      item.colorName ? `Color: ${escapeHtml(item.colorName)}` : null,
+      `Size: ${escapeHtml(item.size || "Standard")}`,
+      `Qty: ${qty} × ₹${unitPrice.toLocaleString("en-IN")}`,
+      item.variantSku ? `SKU: ${escapeHtml(item.variantSku)}` : null,
+    ].filter(Boolean).join(" &middot; ");
     return `
       <tr>
         <td style="padding:10px 8px;border-bottom:1px solid #262421;color:#f5f2ed;font-size:13px;">
           <b>${escapeHtml(item.name || "Item")}</b><br/>
-          <span style="color:#a9a296;font-size:11px;">Size: ${escapeHtml(item.size || "Standard")} &middot; Qty: ${Number(item.qty || 1)}</span>
+          <span style="color:#a9a296;font-size:11px;">${metaParts}</span>
         </td>
         <td style="padding:10px 8px;border-bottom:1px solid #262421;color:#e6c69c;font-size:13px;font-weight:700;text-align:right;white-space:nowrap;">
           ₹${lineTotal.toLocaleString("en-IN")}
@@ -493,7 +527,7 @@ function buildOrderNotificationContent(order, type, recipientName) {
   }).join("");
 
   const paymentSummaryText = isCOD
-    ? `COD (30% Advance Paid: ₹${advancePaid.toLocaleString("en-IN")} | Remaining Due: ₹${balanceRemaining.toLocaleString("en-IN")})`
+    ? `Cash on Delivery (30% Advance Paid: ₹${advancePaid.toLocaleString("en-IN")} | Balance Due on Delivery: ₹${balanceRemaining.toLocaleString("en-IN")})`
     : `Paid Online: ₹${(advancePaid || total).toLocaleString("en-IN")} (100% Settled)`;
 
   const addressLine = [
@@ -512,14 +546,29 @@ function buildOrderNotificationContent(order, type, recipientName) {
       </div>
       <div style="padding:20px 24px;">
         <div style="background:#191714;border:1px solid #2f2a23;border-radius:8px;padding:12px 14px;margin-bottom:18px;">
-          <div style="font-size:11px;color:#a9a296;letter-spacing:0.12em;">ORDER ID</div>
-          <div style="font-size:16px;font-weight:800;color:#e6c69c;margin-top:2px;">${escapeHtml(orderRef)}</div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;color:#cfc9bf;">
+            <tr>
+              <td style="padding:2px 0;">
+                <div style="font-size:10px;color:#a9a296;letter-spacing:0.12em;">ORDER ID</div>
+                <div style="font-size:15px;font-weight:800;color:#e6c69c;margin-top:2px;">${escapeHtml(orderRef)}</div>
+              </td>
+              <td style="padding:2px 0;text-align:right;">
+                <div style="font-size:10px;color:#a9a296;letter-spacing:0.12em;">STATUS</div>
+                <div style="font-size:13px;font-weight:700;color:#86efac;margin-top:2px;text-transform:uppercase;">${escapeHtml(orderStatusLabel)}</div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding-top:8px;font-size:11.5px;color:#a9a296;">
+                Placed on: <span style="color:#eae5dc;">${escapeHtml(orderDate)} IST</span>${order.paymentId ? ` &middot; Payment ID: <span style="color:#eae5dc;">${escapeHtml(order.paymentId)}</span>` : ""}
+              </td>
+            </tr>
+          </table>
         </div>
         ${items.length ? `
         <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
           <thead>
             <tr>
-              <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">ITEM</th>
+              <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">ITEM DETAILS</th>
               <th style="text-align:right;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">AMOUNT</th>
             </tr>
           </thead>
@@ -533,15 +582,16 @@ function buildOrderNotificationContent(order, type, recipientName) {
           <tr><td style="padding:4px 0;">Shipping</td><td style="text-align:right;padding:4px 0;color:#86efac;">FREE</td></tr>
           <tr><td style="padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#fff;">Total</td><td style="text-align:right;padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#e6c69c;">₹${total.toLocaleString("en-IN")}</td></tr>
         </table>
-        <div style="font-size:12px;color:#d6cfc4;margin-bottom:16px;">
-          <b>Payment:</b> ${escapeHtml(paymentSummaryText)}
+        <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:11px 14px;font-size:12px;color:#d6cfc4;margin-bottom:14px;">
+          <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">PAYMENT DETAILS</div>
+          ${escapeHtml(paymentSummaryText)}
         </div>
         ${customer.name || addressLine ? `
-        <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:12px 14px;margin-bottom:20px;font-size:12.5px;line-height:1.5;color:#cfc9bf;">
+        <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:12px 14px;margin-bottom:20px;font-size:12.5px;line-height:1.55;color:#cfc9bf;">
           <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">DELIVERY DETAILS</div>
           <b style="color:#fff;">${escapeHtml(customer.name || recipientName)}</b><br/>
-          ${escapeHtml(addressLine)}<br/>
-          ${customer.phone ? `Phone: ${escapeHtml(customer.phone)}` : ""}
+          ${addressLine ? `${escapeHtml(addressLine)}<br/>` : ""}
+          ${customer.phone ? `Phone: ${escapeHtml(customer.phone)}` : ""}${customer.phone && customer.email ? " &middot; " : ""}${customer.email ? `Email: ${escapeHtml(customer.email)}` : ""}
         </div>` : ""}
         <div style="text-align:center;">
           <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#d8be9b;color:#0a0a0a;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.12em;padding:12px 24px;border-radius:999px;">
@@ -579,7 +629,13 @@ function buildOrderNotificationContent(order, type, recipientName) {
 }
 
 async function notifyOrder(order, type) {
-  const user = db.data.users.find(u => String(u.id) === String(order.userId));
+  let user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
+  if (!user && order.userId) {
+    try {
+      await db.read(["users"]);
+      user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
+    } catch {}
+  }
   order.notifications = order.notifications || {};
   const isPlaced = type === "placed";
   const recipientEmail = order.customer?.email || user?.email;
@@ -588,7 +644,9 @@ async function notifyOrder(order, type) {
 
   const { subject, html, whatsappText, itemsBrief, orderRef, total } = buildOrderNotificationContent(order, type, recipientName);
 
-  if (user?.emailOptIn !== false && recipientEmail && !order.notifications[`${type}EmailAt`]) {
+  // Order confirmation emails are transactional receipts, so always send on "placed" when an email exists.
+  const canSendEmail = Boolean(recipientEmail) && !order.notifications[`${type}EmailAt`] && (isPlaced || user?.emailOptIn !== false);
+  if (canSendEmail) {
     try {
       const emailRes = await sendEmail(recipientEmail, subject, html);
       if (emailRes && !emailRes.skipped) {
@@ -1655,9 +1713,10 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     notes: { customerId: req.user.id, brand: "ENYTM APPARELS", paymentStage, paymentMethod, paymentPlan }
   });
 
+  const customerUser = (db.data.users || []).find(u => String(u.id) === String(req.user.id));
   const order = {
     id: crypto.randomUUID(), receipt, userId: req.user.id, items: safeItems,
-    customer: { ...shippingAddress, email: db.data.users.find(u => u.id === req.user.id)?.email },
+    customer: { ...shippingAddress, email: shippingAddress?.email || customerUser?.email || req.user?.email },
     subtotal: amount.subtotal, shipping: amount.shipping, discount, couponCode: appliedCoupon?.code || null, couponId: appliedCoupon?.id || null,
     buy2Discount: buy2Discount || 0,
     fullPaymentDiscount,
@@ -1689,8 +1748,9 @@ app.post("/api/checkout/order", auth, async (req, res) => {
 });
 
 app.post("/api/checkout/verify", auth, async (req, res) => {
+  try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
   const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-  const order = db.data.orders.find(o => o.id === orderId && o.userId === req.user.id);
+  const order = (db.data.orders || []).find(o => o.id === orderId && o.userId === req.user.id);
   if (!order) return res.status(404).json({ message: "Order not found." });
   const stage = order.razorpayOrderIds?.balance === razorpay_order_id ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
   const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${razorpay_order_id}|${razorpay_payment_id}`).digest("hex");
@@ -1754,15 +1814,21 @@ app.post("/api/checkout/verify", auth, async (req, res) => {
       if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
     }
   }
+  if (order.customer && !order.customer.email && req.user?.email) {
+    order.customer.email = req.user.email;
+  }
   order.paymentId = razorpay_payment_id;
   order.paymentIds ||= [];
   order.paymentIds.push({ id: razorpay_payment_id, stage, amount: amountPaid, capturedAt: Date.now() });
   order.updatedAt = Date.now();
   await db.write("orders");
 
-  // Send email asynchronously in background so response returns to client immediately (<50ms)
   if (stage === "advance" || stage === "full") {
-    notifyOrder(order, "placed").catch(e => console.error("[notifyOrder error]", e));
+    try {
+      await notifyOrder(order, "placed");
+    } catch (e) {
+      console.error("[notifyOrder error]", e);
+    }
   }
   res.json({ ok: true, order });
 });
@@ -2591,7 +2657,11 @@ app.delete("/api/admin/coupons/:id", adminAuth, async (req, res) => {
 app.get("/api/admin/settings", adminAuth, (req, res) => res.json(db.data.settings));
 app.put("/api/admin/settings", adminAuth, async (req, res) => { db.data.settings = { ...db.data.settings, ...req.body }; await db.write("settings"); res.json(db.data.settings); });
 app.get("/api/admin/integrations", adminAuth, (req, res) => res.json({
-  email: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+  email: Boolean(
+    process.env.BREVO_API_KEY ||
+    process.env.RESEND_API_KEY ||
+    (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+  ),
   whatsapp: Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
   whatsappTemplates: Boolean(process.env.WHATSAPP_ORDER_PLACED_TEMPLATE && process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE)
 }));

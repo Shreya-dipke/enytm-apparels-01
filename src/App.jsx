@@ -2343,32 +2343,6 @@ function ProductPage() {
           </div>
           <div className="pdp-tax-note">Inclusive of all taxes</div>
 
-          {/* SINGLE-ROW 4-COLUMN OFFERS CARD */}
-          <div className="pdp-offers-card pdp-offers-card-v5">
-            <div className="pdp-offers-grid-4">
-              <div className="pdp-offer-col">
-                <Truck size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-sub">Free</span>
-                <span className="pdp-offer-bold">Shipping</span>
-              </div>
-              <div className="pdp-offer-col">
-                <CreditCard size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-bold">5% Off</span>
-                <span className="pdp-offer-sub">Online Payment</span>
-              </div>
-              <div className="pdp-offer-col">
-                <Layers size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-bold">Buy 2</span>
-                <span className="pdp-offer-sub">Get 10% Off</span>
-              </div>
-              <div className="pdp-offer-col">
-                <Gift size={18} className="pdp-offer-icon" />
-                <span className="pdp-offer-bold">Buy 3</span>
-                <span className="pdp-offer-sub">Get 15% Off</span>
-              </div>
-            </div>
-          </div>
-
           {/* INTERACTIVE COLOR SELECTOR */}
           {activeVariants.length > 0 && (
             <div className="pdp-color-section-v5">
@@ -2400,6 +2374,32 @@ function ProductPage() {
               </div>
             </div>
           )}
+
+          {/* SINGLE-ROW 4-COLUMN OFFERS CARD */}
+          <div className="pdp-offers-card pdp-offers-card-v5">
+            <div className="pdp-offers-grid-4">
+              <div className="pdp-offer-col">
+                <Truck size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-sub">Free</span>
+                <span className="pdp-offer-bold">Shipping</span>
+              </div>
+              <div className="pdp-offer-col">
+                <CreditCard size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-bold">5% Off</span>
+                <span className="pdp-offer-sub">Online Payment</span>
+              </div>
+              <div className="pdp-offer-col">
+                <Layers size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-bold">Buy 2</span>
+                <span className="pdp-offer-sub">Get 10% Off</span>
+              </div>
+              <div className="pdp-offer-col">
+                <Gift size={18} className="pdp-offer-icon" />
+                <span className="pdp-offer-bold">Buy 3</span>
+                <span className="pdp-offer-sub">Get 15% Off</span>
+              </div>
+            </div>
+          </div>
 
           {/* SIZE SELECTION */}
           <div className="pdp-size-section">
@@ -2692,7 +2692,8 @@ function ProductPage() {
 
 function Auth({ register = false }) {
   const nav = useNavigate();
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", whatsappOptIn: false, emailOptIn: true });
+  const initialAuthForm = { name: "", email: "", phone: "", password: "", whatsappOptIn: false, emailOptIn: true };
+  const [form, setForm] = useState(initialAuthForm);
   const [otp, setOtp] = useState({ email: "" });
   const [challengeId, setChallengeId] = useState("");
   const [step, setStep] = useState(register ? "details" : "login");
@@ -2712,6 +2713,20 @@ function Auth({ register = false }) {
   const [devGoogleEmail, setDevGoogleEmail] = useState("user@gmail.com");
   const [devGoogleName, setDevGoogleName] = useState("Google User");
 
+  const resetAuthFormData = () => {
+    setForm(initialAuthForm);
+    setOtp({ email: "" });
+    setForgotOtp("");
+    setNewPassword("");
+    setShowPassword(false);
+    setShowNewPassword(false);
+  };
+
+  const showAuthError = (msg) => {
+    setError(msg);
+    resetAuthFormData();
+  };
+
   useEffect(() => {
     setStep(register ? "details" : "login");
     setError("");
@@ -2720,6 +2735,7 @@ function Auth({ register = false }) {
     setForgotMode(false);
     setForgotStep("email");
     setForgotMessage("");
+    resetAuthFormData();
   }, [register]);
 
   useEffect(() => {
@@ -2746,7 +2762,7 @@ function Auth({ register = false }) {
       sessionStorage.removeItem("enytm-after-login");
       nav(redirect, { replace: true });
     } catch (err) {
-      setError(err.message || "Google sign-in failed. Please try again.");
+      showAuthError(err.message || "Google sign-in failed. Please try again.");
     } finally {
       setGoogleLoading(false);
     }
@@ -2814,7 +2830,7 @@ function Auth({ register = false }) {
       setStep("otp");
       setSeconds(60);
     } catch (err) {
-      setError(err.message || "Could not send OTP.");
+      showAuthError(err.message || "Could not send OTP.");
     } finally {
       setSending(false);
     }
@@ -2833,7 +2849,7 @@ function Auth({ register = false }) {
       sessionStorage.removeItem("enytm-after-login");
       nav(redirect);
     } catch (err) {
-      setError(err.message || "Verification failed.");
+      showAuthError(err.message || "Verification failed.");
     } finally {
       setSending(false);
     }
@@ -2853,7 +2869,7 @@ function Auth({ register = false }) {
       setSeconds(60);
       setForgotMessage(data.message || "Reset code sent to your email.");
     } catch (err) {
-      setError(err.message || "Could not request password reset.");
+      showAuthError(err.message || "Could not request password reset.");
     } finally {
       setSending(false);
     }
@@ -2869,7 +2885,7 @@ function Auth({ register = false }) {
       setForgotMessage(data?.message || "Password updated successfully!");
       setForgotStep("done");
     } catch (err) {
-      setError(err.message || "Failed to reset password. Please check the code.");
+      showAuthError(err.message || "Failed to reset password. Please check the code.");
     } finally {
       setSending(false);
     }
@@ -2897,11 +2913,17 @@ function Auth({ register = false }) {
       sessionStorage.removeItem("enytm-after-login");
       nav(redirect, { replace: true });
     } catch (err) {
-      setError(err.message || "Login failed. Please try again.");
+      showAuthError(err.message || "Login failed. Please try again.");
     } finally {
       setSending(false);
     }
   };
+
+  const errorBanner = error ? (
+    <div className="error auth-error" role="alert" style={{ marginTop: "4px", marginBottom: "4px" }}>
+      {error}
+    </div>
+  ) : null;
 
   return (
     <main className="auth-page">
@@ -2927,8 +2949,6 @@ function Auth({ register = false }) {
                 : "Create an account for faster checkout, order history and saved products.")
               : "Login to continue to your ENYTM account."}
         </p>
-
-        {error && <div className="error auth-error" role="alert">{error}</div>}
 
         {!forgotMode && step !== "otp" && (
           <div className="google-auth-section">
@@ -2963,6 +2983,7 @@ function Auth({ register = false }) {
                 {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
+            {errorBanner}
             <label className="check auth-check">
               <input type="checkbox" checked={form.whatsappOptIn} onChange={e => update("whatsappOptIn", e.target.checked)} />
               <span>Receive order updates on WhatsApp.</span>
@@ -2981,6 +3002,7 @@ function Auth({ register = false }) {
           <form className="auth-form" onSubmit={verifyAndCreate}>
             <div className="otp-note">Enter the 6-digit code sent to your email. Your account will be created after the code is verified.</div>
             <input className="auth-input auth-otp-input" required inputMode="numeric" maxLength="6" pattern="[0-9]{6}" placeholder="Email OTP — 6 digits" value={otp.email} onChange={e => setOtp(o => ({ ...o, email: e.target.value.replace(/\D/g, "").slice(0, 6) }))} />
+            {errorBanner}
             <button disabled={sending} className="btn primary full auth-submit-btn">
               {sending ? "VERIFYING..." : "VERIFY & CREATE ACCOUNT"} <CheckCircle size={17} />
             </button>
@@ -3002,6 +3024,7 @@ function Auth({ register = false }) {
                 {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
+            {errorBanner}
             <div className="auth-forgot-row">
               <button type="button" className="text-link" onClick={() => { setForgotMode(true); setForgotStep("email"); setError(""); setForgotMessage("") }}>
                 Forgot password?
@@ -3016,6 +3039,7 @@ function Auth({ register = false }) {
         {!register && forgotMode && forgotStep === "email" && (
           <form className="auth-form" onSubmit={sendForgotOtp}>
             <input className="auth-input" required type="email" inputMode="email" autoComplete="email" placeholder="Registered email address" value={form.email} onChange={e => update("email", e.target.value)} />
+            {errorBanner}
             <button disabled={sending} className="btn primary full auth-submit-btn">
               {sending ? "SENDING CODE..." : "SEND RESET CODE"} <ArrowRight size={17} />
             </button>
@@ -3035,6 +3059,7 @@ function Auth({ register = false }) {
                 {showNewPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
+            {errorBanner}
             <button disabled={sending} className="btn primary full auth-submit-btn">
               {sending ? "UPDATING..." : "UPDATE PASSWORD"} <CheckCircle size={17} />
             </button>
@@ -3113,6 +3138,278 @@ function Auth({ register = false }) {
   );
 }
 
+const INDIAN_STATES_AND_UTS = [
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Chandigarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Jammu and Kashmir",
+  "Ladakh",
+  "Lakshadweep",
+  "Puducherry",
+];
+
+const INDIAN_CITIES_BY_STATE = {
+  "Andhra Pradesh": ["Visakhapatnam", "Vijayawada", "Guntur", "Nellore", "Kurnool", "Rajahmundry", "Tirupati", "Kakinada", "Kadapa", "Anantapur", "Eluru", "Ongole"],
+  "Arunachal Pradesh": ["Itanagar", "Naharlagun", "Pasighat", "Tawang", "Ziro", "Bomdila"],
+  "Assam": ["Guwahati", "Silchar", "Dibrugarh", "Jorhat", "Nagaon", "Tinsukia", "Tezpur", "Bongaigaon"],
+  "Bihar": ["Patna", "Gaya", "Bhagalpur", "Muzaffarpur", "Purnia", "Darbhanga", "Arrah", "Begusarai", "Katihar", "Munger", "Chhapra"],
+  "Chhattisgarh": ["Raipur", "Bhilai", "Bilaspur", "Korba", "Durg", "Rajnandgaon", "Jagdalpur", "Raigarh", "Ambikapur"],
+  "Goa": ["Panaji", "Margao", "Vasco da Gama", "Mapusa", "Ponda", "Calangute"],
+  "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot", "Bhavnagar", "Jamnagar", "Gandhinagar", "Junagadh", "Anand", "Navsari", "Morbi", "Bharuch", "Vapi"],
+  "Haryana": ["Gurugram", "Faridabad", "Panipat", "Ambala", "Karnal", "Hisar", "Rohtak", "Sonipat", "Panchkula", "Yamunanagar", "Rewari"],
+  "Himachal Pradesh": ["Shimla", "Manali", "Dharamshala", "Solan", "Mandi", "Kullu", "Palampur", "Baddi"],
+  "Jharkhand": ["Ranchi", "Jamshedpur", "Dhanbad", "Bokaro", "Deoghar", "Hazaribagh", "Giridih"],
+  "Karnataka": ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi", "Dharwad", "Belagavi", "Kalaburagi", "Davanagere", "Ballari", "Shivamogga", "Tumakuru", "Udupi"],
+  "Kerala": ["Kochi", "Thiruvananthapuram", "Kozhikode", "Thrissur", "Kollam", "Kannur", "Alappuzha", "Palakkad", "Kottayam", "Malappuram"],
+  "Madhya Pradesh": ["Indore", "Bhopal", "Jabalpur", "Gwalior", "Ujjain", "Sagar", "Dewas", "Satna", "Ratlam", "Rewa", "Singrauli"],
+  "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik", "Thane", "Chhatrapati Sambhajinagar", "Aurangabad", "Solapur", "Kolhapur", "Amravati", "Navi Mumbai", "Kalyan", "Dombivli", "Vasai-Virar", "Pimpri-Chinchwad", "Nanded", "Sangli", "Jalgaon", "Akola", "Latur", "Dhule", "Ahmednagar", "Chandrapur", "Parbhani", "Satara", "Ratnagiri", "Wardha", "Yavatmal", "Panvel", "Baramati", "Lonavala", "Alibag", "Karad", "Ichalkaranji", "Miraj", "Buldhana", "Gondia", "Beed"],
+  "Manipur": ["Imphal", "Thoubal", "Bishnupur", "Churachandpur", "Ukhrul"],
+  "Meghalaya": ["Shillong", "Tura", "Jowai", "Nongstoin"],
+  "Mizoram": ["Aizawl", "Lunglei", "Champhai", "Serchhip"],
+  "Nagaland": ["Kohima", "Dimapur", "Mokokchung", "Tuensang"],
+  "Odisha": ["Bhubaneswar", "Cuttack", "Rourkela", "Berhampur", "Sambalpur", "Puri", "Balasore", "Bhadrak"],
+  "Punjab": ["Ludhiana", "Amritsar", "Jalandhar", "Patiala", "Bathinda", "Mohali", "Pathankot", "Hoshiarpur", "Moga"],
+  "Rajasthan": ["Jaipur", "Jodhpur", "Udaipur", "Kota", "Bikaner", "Ajmer", "Bhilwara", "Alwar", "Sikar", "Bharatpur", "Sri Ganganagar"],
+  "Sikkim": ["Gangtok", "Namchi", "Gyalshing", "Mangan"],
+  "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli", "Erode", "Vellore", "Thoothukudi", "Thanjavur", "Hosur"],
+  "Telangana": ["Hyderabad", "Warangal", "Nizamabad", "Karimnagar", "Khammam", "Ramagundam", "Mahbubnagar", "Secunderabad"],
+  "Tripura": ["Agartala", "Udaipur", "Dharmanagar", "Kailashahar"],
+  "Uttar Pradesh": ["Lucknow", "Kanpur", "Noida", "Greater Noida", "Ghaziabad", "Varanasi", "Agra", "Prayagraj", "Meerut", "Bareilly", "Aligarh", "Moradabad", "Gorakhpur", "Jhansi", "Mathura", "Ayodhya"],
+  "Uttarakhand": ["Dehradun", "Haridwar", "Roorkee", "Haldwani", "Nainital", "Rishikesh", "Kashipur", "Rudrapur"],
+  "West Bengal": ["Kolkata", "Howrah", "Siliguri", "Durgapur", "Asansol", "Kharagpur", "Bardhaman", "Malda", "Darjeeling"],
+  "Andaman and Nicobar Islands": ["Port Blair", "Diglipur", "Car Nicobar"],
+  "Chandigarh": ["Chandigarh"],
+  "Dadra and Nagar Haveli and Daman and Diu": ["Daman", "Diu", "Silvassa"],
+  "Delhi": ["New Delhi", "Delhi", "Dwarka", "Rohini", "Saket", "Karol Bagh"],
+  "Jammu and Kashmir": ["Srinagar", "Jammu", "Anantnag", "Baramulla", "Udhampur", "Kathua"],
+  "Ladakh": ["Leh", "Kargil"],
+  "Lakshadweep": ["Kavaratti", "Agatti", "Minicoy"],
+  "Puducherry": ["Puducherry", "Karaikal", "Mahe", "Yanam"],
+};
+
+const ALL_INDIAN_CITIES = Array.from(new Set(Object.values(INDIAN_CITIES_BY_STATE).flat()));
+const CITY_TO_STATE_MAP = Object.entries(INDIAN_CITIES_BY_STATE).reduce((acc, [st, cities]) => {
+  cities.forEach((c) => {
+    const key = c.toLowerCase();
+    if (!acc[key]) acc[key] = st;
+  });
+  return acc;
+}, {});
+
+function filterRankedOptions(list, rawQuery) {
+  const query = String(rawQuery || "").trim().toLowerCase();
+  if (!query) return list;
+  const startsWith = [];
+  const wordStartsWith = [];
+  const contains = [];
+  for (const item of list) {
+    const lower = item.toLowerCase();
+    if (lower.startsWith(query)) {
+      startsWith.push(item);
+    } else if (lower.split(/\s+/).some((w) => w.startsWith(query))) {
+      wordStartsWith.push(item);
+    } else if (lower.includes(query)) {
+      contains.push(item);
+    }
+  }
+  return [...startsWith, ...wordStartsWith, ...contains];
+}
+
+function AutocompleteInput({
+  id,
+  value,
+  options,
+  onChange,
+  onSelectOption,
+  onBlur,
+  placeholder,
+  required = true,
+  minLength = 2,
+  title,
+}) {
+  const [open, setOpen] = useState(false);
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    setHighlightIdx(0);
+  }, [value, options.length]);
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, []);
+
+  const selectItem = (item) => {
+    onChange(item);
+    setOpen(false);
+    if (onSelectOption) onSelectOption(item);
+  };
+
+  return (
+    <div className="state-autocomplete-wrap" ref={wrapRef}>
+      <input
+        id={id}
+        required={required}
+        minLength={minLength}
+        pattern=".*\S.*"
+        title={title}
+        autoComplete="off"
+        role="combobox"
+        aria-expanded={open && options.length > 0}
+        aria-autocomplete="list"
+        placeholder={placeholder}
+        value={value || ""}
+        onFocus={() => setOpen(true)}
+        onBlur={(e) => {
+          if (onBlur) onBlur(e);
+        }}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            setOpen(true);
+            return;
+          }
+          if (!open || !options.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setHighlightIdx((i) => (i + 1) % options.length);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setHighlightIdx((i) => (i - 1 + options.length) % options.length);
+          } else if (e.key === "Enter") {
+            const picked = options[highlightIdx];
+            if (picked) {
+              e.preventDefault();
+              selectItem(picked);
+            }
+          } else if (e.key === "Escape") {
+            setOpen(false);
+          }
+        }}
+      />
+      {open && options.length > 0 && (
+        <ul className="state-autocomplete-menu" role="listbox">
+          {options.map((item, idx) => (
+            <li
+              key={item}
+              role="option"
+              aria-selected={idx === highlightIdx}
+              className={`state-autocomplete-option ${idx === highlightIdx ? "active" : ""}`}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                selectItem(item);
+              }}
+              onClick={() => selectItem(item)}
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function StateAutocompleteInput({ id, value, onChange, placeholder = "State *", required = true }) {
+  const suggestions = useMemo(() => filterRankedOptions(INDIAN_STATES_AND_UTS, value), [value]);
+  return (
+    <AutocompleteInput
+      id={id}
+      value={value}
+      options={suggestions}
+      onChange={onChange}
+      placeholder={placeholder}
+      required={required}
+    />
+  );
+}
+
+function CityAutocompleteInput({
+  id,
+  value,
+  stateValue,
+  onChange,
+  onSelectCity,
+  onBlur,
+  placeholder = "City *",
+  required = true,
+  title = "Please enter your city",
+}) {
+  const suggestions = useMemo(() => {
+    const matchedState = INDIAN_STATES_AND_UTS.find(
+      (s) => s.toLowerCase() === String(stateValue || "").trim().toLowerCase()
+    );
+    const stateCities = matchedState ? (INDIAN_CITIES_BY_STATE[matchedState] || []) : [];
+    const query = String(value || "").trim();
+    if (matchedState && !query) return stateCities;
+    if (matchedState && stateCities.length) {
+      const inState = filterRankedOptions(stateCities, query);
+      const inStateSet = new Set(inState.map((c) => c.toLowerCase()));
+      const rest = filterRankedOptions(
+        ALL_INDIAN_CITIES.filter((c) => !inStateSet.has(c.toLowerCase())),
+        query
+      );
+      return [...inState, ...rest].slice(0, 40);
+    }
+    return filterRankedOptions(ALL_INDIAN_CITIES, query).slice(0, 40);
+  }, [value, stateValue]);
+
+  return (
+    <AutocompleteInput
+      id={id}
+      value={value}
+      options={suggestions}
+      onChange={onChange}
+      onSelectOption={(chosen) => {
+        const inferredState = CITY_TO_STATE_MAP[String(chosen || "").toLowerCase()] || "";
+        if (onSelectCity) onSelectCity(chosen, inferredState);
+      }}
+      onBlur={onBlur}
+      placeholder={placeholder}
+      required={required}
+      title={title}
+    />
+  );
+}
+
 function AddressLookupFields({ form, setForm, setError, compact = false }) {
   const [cityOptions, setCityOptions] = useState([]);
   const [lookupBusy, setLookupBusy] = useState(false);
@@ -3133,8 +3430,8 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
     } catch (e) { setLookupMessage(e.message || "Could not find this pincode. You can enter city/state manually."); }
     finally { setPincodeBusy(false); }
   };
-  const lookupCity = async () => {
-    const city = String(form.city || "").trim();
+  const lookupCity = async (overrideCity = null) => {
+    const city = String(typeof overrideCity === "string" ? overrideCity : form.city || "").trim();
     if (city.length < 2) { setLookupMessage("Enter a city name first."); return; }
     setLookupBusy(true); setLookupMessage("");
     try {
@@ -3180,51 +3477,47 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
         onChange={e => update("phone", e.target.value.replace(/\D/g, "").slice(-10))}
       />
     </div>
-    <div className="checkout-field wide">
-      <label htmlFor="checkout-address">DELIVERY ADDRESS <span className="req-star" aria-hidden="true">*</span></label>
-      <input
-        id="checkout-address"
+    <div className="checkout-field">
+      <label htmlFor="checkout-state">STATE <span className="req-star" aria-hidden="true">*</span></label>
+      <StateAutocompleteInput
+        id="checkout-state"
         required
-        minLength={3}
-        pattern=".*\S.*"
-        autoComplete="street-address"
-        placeholder="Flat / House / Street / Area *"
-        value={form.address || ""}
-        onChange={e => update("address", e.target.value)}
+        placeholder="State *"
+        value={form.state || ""}
+        onChange={(val) => update("state", val)}
       />
     </div>
     <div className="checkout-field">
       <label htmlFor="checkout-city">CITY <span className="req-star" aria-hidden="true">*</span></label>
       <div className="address-city-row">
-        <input
+        <CityAutocompleteInput
           id="checkout-city"
           required
-          minLength={2}
-          pattern=".*\S.*"
-          title="Please enter your city"
-          autoComplete="address-level2"
           placeholder="City *"
+          stateValue={form.state || ""}
           value={form.city || ""}
-          onChange={e => { update("city", e.target.value); setCityOptions([]); setLookupMessage(""); if (cityTimer.current) clearTimeout(cityTimer.current); const val = e.target.value; if (val.trim().length >= 3) cityTimer.current = setTimeout(() => lookupCity(), 650) }}
+          onChange={(val) => {
+            update("city", val);
+            setCityOptions([]);
+            setLookupMessage("");
+            if (cityTimer.current) clearTimeout(cityTimer.current);
+            if (String(val || "").trim().length >= 3) {
+              cityTimer.current = setTimeout(() => lookupCity(val), 650);
+            }
+          }}
+          onSelectCity={(chosen, inferredState) => {
+            if (cityTimer.current) clearTimeout(cityTimer.current);
+            if (!String(form.state || "").trim() && inferredState) {
+              update("state", inferredState);
+            }
+            lookupCity(chosen);
+          }}
           onBlur={() => { if (String(form.city || "").trim().length >= 2) lookupCity() }}
         />
-        <button type="button" className="address-mini-btn" onClick={lookupCity} disabled={lookupBusy}>{lookupBusy ? "SEARCHING..." : "FIND PINCODE"}</button>
+        <button type="button" className="address-mini-btn" onClick={() => lookupCity()} disabled={lookupBusy}>{lookupBusy ? "SEARCHING..." : "FIND PINCODE"}</button>
       </div>
     </div>
     {cityOptions.length > 1 && <select className="wide address-select" value={form.pincode || ""} onChange={e => lookupPincode(e.target.value)}><option value="">SELECT PINCODE FOR {String(form.city || "").toUpperCase()}</option>{cityOptions.map((x, i) => <option key={`${x.pincode}-${i}`} value={x.pincode}>{x.pincode}{x.postOffice ? ` — ${x.postOffice}` : ""}{x.district ? ` · ${x.district}` : ""}</option>)}</select>}
-    <div className="checkout-field">
-      <label htmlFor="checkout-state">STATE <span className="req-star" aria-hidden="true">*</span></label>
-      <input
-        id="checkout-state"
-        required
-        minLength={2}
-        pattern=".*\S.*"
-        autoComplete="address-level1"
-        placeholder="State *"
-        value={form.state || ""}
-        onChange={e => update("state", e.target.value)}
-      />
-    </div>
     <div className="checkout-field">
       <label htmlFor="checkout-pincode">PINCODE <span className="req-star" aria-hidden="true">*</span></label>
       <div className="pincode-control">
@@ -3245,6 +3538,19 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
       </div>
     </div>
     {lookupMessage && <div className={`wide lookup-message ${lookupMessage.startsWith("✓") ? "success" : ""}`}>{lookupMessage}</div>}
+    <div className="checkout-field wide">
+      <label htmlFor="checkout-address">DELIVERY ADDRESS <span className="req-star" aria-hidden="true">*</span></label>
+      <input
+        id="checkout-address"
+        required
+        minLength={3}
+        pattern=".*\S.*"
+        autoComplete="street-address"
+        placeholder="Flat / House / Street / Area *"
+        value={form.address || ""}
+        onChange={e => update("address", e.target.value)}
+      />
+    </div>
   </>
 }
 
@@ -4869,6 +5175,7 @@ function Account() {
   const [profileEditing, setProfileEditing] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
+  const [profileMessageType, setProfileMessageType] = useState("success");
   const [profileForm, setProfileForm] = useState({
     name: cachedUser?.name || "",
     phone: cachedUser?.phone || "",
@@ -5024,8 +5331,10 @@ function Account() {
       setUser(updated);
       setProfileForm({ name: updated.name || "", phone: updated.phone || "", whatsappOptIn: Boolean(updated.whatsappOptIn), emailOptIn: updated.emailOptIn !== false });
       setProfileEditing(false);
+      setProfileMessageType("success");
       setProfileMessage("Profile updated successfully.");
     } catch (error) {
+      setProfileMessageType("error");
       setProfileMessage(error.message || "Could not update your profile.");
     } finally { setProfileSaving(false); }
   };
@@ -5403,33 +5712,31 @@ function Account() {
               />
             </div>
 
-            <div className="modern-input-field wide">
-              <label>STREET ADDRESS</label>
-              <input
+            <div className="modern-input-field">
+              <label>STATE</label>
+              <StateAutocompleteInput
                 required
-                placeholder="House / Flat / Block No., Apartment, Street name"
-                value={addressForm.address}
-                onChange={e => setAddressForm({ ...addressForm, address: e.target.value })}
+                placeholder="e.g. Maharashtra"
+                value={addressForm.state}
+                onChange={(val) => setAddressForm({ ...addressForm, state: val })}
               />
             </div>
 
             <div className="modern-input-field">
               <label>CITY</label>
-              <input
+              <CityAutocompleteInput
                 required
                 placeholder="e.g. Pune"
+                stateValue={addressForm.state}
                 value={addressForm.city}
-                onChange={e => setAddressForm({ ...addressForm, city: e.target.value })}
-              />
-            </div>
-
-            <div className="modern-input-field">
-              <label>STATE</label>
-              <input
-                required
-                placeholder="e.g. Maharashtra"
-                value={addressForm.state}
-                onChange={e => setAddressForm({ ...addressForm, state: e.target.value })}
+                onChange={(val) => setAddressForm({ ...addressForm, city: val })}
+                onSelectCity={(chosen, inferredState) => {
+                  setAddressForm((prev) => ({
+                    ...prev,
+                    city: chosen,
+                    state: String(prev.state || "").trim() ? prev.state : inferredState || prev.state,
+                  }));
+                }}
               />
             </div>
 
@@ -5447,6 +5754,16 @@ function Account() {
                     pincode: e.target.value.replace(/\D/g, "").slice(0, 6)
                   })
                 }
+              />
+            </div>
+
+            <div className="modern-input-field wide">
+              <label>STREET ADDRESS</label>
+              <input
+                required
+                placeholder="House / Flat / Block No., Apartment, Street name"
+                value={addressForm.address}
+                onChange={e => setAddressForm({ ...addressForm, address: e.target.value })}
               />
             </div>
 
@@ -5621,7 +5938,11 @@ function Account() {
             <Pencil size={14} /> {profileEditing ? "CLOSE EDIT" : "EDIT PROFILE"}
           </button>
 
-          {profileMessage && <p className="profile-feedback" role="status">{profileMessage}</p>}
+          {profileMessage && (
+            <p className={`profile-feedback ${profileMessageType}`} role="status">
+              {profileMessage}
+            </p>
+          )}
           {profileEditing && (
             <form className="profile-edit-form" onSubmit={saveProfile}>
               <label>FULL NAME<input required maxLength={80} value={profileForm.name} onChange={e => setProfileForm(v => ({ ...v, name: e.target.value }))} /></label>
