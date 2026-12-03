@@ -719,3 +719,178 @@
     padding: 20px 16px 24px !important;
   }
 }
+
+/* Inline accordion panel directly beneath clicked account menu tab on mobile */
+.profile-menu-item .menu-chevron {
+  transition: transform 0.2s ease !important;
+}
+
+.profile-menu-item .menu-chevron.rotated {
+  transform: rotate(90deg) !important;
+}
+
+.profile-menu-item.active {
+  border-color: rgba(212, 184, 134, 0.55) !important;
+  background: rgba(212, 184, 134, 0.08) !important;
+}
+
+.account-inline-panel {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: -4px 0 8px !important;
+  padding: 18px 14px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(212, 184, 134, 0.28) !important;
+  background: #0c0b0a !important;
+}
+
+.account-inline-panel .orders-title {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  padding-bottom: 16px !important;
+}
+
+.account-inline-panel .orders-header-actions {
+  width: 100% !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.account-inline-panel .empty-orders {
+  padding: 22px 10px !important;
+}
+
+/* Clickable product image & title inside Shopping Bag */
+.cart-item-img-link {
+  display: block !important;
+  line-height: 0 !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+}
+
+.cart-item-title-link {
+  display: inline-block !important;
+  color: inherit !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+}
+
+.cart-item-title-link:hover h3 {
+  color: #e6cfa9 !important;
+}
+
+/* Floating WhatsApp assistance button visibility above Customize sticky bar */
+.whatsapp-float {
+  z-index: 99999 !important;
+  border: 1.5px solid #25D366 !important;
+  background: #000000 !important;
+}
+
+@media (max-width: 768px) {
+  .whatsapp-float {
+    z-index: 99999 !important;
+    width: 52px !important;
+    height: 52px !important;
+    right: 14px !important;
+    bottom: 20px !important;
+  }
+
+  .whatsapp-float.whatsapp-float-customize {
+    bottom: 84px !important;
+  }
+}
+
+/* Complete T-Shirt Design upload placement & symmetric 6-option grid */
+.placement-icons-row.six-options {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+@media (max-width: 520px) {
+  .placement-icons-row.six-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+}
+
+.complete-tee-stage-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+
+.complete-multi-upload-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.complete-multi-upload-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  max-height: 230px !important;
+  overflow-y: auto !important;
+}
+
+.complete-file-row {
+  transition: border-color 0.18s ease, background 0.18s ease !important;
+}
+
+.complete-file-row.is-active-preview {
+  border-color: rgba(215, 188, 152, 0.7) !important;
+  background: rgba(215, 188, 152, 0.08) !important;
+}
+
+.complete-add-more-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  padding: 10px 14px !important;
+  border-radius: 10px !important;
+  background: rgba(215, 188, 152, 0.1) !important;
+  border: 1px dashed rgba(215, 188, 152, 0.45) !important;
+  color: #e6cfa9 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  cursor: pointer !important;
+  transition: background 0.18s ease, border-color 0.18s ease !important;
+}
+
+.complete-add-more-btn:hover {
+  background: rgba(215, 188, 152, 0.18) !important;
+  border-color: #d7bc98 !important;
+}
+
+.confirm-complete-grid {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+}
+
+.confirm-complete-grid .mini-tee-frame img {
+  object-fit: contain !important;
+}
+
+.current-target-switch {
+  cursor: pointer !important;
+  transition: background 0.18s ease, border-color 0.18s ease !important;
+}
+
+.current-target-switch:hover {
+  background: rgba(215, 188, 152, 0.22) !important;
+  border-color: rgba(215, 188, 152, 0.6) !important;
+}
+
+.current-target-switch.is-complete {
+  background: rgba(37, 211, 102, 0.15) !important;
+  border-color: rgba(37, 211, 102, 0.45) !important;
+  color: #86efac !important;
+}
+
+
+
+

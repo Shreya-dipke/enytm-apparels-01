@@ -189,21 +189,107 @@ function totals(items) {
 }
 
 async function sendEmail(to, subject, html) {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS || !to) {
+  if (!to) return { skipped: true };
+
+  const fromAddress = process.env.MAIL_FROM || process.env.SMTP_USER || "ENYTM Apparels <onboarding@resend.dev>";
+
+  // 1. Prefer HTTPS Email APIs (Render/Vercel-friendly; never blocked by outbound SMTP port restrictions)
+  if (process.env.RESEND_API_KEY) {
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: fromAddress, to: [to], subject, html }),
+    });
+    const resData = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(resData?.message || `Resend email failed (${resp.status}).`);
+    }
+    return { sent: true, provider: "resend" };
+  }
+
+  if (process.env.BREVO_API_KEY) {
+    const senderEmail = (process.env.MAIL_FROM || process.env.SMTP_USER || "").replace(/^.*<([^>]+)>.*$/, "$1").trim();
+    const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": process.env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: "ENYTM APPARELS", email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
+    });
+    const resData = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(resData?.message || `Brevo email failed (${resp.status}).`);
+    }
+    return { sent: true, provider: "brevo" };
+  }
+
+  // 2. Fallback to SMTP (with timeouts + automatic port 587 STARTTLS retry if 465 is blocked)
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
     if (String(process.env.OTP_DEV_MODE) === "true") {
       console.log(`[ENYTM DEV EMAIL] To: ${to} | Subject: ${subject} | ${html.replace(/<[^>]*>/g, " ")}`);
       return { dev: true };
     }
     return { skipped: true };
   }
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 465),
-    secure: String(process.env.SMTP_SECURE || "true") === "true",
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-  });
-  await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, html });
-  return { sent: true };
+
+  const primaryPort = Number(process.env.SMTP_PORT || 465);
+  const primarySecure = process.env.SMTP_SECURE !== undefined
+    ? String(process.env.SMTP_SECURE) === "true" && primaryPort !== 587
+    : primaryPort === 465;
+
+  const trySmtp = async (port, secure) => {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+    });
+    await transporter.sendMail({
+      from: process.env.MAIL_FROM || process.env.SMTP_USER,
+      to,
+      subject,
+      html,
+    });
+  };
+
+  try {
+    await trySmtp(primaryPort, primarySecure);
+    return { sent: true, provider: "smtp" };
+  } catch (err) {
+    const code = err?.code || "";
+    const isNetworkBlock = code === "ETIMEDOUT" || code === "ECONNREFUSED" || code === "ESOCKET" || /timeout|greeting/i.test(err?.message || "");
+    if (primaryPort === 465 && isNetworkBlock) {
+      try {
+        await trySmtp(587, false);
+        return { sent: true, provider: "smtp-587" };
+      } catch (fallbackErr) {
+        if (String(process.env.OTP_DEV_MODE) === "true") {
+          console.warn(`[ENYTM DEV EMAIL FALLBACK] SMTP failed (${fallbackErr.message}); continuing in dev mode.`);
+          return { dev: true };
+        }
+        throw new Error(
+          `SMTP blocked or unreachable on host (${fallbackErr.message}). Configure RESEND_API_KEY or BREVO_API_KEY in environment variables for cloud hosting.`
+        );
+      }
+    }
+    if (String(process.env.OTP_DEV_MODE) === "true") {
+      console.warn(`[ENYTM DEV EMAIL FALLBACK] SMTP failed (${err.message}); continuing in dev mode.`);
+      return { dev: true };
+    }
+    throw err;
+  }
 }
 
 function normalizeIndianPhone(value) {
@@ -770,6 +856,9 @@ app.get("/api/settings", async (req, res) => {
 
 
 app.post("/api/auth/register/send-otp", async (req, res) => {
+  try { await db.read(["users", "pendingOtps"], true); } catch (e) {}
+  if (!Array.isArray(db.data.users)) db.data.users = [];
+  if (!Array.isArray(db.data.pendingOtps)) db.data.pendingOtps = [];
   const { name, email, phone, password } = req.body;
   const normalizedEmail = String(email || "").trim().toLowerCase();
   const normalizedPhone = normalizeIndianPhone(phone);
@@ -861,7 +950,7 @@ app.post("/api/auth/register/send-otp", async (req, res) => {
       x => x.email !== normalizedEmail
     );
     db.data.pendingOtps.push(challenge);
-    await db.write();
+    await db.write(["pendingOtps"]);
 
     if (process.env.OTP_DEV_MODE === "true") {
       console.log(`[ENYTM DEV OTP] ${normalizedEmail}: ${emailOtp}`);
@@ -880,6 +969,9 @@ app.post("/api/auth/register/send-otp", async (req, res) => {
 });
 
 app.post("/api/auth/register/verify-otp", async (req, res) => {
+  try { await db.read(["users", "pendingOtps"], true); } catch (e) {}
+  if (!Array.isArray(db.data.users)) db.data.users = [];
+  if (!Array.isArray(db.data.pendingOtps)) db.data.pendingOtps = [];
   const {
     challengeId,
     emailOtp,
@@ -901,7 +993,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
     db.data.pendingOtps = db.data.pendingOtps.filter(
       x => x.id !== challengeId
     );
-    await db.write();
+    await db.write(["pendingOtps"]);
 
     return res.status(400).json({
       message: "Email OTP expired. Please request a new one."
@@ -916,7 +1008,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
 
   if (otpHash(String(emailOtp || "")) !== challenge.emailOtpHash) {
     challenge.attempts += 1;
-    await db.write();
+    await db.write(["pendingOtps"]);
 
     return res.status(400).json({
       message: "Incorrect email OTP. Please check the code and try again."
@@ -929,7 +1021,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
     db.data.pendingOtps = db.data.pendingOtps.filter(
       x => x.id !== challengeId
     );
-    await db.write();
+    await db.write(["pendingOtps"]);
 
     return res.status(409).json({
       message: "This email is already registered. Please login instead."
@@ -942,7 +1034,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
     db.data.pendingOtps = db.data.pendingOtps.filter(
       x => x.id !== challengeId
     );
-    await db.write();
+    await db.write(["pendingOtps"]);
 
     return res.status(409).json({
       message: "This mobile number is already registered. Please login instead."
@@ -1032,6 +1124,8 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
 
 
 app.post("/api/auth/password-reset/send-otp", async (req, res) => {
+  try { await db.read(["users", "passwordResetOtps"], true); } catch (e) {}
+  if (!Array.isArray(db.data.users)) db.data.users = [];
   const email = String(req.body.email || "").trim().toLowerCase();
   if (!validEmail(email)) return res.status(400).json({ message: "Please enter a valid email address." });
   const user = db.data.users.find(u => String(u.email).toLowerCase() === email);
@@ -1048,7 +1142,7 @@ app.post("/api/auth/password-reset/send-otp", async (req, res) => {
     if (result.skipped && String(process.env.OTP_DEV_MODE) !== "true") throw new Error("Password reset email is not configured.");
     db.data.passwordResetOtps = db.data.passwordResetOtps.filter(x => x.email !== email);
     db.data.passwordResetOtps.push({ id: challengeId, email, codeHash: otpHash(code), attempts: 0, createdAt: now, expiresAt: now + 10 * 60 * 1000 });
-    await db.write();
+    await db.write(["passwordResetOtps"]);
     if (String(process.env.OTP_DEV_MODE) === "true") console.log(`[ENYTM DEV PASSWORD RESET] ${email}: ${code}`);
     return res.json({ challengeId, message: "If that email is registered, a reset code has been sent." });
   } catch (e) {
@@ -1057,6 +1151,8 @@ app.post("/api/auth/password-reset/send-otp", async (req, res) => {
 });
 
 app.post("/api/auth/password-reset/confirm", async (req, res) => {
+  try { await db.read(["users", "passwordResetOtps"], true); } catch (e) {}
+  if (!Array.isArray(db.data.users)) db.data.users = [];
   const { challengeId, otp, password } = req.body;
   if (String(password || "").length < 8) return res.status(400).json({ message: "Your new password must be at least 8 characters." });
   db.data.passwordResetOtps ||= [];
@@ -1064,14 +1160,14 @@ app.post("/api/auth/password-reset/confirm", async (req, res) => {
   if (!challenge || Date.now() > challenge.expiresAt) return res.status(400).json({ message: "Reset code expired. Please request another code." });
   if (challenge.attempts >= 5) return res.status(429).json({ message: "Too many attempts. Request a new reset code." });
   if (otpHash(String(otp || "")) !== challenge.codeHash) {
-    challenge.attempts += 1; await db.write();
+    challenge.attempts += 1; await db.write(["passwordResetOtps"]);
     return res.status(400).json({ message: "Incorrect reset code." });
   }
   const user = db.data.users.find(u => String(u.email).toLowerCase() === challenge.email);
   if (!user) return res.status(400).json({ message: "Could not reset password. Please request a new code." });
   user.passwordHash = await bcrypt.hash(String(password), 12);
   db.data.passwordResetOtps = db.data.passwordResetOtps.filter(x => x.id !== challengeId);
-  await db.write();
+  await db.write(["users", "passwordResetOtps"]);
   return res.json({ message: "Password updated successfully." });
 });
 
