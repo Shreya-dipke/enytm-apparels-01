@@ -19801,6 +19801,59 @@ a.btn.outline {
   background: rgba(216, 190, 155, 0.05) !important;
 }
 
+.config-design-row.upload-split-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+
+.upload-or-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 22px;
+  color: #8f887d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.upload-or-col::before,
+.upload-or-col::after {
+  content: "";
+  width: 1px;
+  flex: 1;
+  min-height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.upload-dropzone-complete {
+  border-color: rgba(216, 190, 155, 0.3) !important;
+  background: rgba(216, 190, 155, 0.03) !important;
+}
+
+@media (max-width: 768px) {
+  .config-design-row.upload-split-row {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .upload-or-col {
+    flex-direction: row;
+    padding-top: 0;
+  }
+
+  .upload-or-col::before,
+  .upload-or-col::after {
+    width: auto;
+    height: 1px;
+    min-height: 1px;
+  }
+}
+
 .upload-prompt-text {
   font-size: 12px !important;
   font-weight: 600 !important;
@@ -21302,6 +21355,59 @@ a.btn.outline {
 .upload-dropzone-v2.is-dragging {
   border-color: #d8be9b !important;
   background: rgba(216, 190, 155, 0.05) !important;
+}
+
+.config-design-row.upload-split-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+
+.upload-or-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 22px;
+  color: #8f887d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.upload-or-col::before,
+.upload-or-col::after {
+  content: "";
+  width: 1px;
+  flex: 1;
+  min-height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.upload-dropzone-complete {
+  border-color: rgba(216, 190, 155, 0.3) !important;
+  background: rgba(216, 190, 155, 0.03) !important;
+}
+
+@media (max-width: 768px) {
+  .config-design-row.upload-split-row {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .upload-or-col {
+    flex-direction: row;
+    padding-top: 0;
+  }
+
+  .upload-or-col::before,
+  .upload-or-col::after {
+    width: auto;
+    height: 1px;
+    min-height: 1px;
+  }
 }
 
 .upload-prompt-text {
@@ -22868,9 +22974,10 @@ a.btn.outline {
   backdrop-filter: blur(8px) !important;
   z-index: 1000 !important;
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
-  padding: 20px !important;
+  padding: 16px !important;
+  overflow-y: auto !important;
   box-sizing: border-box !important;
 }
 
@@ -22879,9 +22986,13 @@ a.btn.outline {
   background: #141414 !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 18px !important;
-  padding: 24px !important;
+  padding: 22px !important;
+  margin: auto 0 !important;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8) !important;
-  max-width: 520px !important;
+  max-width: 540px !important;
+  max-height: calc(100vh - 32px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
   width: 100% !important;
   box-sizing: border-box !important;
   animation: modalScaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -22953,6 +23064,7 @@ a.btn.outline {
 .mini-tee-frame {
   position: relative !important;
   width: 100% !important;
+  max-height: 210px !important;
   aspect-ratio: 1 / 1 !important;
   background: #0d0c0b !important;
   border-radius: 10px !important;
@@ -22966,7 +23078,7 @@ a.btn.outline {
 .mini-tee-frame img {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
 }
 
 .mini-overlay {
@@ -23016,6 +23128,94 @@ a.btn.outline {
   flex-direction: column !important;
   gap: 6px !important;
   margin-bottom: 14px !important;
+}
+
+.confirm-customer-box {
+  background: #101010 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 14px !important;
+}
+
+.confirm-customer-heading {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.16em !important;
+  color: #d8be9b !important;
+  margin-bottom: 10px !important;
+}
+
+.confirm-customer-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.confirm-customer-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+.confirm-customer-field.confirm-customer-full {
+  grid-column: 1 / -1 !important;
+}
+
+.confirm-customer-field span {
+  font-size: 11px !important;
+  color: #b8b1a6 !important;
+  font-weight: 600 !important;
+}
+
+.confirm-customer-field input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: #181715 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 8px !important;
+  padding: 9px 11px !important;
+  color: #ffffff !important;
+  font-size: 12.5px !important;
+  outline: none !important;
+  transition: border-color 0.2s ease !important;
+}
+
+.confirm-customer-field input:focus {
+  border-color: #d8be9b !important;
+}
+
+.confirm-customer-error {
+  margin: 8px 0 0 !important;
+  color: #f87171 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.customize-price-notice {
+  margin-top: 8px !important;
+  padding: 9px 12px !important;
+  border-radius: 8px !important;
+  background: rgba(216, 190, 155, 0.08) !important;
+  border: 1px solid rgba(216, 190, 155, 0.3) !important;
+  color: #e6c69c !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+}
+
+.customize-price-notice strong {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.customize-price-notice.in-modal {
+  margin-top: 6px !important;
+}
+
+@media (max-width: 560px) {
+  .confirm-customer-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 .spec-row {
@@ -25185,4 +25385,23 @@ a.btn.outline {
     font-size: 10.5px !important;
     letter-spacing: 0.11em !important;
   }
+}
+
+.whatsapp-float-help {
+  position: absolute !important;
+  bottom: calc(100% + 6px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: rgba(12, 12, 12, 0.94) !important;
+  color: #e6c69c !important;
+  border: 1px solid rgba(37, 211, 102, 0.55) !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.14em !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  pointer-events: auto !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
 }

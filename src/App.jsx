@@ -2476,13 +2476,13 @@ function ProductPage() {
               </div>
             )}
 
-            {/* MODEL REFERENCE & COLOR DISCLAIMER */}
+            {/* SIZE RECOMMENDATION & FIT DISCLAIMER */}
             <div className="pdp-model-ref-disclaimer">
               <p className="pdp-model-info">
-                <strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.
+                <strong>Size Recommendation:</strong> For individuals around 5'8" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.
               </p>
               <p className="pdp-disclaimer-info">
-                <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.
+                <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.
               </p>
             </div>
           </div>
@@ -2555,15 +2555,15 @@ function ProductPage() {
                 <p>{product.description || "Crafted for comfort and daily wear with an architectural cut and clean finishes."}</p>
                 <div className="pdp-model-ref-disclaimer in-accordion">
                   <p className="pdp-model-info">
-                    <strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.
+                    <strong>Size Recommendation:</strong> For individuals around 5'8" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.
                   </p>
                   <p className="pdp-disclaimer-info">
-                    <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.
+                    <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.
                   </p>
                 </div>
                 <div className="product-specs-banner-wrap">
                   <img
-                    src="/enytm-product-specs.jpg"
+                    src="/enytm-product-specs.jpg?v=2"
                     alt="ENYTM Boxy Fit Oversized T-Shirt - 240 GSM Heavyweight Fabric & Specifications"
                     className="product-specs-banner-img"
                     loading="lazy"
@@ -4418,21 +4418,21 @@ function OrderDetails() {
               {(order.items || []).map((item, idx) => {
                 const productHref = getItemProductHref(item);
                 return (
-                <article
-                  className="order-item-detail order-item-clickable"
-                  key={`${item.productId}-${idx}`}
-                  onClick={(e) => { if (!e.target.closest("a, button")) nav(productHref); }}
-                >
-                  <Link to={productHref} aria-label={`View ${item.name}`}>
-                    <img src={normalizeImageUrl(item.image) || item.image} alt={item.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/enytm-brand-logo.png"; }} />
-                  </Link>
-                  <div className="order-item-copy">
-                    <Link to={productHref} className="order-item-title-link"><h3>{item.name}</h3></Link>
-                    <p>Size: <b>{item.size || "—"}</b> · Qty: <b>{item.qty}</b></p>
-                    <p className="muted">₹{Number(item.price).toLocaleString("en-IN")} each</p>
-                  </div>
-                  <strong>₹{(Number(item.price) * Number(item.qty)).toLocaleString("en-IN")}</strong>
-                </article>
+                  <article
+                    className="order-item-detail order-item-clickable"
+                    key={`${item.productId}-${idx}`}
+                    onClick={(e) => { if (!e.target.closest("a, button")) nav(productHref); }}
+                  >
+                    <Link to={productHref} aria-label={`View ${item.name}`}>
+                      <img src={normalizeImageUrl(item.image) || item.image} alt={item.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/enytm-brand-logo.png"; }} />
+                    </Link>
+                    <div className="order-item-copy">
+                      <Link to={productHref} className="order-item-title-link"><h3>{item.name}</h3></Link>
+                      <p>Size: <b>{item.size || "—"}</b> · Qty: <b>{item.qty}</b></p>
+                      <p className="muted">₹{Number(item.price).toLocaleString("en-IN")} each</p>
+                    </div>
+                    <strong>₹{(Number(item.price) * Number(item.qty)).toLocaleString("en-IN")}</strong>
+                  </article>
                 );
               })}
             </div>
@@ -4507,21 +4507,21 @@ function OrderDetails() {
               {(order.items || []).map((item, idx) => {
                 const productHref = getItemProductHref(item);
                 return (
-                <article
-                  className="order-item-detail order-item-clickable"
-                  key={`${item.productId}-${idx}`}
-                  onClick={(e) => { if (!e.target.closest("a, button")) nav(productHref); }}
-                >
-                  <Link to={productHref} aria-label={`View ${item.name}`}>
-                    <img src={normalizeImageUrl(item.image) || item.image} alt={item.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/enytm-brand-logo.png"; }} />
-                  </Link>
-                  <div className="order-item-copy">
-                    <Link to={productHref} className="order-item-title-link"><h3>{item.name}</h3></Link>
-                    <p>Size: <b>{item.size || "—"}</b> · Qty: <b>{item.qty}</b></p>
-                    <p className="muted">₹{Number(item.price).toLocaleString("en-IN")} each</p>
-                  </div>
-                  <strong>₹{(Number(item.price) * Number(item.qty)).toLocaleString("en-IN")}</strong>
-                </article>
+                  <article
+                    className="order-item-detail order-item-clickable"
+                    key={`${item.productId}-${idx}`}
+                    onClick={(e) => { if (!e.target.closest("a, button")) nav(productHref); }}
+                  >
+                    <Link to={productHref} aria-label={`View ${item.name}`}>
+                      <img src={normalizeImageUrl(item.image) || item.image} alt={item.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/enytm-brand-logo.png"; }} />
+                    </Link>
+                    <div className="order-item-copy">
+                      <Link to={productHref} className="order-item-title-link"><h3>{item.name}</h3></Link>
+                      <p>Size: <b>{item.size || "—"}</b> · Qty: <b>{item.qty}</b></p>
+                      <p className="muted">₹{Number(item.price).toLocaleString("en-IN")} each</p>
+                    </div>
+                    <strong>₹{(Number(item.price) * Number(item.qty)).toLocaleString("en-IN")}</strong>
+                  </article>
                 );
               })}
             </div>
@@ -4738,40 +4738,40 @@ function OrderSuccess() {
               {(order.items || []).map((item, idx) => {
                 const productHref = getItemProductHref(item);
                 return (
-                <div
-                  className="order-success-item-row order-item-clickable"
-                  key={`${item.productId}-${idx}`}
-                  onClick={(e) => { if (!e.target.closest("a, button")) nav(productHref); }}
-                >
-                  <Link to={productHref} aria-label={`View ${item.name}`} style={{ flexShrink: 0, display: "block" }}>
-                    <img src={normalizeImageUrl(item.image) || item.image} alt={item.name} className="order-success-item-img" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/enytm-brand-logo.png"; }} />
-                  </Link>
-                  <div className="order-success-item-info">
-                    <Link to={productHref} className="order-item-title-link">
-                      <h4>{item.name}</h4>
+                  <div
+                    className="order-success-item-row order-item-clickable"
+                    key={`${item.productId}-${idx}`}
+                    onClick={(e) => { if (!e.target.closest("a, button")) nav(productHref); }}
+                  >
+                    <Link to={productHref} aria-label={`View ${item.name}`} style={{ flexShrink: 0, display: "block" }}>
+                      <img src={normalizeImageUrl(item.image) || item.image} alt={item.name} className="order-success-item-img" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/enytm-brand-logo.png"; }} />
                     </Link>
-                    <p className="order-success-item-meta">
-                      Size: <b>{item.size || "Standard"}</b> · Qty: <b>{item.qty}</b>
-                    </p>
-                    <span className="order-success-item-price">
-                      ₹{Number(item.price || 0).toLocaleString("en-IN")}
-                    </span>
-                    {String(order.status).toLowerCase() === "delivered" && (
-                      <div style={{ marginTop: 8 }}>
-                        <button
-                          type="button"
-                          className="btn-order-review"
-                          onClick={(e) => { e.stopPropagation(); setReviewModalTarget({ item, order }); }}
-                        >
-                          <Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review Product
-                        </button>
-                      </div>
-                    )}
+                    <div className="order-success-item-info">
+                      <Link to={productHref} className="order-item-title-link">
+                        <h4>{item.name}</h4>
+                      </Link>
+                      <p className="order-success-item-meta">
+                        Size: <b>{item.size || "Standard"}</b> · Qty: <b>{item.qty}</b>
+                      </p>
+                      <span className="order-success-item-price">
+                        ₹{Number(item.price || 0).toLocaleString("en-IN")}
+                      </span>
+                      {String(order.status).toLowerCase() === "delivered" && (
+                        <div style={{ marginTop: 8 }}>
+                          <button
+                            type="button"
+                            className="btn-order-review"
+                            onClick={(e) => { e.stopPropagation(); setReviewModalTarget({ item, order }); }}
+                          >
+                            <Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review Product
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <strong className="order-success-item-total">
+                      ₹{(Number(item.price || 0) * Number(item.qty || 1)).toLocaleString("en-IN")}
+                    </strong>
                   </div>
-                  <strong className="order-success-item-total">
-                    ₹{(Number(item.price || 0) * Number(item.qty || 1)).toLocaleString("en-IN")}
-                  </strong>
-                </div>
                 );
               })}
             </div>
@@ -7120,13 +7120,22 @@ function CustomizeTeePage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [hasConfirmedCheckbox, setHasConfirmedCheckbox] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isCompleteDragging, setIsCompleteDragging] = useState(false);
   const [addedToast, setAddedToast] = useState(false);
   const [draftToast, setDraftToast] = useState(false);
   const [isSavingDesign, setIsSavingDesign] = useState(false);
   const [readyWhatsAppUrl, setReadyWhatsAppUrl] = useState("");
   const [activeTemplateCategory, setActiveTemplateCategory] = useState("all");
+  const savedCustomer = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem("enytm-user") || "null") || {}; } catch { return {}; }
+  }, []);
+  const [customerName, setCustomerName] = useState(() => String(savedCustomer?.name || ""));
+  const [customerEmail, setCustomerEmail] = useState(() => String(savedCustomer?.email || ""));
+  const [customerPhone, setCustomerPhone] = useState(() => String(savedCustomer?.phone || ""));
+  const [confirmError, setConfirmError] = useState("");
 
   const fileInputRef = useRef(null);
+  const completeFileInputRef = useRef(null);
   const canvasRef = useRef(null);
 
   // REAL-TIME DIRECT MANIPULATION CANVAS STATE
@@ -7409,906 +7418,934 @@ function CustomizeTeePage() {
     if (cleanSide === "right") return PLAIN_TEE_RIGHT;
     return PLAIN_TEE_FRONT;
   };
-      const STUDIO_ARTWORK = "/customize/mountain-artwork-pure.png?v=2";
+  const STUDIO_ARTWORK = "/customize/mountain-artwork-pure.png?v=2";
 
-      // Garment Colors - Official ENYTM oversized tee colorways
-      const colors = [
-        { id: "offwhite", name: "off White", hex: "#ebddd0", filter: "none", available: true },
-        { id: "charcoal-olive", name: "Dark charcoal olive green", hex: "#22241e", filter: "none", available: true },
-        { id: "carob-brown", name: "Dark carob brown", hex: "#2b201a", filter: "none", available: true },
-        { id: "black", name: "Black", hex: "#141414", filter: "none", available: true },
-        { id: "sand-beige", name: "Sand beige", hex: "#c8b79d", filter: "none", available: true },
-      ];
+  // Garment Colors - Official ENYTM oversized tee colorways
+  const colors = [
+    { id: "offwhite", name: "off White", hex: "#ebddd0", filter: "none", available: true },
+    { id: "charcoal-olive", name: "Dark charcoal olive green", hex: "#22241e", filter: "none", available: true },
+    { id: "carob-brown", name: "Dark carob brown", hex: "#2b201a", filter: "none", available: true },
+    { id: "black", name: "Black", hex: "#141414", filter: "none", available: true },
+    { id: "sand-beige", name: "Sand beige", hex: "#c8b79d", filter: "none", available: true },
+  ];
 
-      const currentColorObj = colors.find((c) => c.id === selectedColor) || colors[0];
+  const currentColorObj = colors.find((c) => c.id === selectedColor) || colors[0];
 
-      // Real Garment Color States
-      const [activeStageTeeSrc, setActiveStageTeeSrc] = useState(() => getStageTeeImage("front", "offwhite"));
-      const [thumbImages, setThumbImages] = useState({
-        front: getStageTeeImage("front", "offwhite"),
-        back: PLAIN_TEE_BACK,
-        left: PLAIN_TEE_LEFT,
-        right: PLAIN_TEE_RIGHT,
+  // Real Garment Color States
+  const [activeStageTeeSrc, setActiveStageTeeSrc] = useState(() => getStageTeeImage("front", "offwhite"));
+  const [thumbImages, setThumbImages] = useState({
+    front: getStageTeeImage("front", "offwhite"),
+    back: PLAIN_TEE_BACK,
+    left: PLAIN_TEE_LEFT,
+    right: PLAIN_TEE_RIGHT,
+  });
+
+  // Sets the active stage tee: direct real photography for front & colors with full photosets, dynamic garment dye for others
+  useEffect(() => {
+    let isCancelled = false;
+    const baseSrc = getStageTeeImage(viewSide, selectedColor);
+    const hasFullPhotoset = ["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(selectedColor);
+    const isDirectPhoto = viewSide === "front" || hasFullPhotoset;
+
+    if (isDirectPhoto) {
+      setActiveStageTeeSrc(baseSrc);
+    } else {
+      getDynamicGarmentImage(baseSrc, selectedColor).then((dyedSrc) => {
+        if (!isCancelled && dyedSrc) {
+          setActiveStageTeeSrc(dyedSrc);
+        }
       });
+    }
+    return () => {
+      isCancelled = true;
+    };
+  }, [viewSide, selectedColor]);
 
-      // Sets the active stage tee: direct real photography for front & colors with full photosets, dynamic garment dye for others
-      useEffect(() => {
-        let isCancelled = false;
-        const baseSrc = getStageTeeImage(viewSide, selectedColor);
-        const hasFullPhotoset = ["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(selectedColor);
-        const isDirectPhoto = viewSide === "front" || hasFullPhotoset;
+  // Sync gallery thumbnails with active garment colorway
+  useEffect(() => {
+    let isCancelled = false;
+    const frontImg = getStageTeeImage("front", selectedColor);
+    const hasFullPhotoset = ["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(selectedColor);
 
-        if (isDirectPhoto) {
-          setActiveStageTeeSrc(baseSrc);
-        } else {
-          getDynamicGarmentImage(baseSrc, selectedColor).then((dyedSrc) => {
-            if (!isCancelled && dyedSrc) {
-              setActiveStageTeeSrc(dyedSrc);
-            }
-          });
-        }
-        return () => {
-          isCancelled = true;
-        };
-      }, [viewSide, selectedColor]);
+    if (hasFullPhotoset) {
+      setThumbImages({
+        front: frontImg,
+        back: getStageTeeImage("back", selectedColor),
+        left: getStageTeeImage("left", selectedColor),
+        right: getStageTeeImage("right", selectedColor),
+      });
+      return;
+    }
 
-      // Sync gallery thumbnails with active garment colorway
-      useEffect(() => {
-        let isCancelled = false;
-        const frontImg = getStageTeeImage("front", selectedColor);
-        const hasFullPhotoset = ["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(selectedColor);
+    const views = ["back", "left", "right"];
+    views.forEach(async (v) => {
+      const src = getStageTeeImage(v, selectedColor);
+      const dyed = await getDynamicGarmentImage(src, selectedColor);
+      if (!isCancelled && dyed) {
+        setThumbImages((prev) => ({ ...prev, [v]: dyed }));
+      }
+    });
+    setThumbImages((prev) => ({ ...prev, front: frontImg }));
 
-        if (hasFullPhotoset) {
-          setThumbImages({
-            front: frontImg,
-            back: getStageTeeImage("back", selectedColor),
-            left: getStageTeeImage("left", selectedColor),
-            right: getStageTeeImage("right", selectedColor),
-          });
-          return;
-        }
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedColor]);
 
-        const views = ["back", "left", "right"];
-        views.forEach(async (v) => {
-          const src = getStageTeeImage(v, selectedColor);
-          const dyed = await getDynamicGarmentImage(src, selectedColor);
-          if (!isCancelled && dyed) {
-            setThumbImages((prev) => ({ ...prev, [v]: dyed }));
-          }
-        });
-        setThumbImages((prev) => ({ ...prev, front: frontImg }));
+  // Background pre-warming for instant 0ms color switches
+  useEffect(() => {
+    const idleTimer = setTimeout(() => {
+      const nonWhiteColors = colors.filter((c) => !["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(c.id)).map((c) => c.id);
+      const baseSrc = getStageTeeImage(viewSide);
+      nonWhiteColors.forEach((c) => {
+        getDynamicGarmentImage(baseSrc, c);
+      });
+    }, 200);
+    return () => clearTimeout(idleTimer);
+  }, [viewSide]);
 
-        return () => {
-          isCancelled = true;
-        };
-      }, [selectedColor]);
+  // Gallery Thumbnails
+  const galleryThumbs = [
+    { id: 0, title: "Front View", img: thumbImages.front || PLAIN_TEE_FRONT, view: "front" },
+    { id: 1, title: "Back View", img: thumbImages.back || PLAIN_TEE_BACK, view: "back" },
+    { id: 2, title: "Left Side", img: thumbImages.left || PLAIN_TEE_LEFT, view: "left" },
+    { id: 3, title: "Right Side", img: thumbImages.right || PLAIN_TEE_RIGHT, view: "right" },
+  ];
 
-      // Background pre-warming for instant 0ms color switches
-      useEffect(() => {
-        const idleTimer = setTimeout(() => {
-          const nonWhiteColors = colors.filter((c) => !["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(c.id)).map((c) => c.id);
-          const baseSrc = getStageTeeImage(viewSide);
-          nonWhiteColors.forEach((c) => {
-            getDynamicGarmentImage(baseSrc, c);
-          });
-        }, 200);
-        return () => clearTimeout(idleTimer);
-      }, [viewSide]);
+  // Pre-designed template library
+  const templateLibrary = [
+    { id: "tmpl-1", category: "Nature", title: "Alpine Sunrise", image: STUDIO_ARTWORK },
+    { id: "tmpl-2", category: "Streetwear", title: "Midnight 98", text: "MIDNIGHT 98", font: "streetwear" },
+    { id: "tmpl-3", category: "Typography", title: "More Than A Moment", text: "MORE THAN A MOMENT.", font: "montserrat" },
+    { id: "tmpl-4", category: "Minimalist", title: "Tokyo Minimal", text: "TOKYO // 2026", font: "display" },
+    { id: "tmpl-5", category: "Vintage", title: "Heritage Archive", text: "ENYTM HERITAGE", font: "serif" },
+    { id: "tmpl-6", category: "Abstract", title: "Balance Wave", text: "B A L A N C E", font: "poppins" },
+  ];
 
-      // Gallery Thumbnails
-      const galleryThumbs = [
-        { id: 0, title: "Front View", img: thumbImages.front || PLAIN_TEE_FRONT, view: "front" },
-        { id: 1, title: "Back View", img: thumbImages.back || PLAIN_TEE_BACK, view: "back" },
-        { id: 2, title: "Left Side", img: thumbImages.left || PLAIN_TEE_LEFT, view: "left" },
-        { id: 3, title: "Right Side", img: thumbImages.right || PLAIN_TEE_RIGHT, view: "right" },
-      ];
+  // 360 Rotation Timer
+  useEffect(() => {
+    if (!is360Playing) return;
+    const views = ["front", "left", "back", "right"];
+    const timer = setInterval(() => {
+      setViewSide((curr) => {
+        const idx = views.indexOf(curr);
+        return views[(idx + 1) % views.length];
+      });
+    }, 1100);
+    return () => clearInterval(timer);
+  }, [is360Playing]);
 
-      // Pre-designed template library
-      const templateLibrary = [
-        { id: "tmpl-1", category: "Nature", title: "Alpine Sunrise", image: STUDIO_ARTWORK },
-        { id: "tmpl-2", category: "Streetwear", title: "Midnight 98", text: "MIDNIGHT 98", font: "streetwear" },
-        { id: "tmpl-3", category: "Typography", title: "More Than A Moment", text: "MORE THAN A MOMENT.", font: "montserrat" },
-        { id: "tmpl-4", category: "Minimalist", title: "Tokyo Minimal", text: "TOKYO // 2026", font: "display" },
-        { id: "tmpl-5", category: "Vintage", title: "Heritage Archive", text: "ENYTM HERITAGE", font: "serif" },
-        { id: "tmpl-6", category: "Abstract", title: "Balance Wave", text: "B A L A N C E", font: "poppins" },
-      ];
+  // Autosave & Restore Draft from LocalStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("enytm_custom_draft");
+      if (saved) {
+        const draft = JSON.parse(saved);
+        if (draft.selectedColor) setSelectedColor(draft.selectedColor);
+        if (draft.placement) setPlacement(draft.placement);
+        if (draft.printSize) setPrintSize(draft.printSize);
+        if (draft.customText !== undefined) setCustomText(draft.customText);
+        if (draft.textColor) setTextColor(draft.textColor);
+        if (draft.textFont) setTextFont(draft.textFont);
+        if (draft.sizeTee1) setSizeTee1(draft.sizeTee1);
+        if (draft.packageType) setPackageType(draft.packageType);
+        if (draft.artworkScale) setArtworkScale(draft.artworkScale);
+        if (draft.artworkOpacity) setArtworkOpacity(draft.artworkOpacity);
+        setDraftToast(true);
+        setTimeout(() => setDraftToast(false), 2600);
+      }
+    } catch (e) { }
+  }, []);
 
-      // 360 Rotation Timer
-      useEffect(() => {
-        if (!is360Playing) return;
-        const views = ["front", "left", "back", "right"];
-        const timer = setInterval(() => {
-          setViewSide((curr) => {
-            const idx = views.indexOf(curr);
-            return views[(idx + 1) % views.length];
-          });
-        }, 1100);
-        return () => clearInterval(timer);
-      }, [is360Playing]);
-
-      // Autosave & Restore Draft from LocalStorage
-      useEffect(() => {
-        try {
-          const saved = localStorage.getItem("enytm_custom_draft");
-          if (saved) {
-            const draft = JSON.parse(saved);
-            if (draft.selectedColor) setSelectedColor(draft.selectedColor);
-            if (draft.placement) setPlacement(draft.placement);
-            if (draft.printSize) setPrintSize(draft.printSize);
-            if (draft.customText !== undefined) setCustomText(draft.customText);
-            if (draft.textColor) setTextColor(draft.textColor);
-            if (draft.textFont) setTextFont(draft.textFont);
-            if (draft.sizeTee1) setSizeTee1(draft.sizeTee1);
-            if (draft.packageType) setPackageType(draft.packageType);
-            if (draft.artworkScale) setArtworkScale(draft.artworkScale);
-            if (draft.artworkOpacity) setArtworkOpacity(draft.artworkOpacity);
-            setDraftToast(true);
-            setTimeout(() => setDraftToast(false), 2600);
-          }
-        } catch (e) { }
-      }, []);
-
-      const saveCurrentDraft = () => {
-        try {
-          const draft = {
-            selectedColor,
-            placement,
-            printSize,
-            customText,
-            textColor,
-            textFont,
-            sizeTee1,
-            sizeTee2,
-            packageType,
-            quantity,
-            artworkScale,
-            artworkOpacity,
-            artworkRotation,
-          };
-          localStorage.setItem("enytm_custom_draft", JSON.stringify(draft));
-          setDraftToast(true);
-          setTimeout(() => setDraftToast(false), 2400);
-        } catch (e) { }
+  const saveCurrentDraft = () => {
+    try {
+      const draft = {
+        selectedColor,
+        placement,
+        printSize,
+        customText,
+        textColor,
+        textFont,
+        sizeTee1,
+        sizeTee2,
+        packageType,
+        quantity,
+        artworkScale,
+        artworkOpacity,
+        artworkRotation,
       };
+      localStorage.setItem("enytm_custom_draft", JSON.stringify(draft));
+      setDraftToast(true);
+      setTimeout(() => setDraftToast(false), 2400);
+    } catch (e) { }
+  };
 
-      // Push State to History
-      const pushState = () => {
-        const currentState = {
-          placement,
-          printSize,
-          artworkScale,
-          artworkRotation,
-          artworkOpacity,
-          artworkOffsetX,
-          artworkOffsetY,
-          customText,
-          textColor,
-          textFont,
-        };
-        setHistory((prev) => [...prev.slice(0, historyIndex + 1), currentState]);
-        setHistoryIndex((prev) => prev + 1);
-      };
+  // Push State to History
+  const pushState = () => {
+    const currentState = {
+      placement,
+      printSize,
+      artworkScale,
+      artworkRotation,
+      artworkOpacity,
+      artworkOffsetX,
+      artworkOffsetY,
+      customText,
+      textColor,
+      textFont,
+    };
+    setHistory((prev) => [...prev.slice(0, historyIndex + 1), currentState]);
+    setHistoryIndex((prev) => prev + 1);
+  };
 
-      const handleUndo = () => {
-        if (historyIndex > 0) {
-          const target = history[historyIndex - 1];
-          setPlacement(target.placement);
-          setPrintSize(target.printSize);
-          setArtworkScale(target.artworkScale);
-          setArtworkRotation(target.artworkRotation);
-          setArtworkOpacity(target.artworkOpacity);
-          setArtworkOffsetX(target.artworkOffsetX);
-          setArtworkOffsetY(target.artworkOffsetY);
-          setCustomText(target.customText);
-          setTextColor(target.textColor);
-          setTextFont(target.textFont);
-          setHistoryIndex(historyIndex - 1);
-        }
-      };
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const target = history[historyIndex - 1];
+      setPlacement(target.placement);
+      setPrintSize(target.printSize);
+      setArtworkScale(target.artworkScale);
+      setArtworkRotation(target.artworkRotation);
+      setArtworkOpacity(target.artworkOpacity);
+      setArtworkOffsetX(target.artworkOffsetX);
+      setArtworkOffsetY(target.artworkOffsetY);
+      setCustomText(target.customText);
+      setTextColor(target.textColor);
+      setTextFont(target.textFont);
+      setHistoryIndex(historyIndex - 1);
+    }
+  };
 
-      const handleRedo = () => {
-        if (historyIndex < history.length - 1) {
-          const target = history[historyIndex + 1];
-          setPlacement(target.placement);
-          setPrintSize(target.printSize);
-          setArtworkScale(target.artworkScale);
-          setArtworkRotation(target.artworkRotation);
-          setArtworkOpacity(target.artworkOpacity);
-          setArtworkOffsetX(target.artworkOffsetX);
-          setArtworkOffsetY(target.artworkOffsetY);
-          setCustomText(target.customText);
-          setTextColor(target.textColor);
-          setTextFont(target.textFont);
-          setHistoryIndex(historyIndex + 1);
-        }
-      };
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      const target = history[historyIndex + 1];
+      setPlacement(target.placement);
+      setPrintSize(target.printSize);
+      setArtworkScale(target.artworkScale);
+      setArtworkRotation(target.artworkRotation);
+      setArtworkOpacity(target.artworkOpacity);
+      setArtworkOffsetX(target.artworkOffsetX);
+      setArtworkOffsetY(target.artworkOffsetY);
+      setCustomText(target.customText);
+      setTextColor(target.textColor);
+      setTextFont(target.textFont);
+      setHistoryIndex(historyIndex + 1);
+    }
+  };
 
-      const handleResetDesign = () => {
-        // Reset all placement designs back to clean blank garment
-        setPlacementDesigns({
-          "front-center": {
-            enabled: false,
-            artwork: null,
-            name: "Front Center Graphic",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-          "back-center": {
-            enabled: false,
-            artwork: null,
-            name: "Back Center Graphic",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-          "sleeve-left": {
-            enabled: false,
-            artwork: null,
-            name: "Left Sleeve Print",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-          "sleeve-right": {
-            enabled: false,
-            artwork: null,
-            name: "Right Sleeve Print",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-          "sleeves": {
-            enabled: false,
-            artwork: null,
-            name: "Sleeve Print",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-          "right-logo": {
-            enabled: false,
-            artwork: null,
-            name: "Right Chest Emblem",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-          "complete-design": {
-            enabled: false,
-            artwork: null,
-            name: "Complete T-Shirt Design",
-            offsetX: 0,
-            offsetY: 0,
-            scale: 1,
-            rotation: 0,
-            flipped: false,
-            opacity: 1,
-            isImage: false,
-          },
-        });
-        setCustomText("");
-        setTextOffsetX(0);
-        setTextOffsetY(0);
-        setTextScale(1);
-        setTextRotation(0);
-        setSelectedElement(null);
-        setIsTransforming(null);
-        setPlacement("front-center");
-        setActivePlacement("front-center");
-        setCompleteDesignImages([]);
-        setActiveCompleteImageIdx(0);
-        localStorage.removeItem("enytm_custom_draft");
-      };
+  const handleResetDesign = () => {
+    // Reset all placement designs back to clean blank garment
+    setPlacementDesigns({
+      "front-center": {
+        enabled: false,
+        artwork: null,
+        name: "Front Center Graphic",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+      "back-center": {
+        enabled: false,
+        artwork: null,
+        name: "Back Center Graphic",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+      "sleeve-left": {
+        enabled: false,
+        artwork: null,
+        name: "Left Sleeve Print",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+      "sleeve-right": {
+        enabled: false,
+        artwork: null,
+        name: "Right Sleeve Print",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+      "sleeves": {
+        enabled: false,
+        artwork: null,
+        name: "Sleeve Print",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+      "right-logo": {
+        enabled: false,
+        artwork: null,
+        name: "Right Chest Emblem",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+      "complete-design": {
+        enabled: false,
+        artwork: null,
+        name: "Complete T-Shirt Design",
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        rotation: 0,
+        flipped: false,
+        opacity: 1,
+        isImage: false,
+      },
+    });
+    setCustomText("");
+    setTextOffsetX(0);
+    setTextOffsetY(0);
+    setTextScale(1);
+    setTextRotation(0);
+    setSelectedElement(null);
+    setIsTransforming(null);
+    setPlacement("front-center");
+    setActivePlacement("front-center");
+    setCompleteDesignImages([]);
+    setActiveCompleteImageIdx(0);
+    localStorage.removeItem("enytm_custom_draft");
+  };
 
-      const removeCompleteDesignImage = (imgId) => {
-        setCompleteDesignImages((prev) => {
-          const next = prev.filter((item) => item.id !== imgId);
-          const nextImages = next.filter((item) => item.isImage && item.dataUrl);
-          setActiveCompleteImageIdx((idx) => (nextImages.length ? Math.min(idx, nextImages.length - 1) : 0));
-          setPlacementDesigns((pd) => ({
-            ...pd,
-            "complete-design": {
-              ...pd["complete-design"],
-              enabled: next.length > 0,
-              artwork: nextImages[0]?.dataUrl || null,
-              name: next.length ? `${next.length} design file${next.length > 1 ? "s" : ""}` : "",
-              isImage: nextImages.length > 0,
-            },
-          }));
-          return next;
-        });
-      };
+  const removeCompleteDesignImage = (imgId) => {
+    setCompleteDesignImages((prev) => {
+      const next = prev.filter((item) => item.id !== imgId);
+      const nextImages = next.filter((item) => item.isImage && item.dataUrl);
+      setActiveCompleteImageIdx((idx) => (nextImages.length ? Math.min(idx, nextImages.length - 1) : 0));
+      setPlacementDesigns((pd) => ({
+        ...pd,
+        "complete-design": {
+          ...pd["complete-design"],
+          enabled: next.length > 0,
+          artwork: nextImages[0]?.dataUrl || null,
+          name: next.length ? `${next.length} design file${next.length > 1 ? "s" : ""}` : "",
+          isImage: nextImages.length > 0,
+        },
+      }));
+      return next;
+    });
+  };
 
-      // Upload handler - supports multiple files for Complete Tee, single file for individual placements
-      const handleFileUpload = (filesOrFile) => {
-        const fileList = filesOrFile instanceof FileList || Array.isArray(filesOrFile)
-          ? Array.from(filesOrFile)
-          : filesOrFile ? [filesOrFile] : [];
-        if (!fileList.length) return;
+  // Upload handler - supports multiple files for Complete Tee, single file for individual placements
+  const handleFileUpload = (filesOrFile, targetPlacement = activePlacement) => {
+    const fileList = filesOrFile instanceof FileList || Array.isArray(filesOrFile)
+      ? Array.from(filesOrFile)
+      : filesOrFile ? [filesOrFile] : [];
+    if (!fileList.length) return;
 
-        const validFiles = fileList.filter((file) => {
-          if (file.size > 50 * 1024 * 1024) {
-            alert(`"${file.name}" is too large! Maximum supported size is 50 MB.`);
-            return false;
-          }
-          return true;
-        });
-        if (!validFiles.length) return;
-        pushState();
+    const validFiles = fileList.filter((file) => {
+      if (file.size > 50 * 1024 * 1024) {
+        alert(`"${file.name}" is too large! Maximum supported size is 50 MB.`);
+        return false;
+      }
+      return true;
+    });
+    if (!validFiles.length) return;
+    pushState();
 
-        if (activePlacement === "complete-design") {
-          validFiles.forEach((file, idx) => {
-            const isImg = file.type.startsWith("image/") || /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(file.name);
-            const itemId = `complete-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
-            const sizeLabel = (file.size / (1024 * 1024)).toFixed(2) + " MB";
-
-            if (isImg) {
-              const reader = new FileReader();
-              reader.onload = (e) => {
-                const dataUrl = e.target.result;
-                setCompleteDesignImages((prev) => {
-                  const next = [...prev, { id: itemId, name: file.name, size: sizeLabel, dataUrl, isImage: true }];
-                  const nextImgs = next.filter((x) => x.isImage && x.dataUrl);
-                  if (idx === 0) {
-                    setActiveCompleteImageIdx(Math.max(0, nextImgs.length - 1));
-                  }
-                  setPlacementDesigns((pd) => ({
-                    ...pd,
-                    "complete-design": {
-                      ...pd["complete-design"],
-                      enabled: true,
-                      artwork: nextImgs[0]?.dataUrl || dataUrl,
-                      name: `${next.length} design file${next.length > 1 ? "s" : ""}`,
-                      size: sizeLabel,
-                      isImage: true,
-                      opacity: 1,
-                    },
-                  }));
-                  return next;
-                });
-              };
-              reader.readAsDataURL(file);
-            } else {
-              setCompleteDesignImages((prev) => {
-                const next = [...prev, { id: itemId, name: file.name, size: sizeLabel, dataUrl: null, isImage: false }];
-                setPlacementDesigns((pd) => ({
-                  ...pd,
-                  "complete-design": {
-                    ...pd["complete-design"],
-                    enabled: true,
-                    name: `${next.length} design file${next.length > 1 ? "s" : ""}`,
-                    size: sizeLabel,
-                  },
-                }));
-                return next;
-              });
-            }
-          });
-          setSelectedElement(null);
-          return;
-        }
-
-        const file = validFiles[0];
+    if (targetPlacement === "complete-design") {
+      setActivePlacement("complete-design");
+      setPlacement("complete-design");
+      setViewSide("front");
+      validFiles.forEach((file, idx) => {
         const isImg = file.type.startsWith("image/") || /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(file.name);
+        const itemId = `complete-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`;
+        const sizeLabel = (file.size / (1024 * 1024)).toFixed(2) + " MB";
 
         if (isImg) {
           const reader = new FileReader();
           reader.onload = (e) => {
-            setPlacementDesigns((prev) => ({
-              ...prev,
-              [activePlacement]: {
-                ...prev[activePlacement],
-                enabled: true,
-                artwork: e.target.result,
-                name: file.name,
-                size: (file.size / (1024 * 1024)).toFixed(2) + " MB",
-                isImage: true,
-                opacity: 1,
-              },
-            }));
-            setSelectedElement(activePlacement);
+            const dataUrl = e.target.result;
+            setCompleteDesignImages((prev) => {
+              const next = [...prev, { id: itemId, name: file.name, size: sizeLabel, dataUrl, isImage: true }];
+              const nextImgs = next.filter((x) => x.isImage && x.dataUrl);
+              if (idx === 0) {
+                setActiveCompleteImageIdx(Math.max(0, nextImgs.length - 1));
+              }
+              setPlacementDesigns((pd) => ({
+                ...pd,
+                "complete-design": {
+                  ...pd["complete-design"],
+                  enabled: true,
+                  artwork: nextImgs[0]?.dataUrl || dataUrl,
+                  name: `${next.length} design file${next.length > 1 ? "s" : ""}`,
+                  size: sizeLabel,
+                  isImage: true,
+                  opacity: 1,
+                },
+              }));
+              return next;
+            });
           };
           reader.readAsDataURL(file);
         } else {
-          setPlacementDesigns((prev) => ({
-            ...prev,
-            [activePlacement]: {
-              ...prev[activePlacement],
-              enabled: true,
-              artwork: null,
-              name: file.name,
-              size: (file.size / (1024 * 1024)).toFixed(2) + " MB",
-              isImage: false,
-              opacity: 1,
-            },
-          }));
-          setSelectedElement(activePlacement);
-        }
-      };
-
-      const onDrop = (e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        if (e.dataTransfer.files && e.dataTransfer.files.length) {
-          handleFileUpload(e.dataTransfer.files);
-        }
-      };
-
-      // Pricing formula matching exact specifications:
-      // Base T-Shirt: ₹799
-      // Placements:
-      // Front Print: ₹79
-      // Right Logo: ₹49
-      // Back Print: ₹99
-      // Left Sleeve: ₹39
-      // Right Sleeve: ₹39
-      const baseTeePrice = 799;
-      const fabricName = "Boxy Fit Oversized T-Shirt";
-      const numTees = Math.max(1, quantity);
-
-      const hasFrontPrint = Boolean(
-        (placementDesigns["front-center"]?.enabled && placementDesigns["front-center"]?.artwork) ||
-        (isTextVisible && customText && (placement === "front-center" || placement === "chest-centre"))
-      );
-      const hasLogoPrint = Boolean(
-        (placementDesigns["right-logo"]?.enabled && placementDesigns["right-logo"]?.artwork) ||
-        (isTextVisible && customText && placement === "right-logo")
-      );
-      const hasBackPrint = Boolean(
-        (placementDesigns["back-center"]?.enabled && placementDesigns["back-center"]?.artwork) ||
-        (isTextVisible && customText && (placement === "back-center" || placement === "back"))
-      );
-      const hasLeftSleeve = Boolean(
-        (placementDesigns["sleeve-left"]?.enabled && placementDesigns["sleeve-left"]?.artwork) ||
-        (isTextVisible && customText && (placement === "sleeve-left" || placement === "sleeves"))
-      );
-      const hasRightSleeve = Boolean(
-        (placementDesigns["sleeve-right"]?.enabled && placementDesigns["sleeve-right"]?.artwork) ||
-        (isTextVisible && customText && (placement === "sleeve-right" || placement === "sleeves"))
-      );
-      const hasCompleteDesign = Boolean(
-        completeDesignImages.length > 0 ||
-        (placementDesigns["complete-design"]?.enabled &&
-          (placementDesigns["complete-design"]?.artwork || placementDesigns["complete-design"]?.name))
-      );
-
-      const hasAnyCustomization = Boolean(
-        hasFrontPrint || hasLogoPrint || hasBackPrint || hasLeftSleeve || hasRightSleeve || hasCompleteDesign ||
-        (isTextVisible && customText?.trim()) ||
-        (uploadedDesign && (uploadedDesign.dataUrl || uploadedDesign.name))
-      );
-
-      // 1. Customization base fee on customization page: ₹79 for first T-shirt; +₹40 per additional T-shirt from 2nd
-      // eg: 1 tee: 79; 2 tees: 119; 3 tees: 159
-      // Always applied on customization page
-      const customizationFee = numTees >= 1 ? 79 + (numTees - 1) * 40 : 0;
-      const customizationFeePerTee = numTees > 0 ? customizationFee / numTees : 0;
-
-      // 2. Separate print placement charges (Front: ₹79, Logo: ₹49 or FREE with Front/Back, Back: ₹99, Sleeves: ₹39 each):
-      const isLogoFree = hasFrontPrint || hasBackPrint;
-      const frontPrintFee = hasFrontPrint ? 79 : 0;
-      const logoPrintFee = hasLogoPrint ? (isLogoFree ? 0 : 49) : 0;
-      const backPrintFee = hasBackPrint ? 99 : 0;
-      const leftSleeveFee = hasLeftSleeve ? 39 : 0;
-      const rightSleeveFee = hasRightSleeve ? 39 : 0;
-
-      const totalPrintsFeePerTee = frontPrintFee + logoPrintFee + backPrintFee + leftSleeveFee + rightSleeveFee;
-      const printPlacementFee = totalPrintsFeePerTee * numTees;
-
-      // 3. Order Total: Base tees + Customization fee + Separate print placement charges
-      const orderTotal = (baseTeePrice * numTees) + customizationFee + printPlacementFee;
-
-      // State for download mockup indicator
-      const [isDownloadingMockup, setIsDownloadingMockup] = useState(false);
-
-      // Helper to load an image via Promise
-      const loadImageAsync = (src) => {
-        return new Promise((resolve) => {
-          if (!src) return resolve(null);
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => resolve(img);
-          img.onerror = () => resolve(null);
-          img.src = src;
-        });
-      };
-
-      // Reusable multi-angle 1024x1024 composite mockup generator (Front, Back, Left, Right)
-      const renderAngleMockup = async (targetSide) => {
-        const canvasWidth = 1024;
-        const canvasHeight = 1024;
-        const canvas = document.createElement("canvas");
-        canvas.width = canvasWidth;
-        canvas.height = canvasHeight;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return null;
-
-        // 1. Studio Stage Background (#090909)
-        ctx.fillStyle = "#090909";
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-        // 2. Base Garment with Real Fabric Dyeing for targetSide
-        const rawTeeSrc = getStageTeeImage(targetSide, selectedColor);
-        const dyedTeeSrc = targetSide === "front" || ["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(selectedColor)
-          ? rawTeeSrc
-          : await getDynamicGarmentImage(rawTeeSrc, selectedColor);
-
-        const teeImg = await loadImageAsync(dyedTeeSrc);
-        if (teeImg) {
-          const natW = teeImg.naturalWidth || 819;
-          const natH = teeImg.naturalHeight || 1024;
-          const imgAspect = natW / natH;
-          let teeW = canvasWidth;
-          let teeH = canvasHeight;
-          let teeX = 0;
-          let teeY = 0;
-          if (imgAspect < 1) {
-            teeH = canvasHeight;
-            teeW = canvasHeight * imgAspect;
-            teeX = (canvasWidth - teeW) / 2;
-            teeY = 0;
-          } else {
-            teeW = canvasWidth;
-            teeH = canvasWidth / imgAspect;
-            teeX = 0;
-            teeY = (canvasHeight - teeH) / 2;
-          }
-          ctx.drawImage(teeImg, teeX, teeY, teeW, teeH);
-        }
-
-        // 3. Placement Layout Configurations
-        const placementConfigs = {
-          "front-center": { left: 0.50, top: 0.27, width: 0.32, height: 0.32 },
-          "back-center": { left: 0.50, top: 0.31, width: 0.36, height: 0.42 },
-          "sleeve-left": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
-          "sleeve-right": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
-          "sleeves": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
-          "right-logo": { left: 0.63, top: 0.27, width: 0.13, height: 0.13 },
-          "complete-design": { left: 0.50, top: 0.22, width: 0.54, height: 0.56 },
-        };
-
-        // 4. Render Active Graphics for this Angle
-        const activeEntries = Object.entries(placementDesigns).filter(([placeKey, d]) => {
-          if (!d || !d.enabled || !d.artwork) return false;
-          if (placeKey === "complete-design") return false;
-          if (targetSide === "front") return placeKey === "front-center" || placeKey === "right-logo" || placeKey === "chest-centre";
-          if (targetSide === "back") return placeKey === "back-center" || placeKey === "back";
-          if (targetSide === "left") return placeKey === "sleeve-left" || placeKey === "sleeves";
-          if (targetSide === "right") return placeKey === "sleeve-right" || placeKey === "sleeves";
-          return false;
-        });
-
-        for (const [placeKey, design] of activeEntries) {
-          const img = await loadImageAsync(design.artwork);
-          if (!img) continue;
-
-          const cfg = placementConfigs[placeKey] || placementConfigs["front-center"];
-          const boxW = canvasWidth * cfg.width;
-          const boxH = canvasHeight * cfg.height;
-          const centerX = (canvasWidth * cfg.left) + ((design.offsetX || 0) * (canvasWidth / 500));
-          const centerY = (canvasHeight * cfg.top) + (boxH / 2) + ((design.offsetY || 0) * (canvasHeight / 500));
-
-          ctx.save();
-          ctx.translate(centerX, centerY);
-          if (design.rotation) ctx.rotate((design.rotation * Math.PI) / 180);
-          const scaleXVal = (design.scale || 1) * (design.flipped ? -1 : 1);
-          const scaleYVal = design.scale || 1;
-          ctx.scale(scaleXVal, scaleYVal);
-          ctx.globalAlpha = design.opacity ?? 1;
-
-          if (isFabricBlend && selectedColor !== "black") {
-            ctx.globalCompositeOperation = "multiply";
-          }
-
-          const natW = img.naturalWidth || img.width;
-          const natH = img.naturalHeight || img.height;
-          let drawW = boxW;
-          let drawH = boxH;
-          if (natW && natH) {
-            const imgAspect = natW / natH;
-            const boxAspect = boxW / boxH;
-            if (imgAspect > boxAspect) {
-              drawW = boxW;
-              drawH = boxW / imgAspect;
-            } else {
-              drawH = boxH;
-              drawW = boxH * imgAspect;
-            }
-          }
-          ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-          ctx.restore();
-        }
-
-        // 5. Render Custom Typography for this Angle
-        const isTextOnThisSide = isTextVisible && customText && (
-          (targetSide === "front" && (placement === "front-center" || placement === "right-logo" || placement === "chest-centre")) ||
-          (targetSide === "back" && (placement === "back" || placement === "back-center")) ||
-          (targetSide === "left" && (placement === "sleeve-left" || placement === "sleeves")) ||
-          (targetSide === "right" && (placement === "sleeve-right" || placement === "sleeves"))
-        );
-
-        if (isTextOnThisSide) {
-          const cfg = placementConfigs[placement] || placementConfigs["front-center"];
-          const textCenterX = (canvasWidth * cfg.left) + ((textOffsetX || 0) * (canvasWidth / 500));
-          const textCenterY = (canvasHeight * cfg.top) + (canvasHeight * cfg.height / 2) + ((textOffsetY || 0) * (canvasHeight / 500));
-
-          ctx.save();
-          ctx.translate(textCenterX, textCenterY);
-          if (textRotation) ctx.rotate((textRotation * Math.PI) / 180);
-          ctx.scale(textScale || 1, textScale || 1);
-
-          const fontSizePx = textSize === "lg" ? 44 : textSize === "sm" ? 24 : 32;
-          const fontWeights = isTextBold ? "bold" : "normal";
-          const fontStyles = isTextItalic ? "italic" : "normal";
-          const fontFamilies = textFont === "serif" ? "Cinzel, serif" : textFont === "streetwear" ? "Impact, sans-serif" : "Montserrat, sans-serif";
-
-          ctx.font = `${fontStyles} ${fontWeights} ${fontSizePx * 1.6}px ${fontFamilies}`;
-          ctx.fillStyle = textColor || "#ffffff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(customText, 0, 0);
-          ctx.restore();
-        }
-
-        return canvas.toDataURL("image/jpeg", 0.88);
-      };
-
-      // Render an uploaded complete T-shirt design image directly without a plain T-shirt background
-      const renderDirectCompleteImageMockup = async (dataUrl) => {
-        if (!dataUrl) return null;
-        const canvasWidth = 1024;
-        const canvasHeight = 1024;
-        const canvas = document.createElement("canvas");
-        canvas.width = canvasWidth;
-        canvas.height = canvasHeight;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return dataUrl;
-
-        ctx.fillStyle = "#090909";
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-        const img = await loadImageAsync(dataUrl);
-        if (!img) return dataUrl;
-        const natW = img.naturalWidth || img.width || 1024;
-        const natH = img.naturalHeight || img.height || 1024;
-        const scale = Math.min(canvasWidth / natW, canvasHeight / natH);
-        const drawW = natW * scale;
-        const drawH = natH * scale;
-        ctx.drawImage(img, (canvasWidth - drawW) / 2, (canvasHeight - drawH) / 2, drawW, drawH);
-        return canvas.toDataURL("image/jpeg", 0.9);
-      };
-
-      // Mockup Download as image
-      const handleDownloadMockup = async () => {
-        if (isDownloadingMockup) return;
-        setIsDownloadingMockup(true);
-
-        try {
-          const dataUrl = isCompleteTeeView
-            ? await renderDirectCompleteImageMockup(activeCompleteItem.dataUrl)
-            : await renderAngleMockup(viewSide);
-          if (dataUrl) {
-            const downloadName = isCompleteTeeView
-              ? `ENYTM-Complete-Design-${activeCompleteImageIdx + 1}.jpg`
-              : `ENYTM-Mockup-${currentColorObj.name.replace(/\s+/g, "-")}-${viewSide}.jpg`;
-            const a = document.createElement("a");
-            a.download = downloadName;
-            a.href = dataUrl;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-          }
-        } catch (err) {
-          console.error("Mockup download error:", err);
-        } finally {
-          setIsDownloadingMockup(false);
-        }
-      };
-
-      // Save design to backend API along with all 4 angle mockup photos
-      const saveDesignToBackend = async (mockupImages = null) => {
-        setIsSavingDesign(true);
-        try {
-          const data = await api("/custom-designs", {
-            method: "POST",
-            body: JSON.stringify({
-              color: currentColorObj.name,
-              fabric: fabricName,
-              sizes: [sizeTee1],
-              quantity: numTees,
-              placement,
-              printSize,
-              customText: customText || null,
-              uploadedDesign: uploadedDesign ? { name: uploadedDesign.name, size: uploadedDesign.size } : null,
-              mockupImages: mockupImages || null,
-              pricing: {
-                baseTeePrice,
-                frontPrintFee,
-                logoPrintFee,
-                backPrintFee,
-                leftSleeveFee,
-                rightSleeveFee,
-                customizationFee,
-                orderTotal,
+          setCompleteDesignImages((prev) => {
+            const next = [...prev, { id: itemId, name: file.name, size: sizeLabel, dataUrl: null, isImage: false }];
+            setPlacementDesigns((pd) => ({
+              ...pd,
+              "complete-design": {
+                ...pd["complete-design"],
+                enabled: true,
+                name: `${next.length} design file${next.length > 1 ? "s" : ""}`,
+                size: sizeLabel,
               },
-            }),
+            }));
+            return next;
           });
-          setIsSavingDesign(false);
-          return data || { customId: `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}` };
-        } catch (e) {
-          console.error("[saveDesignToBackend]", e);
-          setIsSavingDesign(false);
-          return { customId: `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}` };
         }
-      };
+      });
+      setSelectedElement(null);
+      return;
+    }
 
-      // Add to Cart handler
-      const handleAddToCart = async () => {
-        const saveRes = await saveDesignToBackend();
-        const customId = saveRes.customId || `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}`;
-        const sizesDesc = sizeTee1;
-        const customItem = {
-          id: `custom-${customId}`,
-          customId,
-          title: `Custom Oversized Tee (${currentColorObj.name})`,
-          name: `Custom Oversized Tee (${currentColorObj.name})`,
-          price: Math.round(orderTotal / numTees),
-          originalPrice: 1299,
-          discount: "40% OFF",
-          badge: "CUSTOM",
-          images: [PLAIN_TEE_FRONT],
-          image: PLAIN_TEE_FRONT,
-          category: "Custom",
+    const file = validFiles[0];
+    const isImg = file.type.startsWith("image/") || /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(file.name);
+
+    if (isImg) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPlacementDesigns((prev) => ({
+          ...prev,
+          [targetPlacement]: {
+            ...prev[targetPlacement],
+            enabled: true,
+            artwork: e.target.result,
+            name: file.name,
+            size: (file.size / (1024 * 1024)).toFixed(2) + " MB",
+            isImage: true,
+            opacity: 1,
+          },
+        }));
+        setSelectedElement(targetPlacement);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setPlacementDesigns((prev) => ({
+        ...prev,
+        [targetPlacement]: {
+          ...prev[targetPlacement],
+          enabled: true,
+          artwork: null,
+          name: file.name,
+          size: (file.size / (1024 * 1024)).toFixed(2) + " MB",
+          isImage: false,
+          opacity: 1,
+        },
+      }));
+      setSelectedElement(targetPlacement);
+    }
+  };
+
+  const onDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleFileUpload(e.dataTransfer.files);
+    }
+  };
+
+  // Pricing formula matching exact specifications:
+  // Base T-Shirt: ₹799
+  // Placements:
+  // Front Print: ₹79
+  // Right Logo: ₹49
+  // Back Print: ₹99
+  // Left Sleeve: ₹39
+  // Right Sleeve: ₹39
+  const baseTeePrice = 799;
+  const fabricName = "Boxy Fit Oversized T-Shirt";
+  const numTees = Math.max(1, quantity);
+
+  const hasFrontPrint = Boolean(
+    (placementDesigns["front-center"]?.enabled && placementDesigns["front-center"]?.artwork) ||
+    (isTextVisible && customText && (placement === "front-center" || placement === "chest-centre"))
+  );
+  const hasLogoPrint = Boolean(
+    (placementDesigns["right-logo"]?.enabled && placementDesigns["right-logo"]?.artwork) ||
+    (isTextVisible && customText && placement === "right-logo")
+  );
+  const hasBackPrint = Boolean(
+    (placementDesigns["back-center"]?.enabled && placementDesigns["back-center"]?.artwork) ||
+    (isTextVisible && customText && (placement === "back-center" || placement === "back"))
+  );
+  const hasLeftSleeve = Boolean(
+    (placementDesigns["sleeve-left"]?.enabled && placementDesigns["sleeve-left"]?.artwork) ||
+    (isTextVisible && customText && (placement === "sleeve-left" || placement === "sleeves"))
+  );
+  const hasRightSleeve = Boolean(
+    (placementDesigns["sleeve-right"]?.enabled && placementDesigns["sleeve-right"]?.artwork) ||
+    (isTextVisible && customText && (placement === "sleeve-right" || placement === "sleeves"))
+  );
+  const hasCompleteDesign = Boolean(
+    completeDesignImages.length > 0 ||
+    (placementDesigns["complete-design"]?.enabled &&
+      (placementDesigns["complete-design"]?.artwork || placementDesigns["complete-design"]?.name))
+  );
+
+  const hasAnyCustomization = Boolean(
+    hasFrontPrint || hasLogoPrint || hasBackPrint || hasLeftSleeve || hasRightSleeve || hasCompleteDesign ||
+    (isTextVisible && customText?.trim()) ||
+    (uploadedDesign && (uploadedDesign.dataUrl || uploadedDesign.name))
+  );
+
+  // 1. Customization base fee on customization page: ₹79 for first T-shirt; +₹40 per additional T-shirt from 2nd
+  // eg: 1 tee: 79; 2 tees: 119; 3 tees: 159
+  // Always applied on customization page
+  const customizationFee = numTees >= 1 ? 79 + (numTees - 1) * 40 : 0;
+  const customizationFeePerTee = numTees > 0 ? customizationFee / numTees : 0;
+
+  // 2. Separate print placement charges (Front: ₹79, Logo: ₹49 or FREE with Front/Back, Back: ₹99, Sleeves: ₹39 each):
+  const isLogoFree = hasFrontPrint || hasBackPrint;
+  const frontPrintFee = hasFrontPrint ? 79 : 0;
+  const logoPrintFee = hasLogoPrint ? (isLogoFree ? 0 : 49) : 0;
+  const backPrintFee = hasBackPrint ? 99 : 0;
+  const leftSleeveFee = hasLeftSleeve ? 39 : 0;
+  const rightSleeveFee = hasRightSleeve ? 39 : 0;
+
+  const totalPrintsFeePerTee = frontPrintFee + logoPrintFee + backPrintFee + leftSleeveFee + rightSleeveFee;
+  const printPlacementFee = totalPrintsFeePerTee * numTees;
+
+  // 3. Order Total: Base tees + Customization fee + Separate print placement charges
+  const orderTotal = (baseTeePrice * numTees) + customizationFee + printPlacementFee;
+
+  // State for download mockup indicator
+  const [isDownloadingMockup, setIsDownloadingMockup] = useState(false);
+
+  // Helper to load an image via Promise
+  const loadImageAsync = (src) => {
+    return new Promise((resolve) => {
+      if (!src) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  };
+
+  // Reusable multi-angle 1024x1024 composite mockup generator (Front, Back, Left, Right)
+  const renderAngleMockup = async (targetSide) => {
+    const canvasWidth = 1024;
+    const canvasHeight = 1024;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    // 1. Studio Stage Background (#090909)
+    ctx.fillStyle = "#090909";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    // 2. Base Garment with Real Fabric Dyeing for targetSide
+    const rawTeeSrc = getStageTeeImage(targetSide, selectedColor);
+    const dyedTeeSrc = targetSide === "front" || ["offwhite", "charcoal-olive", "carob-brown", "black", "sand-beige"].includes(selectedColor)
+      ? rawTeeSrc
+      : await getDynamicGarmentImage(rawTeeSrc, selectedColor);
+
+    const teeImg = await loadImageAsync(dyedTeeSrc);
+    if (teeImg) {
+      const natW = teeImg.naturalWidth || 819;
+      const natH = teeImg.naturalHeight || 1024;
+      const imgAspect = natW / natH;
+      let teeW = canvasWidth;
+      let teeH = canvasHeight;
+      let teeX = 0;
+      let teeY = 0;
+      if (imgAspect < 1) {
+        teeH = canvasHeight;
+        teeW = canvasHeight * imgAspect;
+        teeX = (canvasWidth - teeW) / 2;
+        teeY = 0;
+      } else {
+        teeW = canvasWidth;
+        teeH = canvasWidth / imgAspect;
+        teeX = 0;
+        teeY = (canvasHeight - teeH) / 2;
+      }
+      ctx.drawImage(teeImg, teeX, teeY, teeW, teeH);
+    }
+
+    // 3. Placement Layout Configurations
+    const placementConfigs = {
+      "front-center": { left: 0.50, top: 0.27, width: 0.32, height: 0.32 },
+      "back-center": { left: 0.50, top: 0.31, width: 0.36, height: 0.42 },
+      "sleeve-left": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
+      "sleeve-right": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
+      "sleeves": { left: 0.51, top: 0.31, width: 0.22, height: 0.22 },
+      "right-logo": { left: 0.63, top: 0.27, width: 0.13, height: 0.13 },
+      "complete-design": { left: 0.50, top: 0.22, width: 0.54, height: 0.56 },
+    };
+
+    // 4. Render Active Graphics for this Angle
+    const activeEntries = Object.entries(placementDesigns).filter(([placeKey, d]) => {
+      if (!d || !d.enabled || !d.artwork) return false;
+      if (placeKey === "complete-design") return false;
+      if (targetSide === "front") return placeKey === "front-center" || placeKey === "right-logo" || placeKey === "chest-centre";
+      if (targetSide === "back") return placeKey === "back-center" || placeKey === "back";
+      if (targetSide === "left") return placeKey === "sleeve-left" || placeKey === "sleeves";
+      if (targetSide === "right") return placeKey === "sleeve-right" || placeKey === "sleeves";
+      return false;
+    });
+
+    for (const [placeKey, design] of activeEntries) {
+      const img = await loadImageAsync(design.artwork);
+      if (!img) continue;
+
+      const cfg = placementConfigs[placeKey] || placementConfigs["front-center"];
+      const boxW = canvasWidth * cfg.width;
+      const boxH = canvasHeight * cfg.height;
+      const centerX = (canvasWidth * cfg.left) + ((design.offsetX || 0) * (canvasWidth / 500));
+      const centerY = (canvasHeight * cfg.top) + (boxH / 2) + ((design.offsetY || 0) * (canvasHeight / 500));
+
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      if (design.rotation) ctx.rotate((design.rotation * Math.PI) / 180);
+      const scaleXVal = (design.scale || 1) * (design.flipped ? -1 : 1);
+      const scaleYVal = design.scale || 1;
+      ctx.scale(scaleXVal, scaleYVal);
+      ctx.globalAlpha = design.opacity ?? 1;
+
+      if (isFabricBlend && selectedColor !== "black") {
+        ctx.globalCompositeOperation = "multiply";
+      }
+
+      const natW = img.naturalWidth || img.width;
+      const natH = img.naturalHeight || img.height;
+      let drawW = boxW;
+      let drawH = boxH;
+      if (natW && natH) {
+        const imgAspect = natW / natH;
+        const boxAspect = boxW / boxH;
+        if (imgAspect > boxAspect) {
+          drawW = boxW;
+          drawH = boxW / imgAspect;
+        } else {
+          drawH = boxH;
+          drawW = boxH * imgAspect;
+        }
+      }
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 5. Render Custom Typography for this Angle
+    const isTextOnThisSide = isTextVisible && customText && (
+      (targetSide === "front" && (placement === "front-center" || placement === "right-logo" || placement === "chest-centre")) ||
+      (targetSide === "back" && (placement === "back" || placement === "back-center")) ||
+      (targetSide === "left" && (placement === "sleeve-left" || placement === "sleeves")) ||
+      (targetSide === "right" && (placement === "sleeve-right" || placement === "sleeves"))
+    );
+
+    if (isTextOnThisSide) {
+      const cfg = placementConfigs[placement] || placementConfigs["front-center"];
+      const textCenterX = (canvasWidth * cfg.left) + ((textOffsetX || 0) * (canvasWidth / 500));
+      const textCenterY = (canvasHeight * cfg.top) + (canvasHeight * cfg.height / 2) + ((textOffsetY || 0) * (canvasHeight / 500));
+
+      ctx.save();
+      ctx.translate(textCenterX, textCenterY);
+      if (textRotation) ctx.rotate((textRotation * Math.PI) / 180);
+      ctx.scale(textScale || 1, textScale || 1);
+
+      const fontSizePx = textSize === "lg" ? 44 : textSize === "sm" ? 24 : 32;
+      const fontWeights = isTextBold ? "bold" : "normal";
+      const fontStyles = isTextItalic ? "italic" : "normal";
+      const fontFamilies = textFont === "serif" ? "Cinzel, serif" : textFont === "streetwear" ? "Impact, sans-serif" : "Montserrat, sans-serif";
+
+      ctx.font = `${fontStyles} ${fontWeights} ${fontSizePx * 1.6}px ${fontFamilies}`;
+      ctx.fillStyle = textColor || "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(customText, 0, 0);
+      ctx.restore();
+    }
+
+    return canvas.toDataURL("image/jpeg", 0.88);
+  };
+
+  // Render an uploaded complete T-shirt design image directly without a plain T-shirt background
+  const renderDirectCompleteImageMockup = async (dataUrl) => {
+    if (!dataUrl) return null;
+    const canvasWidth = 1024;
+    const canvasHeight = 1024;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return dataUrl;
+
+    ctx.fillStyle = "#090909";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    const img = await loadImageAsync(dataUrl);
+    if (!img) return dataUrl;
+    const natW = img.naturalWidth || img.width || 1024;
+    const natH = img.naturalHeight || img.height || 1024;
+    const scale = Math.min(canvasWidth / natW, canvasHeight / natH);
+    const drawW = natW * scale;
+    const drawH = natH * scale;
+    ctx.drawImage(img, (canvasWidth - drawW) / 2, (canvasHeight - drawH) / 2, drawW, drawH);
+    return canvas.toDataURL("image/jpeg", 0.9);
+  };
+
+  // Mockup Download as image
+  const handleDownloadMockup = async () => {
+    if (isDownloadingMockup) return;
+    setIsDownloadingMockup(true);
+
+    try {
+      const dataUrl = isCompleteTeeView
+        ? await renderDirectCompleteImageMockup(activeCompleteItem.dataUrl)
+        : await renderAngleMockup(viewSide);
+      if (dataUrl) {
+        const downloadName = isCompleteTeeView
+          ? `ENYTM-Complete-Design-${activeCompleteImageIdx + 1}.jpg`
+          : `ENYTM-Mockup-${currentColorObj.name.replace(/\s+/g, "-")}-${viewSide}.jpg`;
+        const a = document.createElement("a");
+        a.download = downloadName;
+        a.href = dataUrl;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+    } catch (err) {
+      console.error("Mockup download error:", err);
+    } finally {
+      setIsDownloadingMockup(false);
+    }
+  };
+
+  // Save design to backend API along with all 4 angle mockup photos
+  const saveDesignToBackend = async (mockupImages = null, customerInfo = null) => {
+    setIsSavingDesign(true);
+    try {
+      const data = await api("/custom-designs", {
+        method: "POST",
+        body: JSON.stringify({
           color: currentColorObj.name,
-          customColor: currentColorObj.name,
-          customSizes: sizesDesc,
-          customPlacement: placement,
-          customPrintSize: printSize,
-          customFabric: `${fabricName} (Base: ₹${baseTeePrice})`,
+          fabric: fabricName,
+          sizes: [sizeTee1],
+          quantity: numTees,
+          placement,
+          printSize,
           customText: customText || null,
-          customDesign: uploadedDesign ? uploadedDesign.name : (customText ? "Custom Typography" : "Blank Oversized T-Shirt"),
-          customOpacity: artworkOpacity,
-          isCustom: true,
+          uploadedDesign: uploadedDesign ? { name: uploadedDesign.name, size: uploadedDesign.size } : null,
+          mockupImages: mockupImages || null,
+          customer: customerInfo || null,
+          pricing: {
+            baseTeePrice,
+            frontPrintFee,
+            logoPrintFee,
+            backPrintFee,
+            leftSleeveFee,
+            rightSleeveFee,
+            customizationFee,
+            orderTotal,
+          },
+        }),
+      });
+      setIsSavingDesign(false);
+      return data || { customId: `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}` };
+    } catch (e) {
+      console.error("[saveDesignToBackend]", e);
+      setIsSavingDesign(false);
+      return { customId: `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}` };
+    }
+  };
+
+  // Add to Cart handler
+  const handleAddToCart = async () => {
+    const saveRes = await saveDesignToBackend();
+    const customId = saveRes.customId || `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}`;
+    const sizesDesc = sizeTee1;
+    const customItem = {
+      id: `custom-${customId}`,
+      customId,
+      title: `Custom Oversized Tee (${currentColorObj.name})`,
+      name: `Custom Oversized Tee (${currentColorObj.name})`,
+      price: Math.round(orderTotal / numTees),
+      originalPrice: 1299,
+      discount: "40% OFF",
+      badge: "CUSTOM",
+      images: [PLAIN_TEE_FRONT],
+      image: PLAIN_TEE_FRONT,
+      category: "Custom",
+      color: currentColorObj.name,
+      customColor: currentColorObj.name,
+      customSizes: sizesDesc,
+      customPlacement: placement,
+      customPrintSize: printSize,
+      customFabric: `${fabricName} (Base: ₹${baseTeePrice})`,
+      customText: customText || null,
+      customDesign: uploadedDesign ? uploadedDesign.name : (customText ? "Custom Typography" : "Blank Oversized T-Shirt"),
+      customOpacity: artworkOpacity,
+      isCustom: true,
+    };
+
+    addToCart(customItem, sizeTee1, {
+      image: PLAIN_TEE_FRONT,
+      startElement: document.querySelector(".customize-canvas-area, .customize-studio, .mobile-sticky-whatsapp-btn")
+    });
+    setAddedToast(true);
+    setTimeout(() => setAddedToast(false), 2400);
+    setShowConfirmModal(false);
+  };
+
+  // WhatsApp Order Link generator (Sends detailed specifications + all 4 angle mockup links to WhatsApp)
+  const handleWhatsAppOrder = async () => {
+    const cleanName = String(customerName || "").trim();
+    const cleanEmail = String(customerEmail || "").trim();
+    const cleanPhone = String(customerPhone || "").replace(/\D/g, "").slice(-10);
+
+    if (cleanName.length < 2) {
+      setConfirmError("Please enter your full name.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      setConfirmError("Please enter a valid email address.");
+      return;
+    }
+    if (cleanPhone.length !== 10) {
+      setConfirmError("Please enter a valid 10-digit contact number.");
+      return;
+    }
+
+    setConfirmError("");
+    setIsSavingDesign(true);
+    setReadyWhatsAppUrl("");
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    try {
+      const usingDirectCompleteImages = hasCompleteDesign && completeImageItems.length > 0 && !hasFrontPrint && !hasBackPrint && !hasLeftSleeve && !hasRightSleeve && !hasLogoPrint;
+
+      // 1. Generate HD 1024x1024 mockups (for Complete Tee, export the uploaded tee designs directly without plain tee)
+      const [frontMockup, backMockup, leftMockup, rightMockup] = usingDirectCompleteImages
+        ? await Promise.all([
+          renderDirectCompleteImageMockup(completeImageItems[0]?.dataUrl),
+          renderDirectCompleteImageMockup(completeImageItems[1]?.dataUrl),
+          renderDirectCompleteImageMockup(completeImageItems[2]?.dataUrl),
+          renderDirectCompleteImageMockup(completeImageItems[3]?.dataUrl),
+        ])
+        : await Promise.all([
+          renderAngleMockup("front"),
+          renderAngleMockup("back"),
+          renderAngleMockup("left"),
+          renderAngleMockup("right"),
+        ]);
+
+      // 2. Automatically download all 4 angle mockup images on non-iOS devices
+      // (iOS Safari blocks multi-file data-URL downloads and loses the user gesture for WhatsApp redirect)
+      if (!isIOS) {
+        const autoDownloadMockup = (dataUrl, sideLabel) => {
+          if (!dataUrl) return;
+          try {
+            const link = document.createElement("a");
+            link.download = `ENYTM-${sideLabel}-${currentColorObj.name.replace(/\s+/g, "-")}.jpg`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          } catch {
+            // Non-blocking download failure should not prevent opening WhatsApp
+          }
         };
 
-        addToCart(customItem, sizeTee1, {
-          image: PLAIN_TEE_FRONT,
-          startElement: document.querySelector(".customize-canvas-area, .customize-studio, .mobile-sticky-whatsapp-btn")
-        });
-        setAddedToast(true);
-        setTimeout(() => setAddedToast(false), 2400);
-        setShowConfirmModal(false);
-      };
+        autoDownloadMockup(frontMockup, "Front-View");
+        autoDownloadMockup(backMockup, "Back-View");
+        autoDownloadMockup(leftMockup, "Left-Sleeve");
+        autoDownloadMockup(rightMockup, "Right-Sleeve");
+      }
 
-      // WhatsApp Order Link generator (Sends detailed specifications + all 4 angle mockup links to WhatsApp)
-      const handleWhatsAppOrder = async () => {
-        setIsSavingDesign(true);
-        setReadyWhatsAppUrl("");
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      // 3. Upload all 4 mockups to backend server to generate permanent public URLs
+      const customerPayload = { name: cleanName, email: cleanEmail, phone: cleanPhone };
+      const saveRes = await saveDesignToBackend({
+        front: frontMockup,
+        back: backMockup,
+        left: leftMockup,
+        right: rightMockup,
+      }, customerPayload);
 
-        try {
-          const usingDirectCompleteImages = hasCompleteDesign && completeImageItems.length > 0 && !hasFrontPrint && !hasBackPrint && !hasLeftSleeve && !hasRightSleeve && !hasLogoPrint;
+      const customId = saveRes.customId || `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}`;
+      const mockupUrls = saveRes.mockupUrls || {};
+      const origin = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "") || window.location.origin;
+      const toAbsoluteUrl = (u) => (!u ? null : /^https?:\/\//i.test(u) ? u : `${origin}${u}`);
 
-          // 1. Generate HD 1024x1024 mockups (for Complete Tee, export the uploaded tee designs directly without plain tee)
-          const [frontMockup, backMockup, leftMockup, rightMockup] = usingDirectCompleteImages
-            ? await Promise.all([
-              renderDirectCompleteImageMockup(completeImageItems[0]?.dataUrl),
-              renderDirectCompleteImageMockup(completeImageItems[1]?.dataUrl),
-              renderDirectCompleteImageMockup(completeImageItems[2]?.dataUrl),
-              renderDirectCompleteImageMockup(completeImageItems[3]?.dataUrl),
-            ])
-            : await Promise.all([
-              renderAngleMockup("front"),
-              renderAngleMockup("back"),
-              renderAngleMockup("left"),
-              renderAngleMockup("right"),
-            ]);
+      const frontUrl = toAbsoluteUrl(mockupUrls.front);
+      const backUrl = toAbsoluteUrl(mockupUrls.back);
+      const leftUrl = toAbsoluteUrl(mockupUrls.left);
+      const rightUrl = toAbsoluteUrl(mockupUrls.right);
 
-          // 2. Automatically download all 4 angle mockup images on non-iOS devices
-          // (iOS Safari blocks multi-file data-URL downloads and loses the user gesture for WhatsApp redirect)
-          if (!isIOS) {
-            const autoDownloadMockup = (dataUrl, sideLabel) => {
-              if (!dataUrl) return;
-              try {
-                const link = document.createElement("a");
-                link.download = `ENYTM-${sideLabel}-${currentColorObj.name.replace(/\s+/g, "-")}.jpg`;
-                link.href = dataUrl;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              } catch {
-                // Non-blocking download failure should not prevent opening WhatsApp
-              }
-            };
+      const sizesText = sizeTee1;
 
-            autoDownloadMockup(frontMockup, "Front-View");
-            autoDownloadMockup(backMockup, "Back-View");
-            autoDownloadMockup(leftMockup, "Left-Sleeve");
-            autoDownloadMockup(rightMockup, "Right-Sleeve");
+      // Build list of active placements
+      const activePlacementsList = Object.entries(placementDesigns)
+        .filter(([_, d]) => d.enabled && (d.artwork || d.name))
+        .map(([k, d]) => {
+          if (k === "complete-design") {
+            const names = completeDesignImages.length
+              ? completeDesignImages.map((f) => f.name).join(", ")
+              : d.name || "Complete T-Shirt Design";
+            return `• Complete T-Shirt Design (${completeDesignImages.length || 1} file${completeDesignImages.length > 1 ? "s" : ""}): ${names}`;
           }
+          const title = k === "front-center" ? "Front (Center)" : k === "back-center" ? `Back Center (${printSize})` : k === "sleeve-left" ? "Left Sleeve" : k === "sleeve-right" ? "Right Sleeve" : k === "sleeves" ? "Sleeves" : "Right Logo";
+          return `• ${title}: ${d.name || "Custom Design"}`;
+        });
 
-          // 3. Upload all 4 mockups to backend server to generate permanent public URLs
-          const saveRes = await saveDesignToBackend({
-            front: frontMockup,
-            back: backMockup,
-            left: leftMockup,
-            right: rightMockup,
-          });
+      // 4. Construct WhatsApp Message matching user specification
+      const previewLinksText = usingDirectCompleteImages
+        ? [
+          frontUrl ? `• Complete Design 1: ${frontUrl}` : "",
+          backUrl ? `• Complete Design 2: ${backUrl}` : "",
+          leftUrl ? `• Complete Design 3: ${leftUrl}` : "",
+          rightUrl ? `• Complete Design 4: ${rightUrl}` : ""
+        ].filter(Boolean).join("\n")
+        : [
+          frontUrl ? `• Front View: ${frontUrl}` : "",
+          backUrl ? `• Back View: ${backUrl}` : "",
+          leftUrl ? `• Left Sleeve: ${leftUrl}` : "",
+          rightUrl ? `• Right Sleeve: ${rightUrl}` : ""
+        ].filter(Boolean).join("\n");
 
-          const customId = saveRes.customId || `ENYTM-CUSTOM-${Date.now().toString(36).toUpperCase()}`;
-          const mockupUrls = saveRes.mockupUrls || {};
-          const origin = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "") || window.location.origin;
-          const toAbsoluteUrl = (u) => (!u ? null : /^https?:\/\//i.test(u) ? u : `${origin}${u}`);
+      const customizationDetailsText = hasAnyCustomization
+        ? (activePlacementsList.length > 0 ? activePlacementsList.join("\n") : `• Custom Print Design`) + (customText ? `\n• Custom Text: "${customText}"` : "")
+        : "I'd prefer to keep it simple and classy – just a plain T-shirt with no artwork or prints.";
 
-          const frontUrl = toAbsoluteUrl(mockupUrls.front);
-          const backUrl = toAbsoluteUrl(mockupUrls.back);
-          const leftUrl = toAbsoluteUrl(mockupUrls.left);
-          const rightUrl = toAbsoluteUrl(mockupUrls.right);
-
-          const sizesText = sizeTee1;
-
-          // Build list of active placements
-          const activePlacementsList = Object.entries(placementDesigns)
-            .filter(([_, d]) => d.enabled && (d.artwork || d.name))
-            .map(([k, d]) => {
-              if (k === "complete-design") {
-                const names = completeDesignImages.length
-                  ? completeDesignImages.map((f) => f.name).join(", ")
-                  : d.name || "Complete T-Shirt Design";
-                return `• Complete T-Shirt Design (${completeDesignImages.length || 1} file${completeDesignImages.length > 1 ? "s" : ""}): ${names}`;
-              }
-              const title = k === "front-center" ? "Front (Center)" : k === "back-center" ? `Back Center (${printSize})` : k === "sleeve-left" ? "Left Sleeve" : k === "sleeve-right" ? "Right Sleeve" : k === "sleeves" ? "Sleeves" : "Right Logo";
-              return `• ${title}: ${d.name || "Custom Design"}`;
-            });
-
-          // 4. Construct WhatsApp Message matching user specification
-          const previewLinksText = usingDirectCompleteImages
-            ? [
-              frontUrl ? `• Complete Design 1: ${frontUrl}` : "",
-              backUrl ? `• Complete Design 2: ${backUrl}` : "",
-              leftUrl ? `• Complete Design 3: ${leftUrl}` : "",
-              rightUrl ? `• Complete Design 4: ${rightUrl}` : ""
-            ].filter(Boolean).join("\n")
-            : [
-              frontUrl ? `• Front View: ${frontUrl}` : "",
-              backUrl ? `• Back View: ${backUrl}` : "",
-              leftUrl ? `• Left Sleeve: ${leftUrl}` : "",
-              rightUrl ? `• Right Sleeve: ${rightUrl}` : ""
-            ].filter(Boolean).join("\n");
-
-          const customizationDetailsText = hasAnyCustomization
-            ? (activePlacementsList.length > 0 ? activePlacementsList.join("\n") : `• Custom Print Design`) + (customText ? `\n• Custom Text: "${customText}"` : "")
-            : "I'd prefer to keep it simple and classy – just a plain T-shirt with no artwork or prints.";
-
-          const text = `Hey ENYTM! 👋
+      const text = `Hey ENYTM! 👋
 
 I'd love to get a T-shirt customized by you! ❤️
 
 Here are my preferences:
+
+*👤 Customer Details*
+- Name: ${cleanName}
+- Email: ${cleanEmail}
+- Contact No: ${cleanPhone}
 
 *👕 T-shirt Details*
 - Product: Boxy Fit Oversized T-Shirt
@@ -8326,7 +8363,8 @@ ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my 
 - Base T-shirt: ₹${baseTeePrice * numTees} (${numTees} × ₹${baseTeePrice})
 - Customization Fee: ₹${customizationFee} (${numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})${hasFrontPrint ? `\n- Front (Center) Print: ₹${frontPrintFee * numTees} (${numTees} × ₹79)` : ""}${hasLogoPrint ? `\n- Right Logo Print: ${isLogoFree ? "FREE (with Front/Back)" : `₹${logoPrintFee * numTees} (${numTees} × ₹49)`}` : ""}${hasBackPrint ? `\n- Back Center Print: ₹${backPrintFee * numTees} (${numTees} × ₹99)` : ""}${hasLeftSleeve ? `\n- Left Sleeve Print: ₹${leftSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasRightSleeve ? `\n- Right Sleeve Print: ₹${rightSleeveFee * numTees} (${numTees} × ₹39)` : ""}${hasCompleteDesign ? `\n- Complete T-Shirt Design: Full layout uploaded (final print quote confirmed on WhatsApp)` : ""}
 - Shipping: FREE
-- *Total: ₹${orderTotal}*
+- *Estimated Total: ₹${orderTotal}*
+- _Important: Final prices will be confirmed after reviewing the designs._
 
 *💳 Payment*
 Could you please share the payment link or UPI details whenever convenient?
@@ -8339,2835 +8377,2934 @@ Can't wait to wear my ENYTM!
 
 *MORE THAN A MOMENT.*`;
 
-          const waUrl = `https://wa.me/919405815466?text=${encodeURIComponent(text)}`;
-          setReadyWhatsAppUrl(waUrl);
+      const waUrl = `https://wa.me/919405815466?text=${encodeURIComponent(text)}`;
+      setReadyWhatsAppUrl(waUrl);
 
-          if (isIOS) {
-            // iOS Safari blocks window.open(..., "_blank") after async work; top-level navigation triggers Universal Links reliably
-            window.location.assign(waUrl);
-          } else {
-            const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
-            if (!popup || popup.closed || typeof popup.closed === "undefined") {
-              window.location.assign(waUrl);
-            } else {
-              setShowConfirmModal(false);
-            }
-          }
-        } catch (err) {
-          console.error("WhatsApp Order error:", err);
-          alert("Error generating mockups: " + err.message);
-        } finally {
-          setIsSavingDesign(false);
+      if (isIOS) {
+        // iOS Safari blocks window.open(..., "_blank") after async work; top-level navigation triggers Universal Links reliably
+        window.location.assign(waUrl);
+      } else {
+        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+        if (!popup || popup.closed || typeof popup.closed === "undefined") {
+          window.location.assign(waUrl);
+        } else {
+          setShowConfirmModal(false);
         }
-      };
+      }
+    } catch (err) {
+      console.error("WhatsApp Order error:", err);
+      alert("Error generating mockups: " + err.message);
+    } finally {
+      setIsSavingDesign(false);
+    }
+  };
 
-      // View angle cycler
-      const cycleView = (dir) => {
-        setIs360Playing(false);
-        if (isCompleteTeeView && completeImageItems.length > 0) {
-          const len = completeImageItems.length;
-          setActiveCompleteImageIdx((idx) => (dir === "next" ? (idx + 1) % len : (idx - 1 + len) % len));
-          return;
-        }
-        const views = ["front", "left", "back", "right"];
-        const idx = views.indexOf(viewSide);
-        const nextView = dir === "next" ? views[(idx + 1) % views.length] : views[(idx - 1 + views.length) % views.length];
-        setViewSide(nextView);
-        if (nextView === "left") {
-          setActivePlacement("sleeve-left");
-          setPlacement("sleeve-left");
-        } else if (nextView === "right") {
-          setActivePlacement("sleeve-right");
-          setPlacement("sleeve-right");
-        } else if (nextView === "back") {
-          setActivePlacement("back-center");
-          setPlacement("back-center");
-        } else if (nextView === "front") {
-          setActivePlacement("front-center");
-          setPlacement("front-center");
-        }
-      };
+  // View angle cycler
+  const cycleView = (dir) => {
+    setIs360Playing(false);
+    if (isCompleteTeeView && completeImageItems.length > 0) {
+      const len = completeImageItems.length;
+      setActiveCompleteImageIdx((idx) => (dir === "next" ? (idx + 1) % len : (idx - 1 + len) % len));
+      return;
+    }
+    const views = ["front", "left", "back", "right"];
+    const idx = views.indexOf(viewSide);
+    const nextView = dir === "next" ? views[(idx + 1) % views.length] : views[(idx - 1 + views.length) % views.length];
+    setViewSide(nextView);
+    if (nextView === "left") {
+      setActivePlacement("sleeve-left");
+      setPlacement("sleeve-left");
+    } else if (nextView === "right") {
+      setActivePlacement("sleeve-right");
+      setPlacement("sleeve-right");
+    } else if (nextView === "back") {
+      setActivePlacement("back-center");
+      setPlacement("back-center");
+    } else if (nextView === "front") {
+      setActivePlacement("front-center");
+      setPlacement("front-center");
+    }
+  };
 
-      return (
-        <main className="customize-studio-page">
-          {/* TOP PROMOTIONAL ANNOUNCEMENT BAR */}
-          <div className="customize-top-ticker">
-            <div className="ticker-item">
-              <Truck size={14} /> <span>Free Shipping Across India</span>
-            </div>
-            <div className="ticker-item">
-              <Tag size={14} /> <span>Buy 2, Get 10% Off</span>
-            </div>
-            <div className="ticker-item">
-              <Sparkles size={14} /> <span>Premium Quality Fabric</span>
-            </div>
-            <div className="ticker-item">
-              <ShieldCheck size={14} /> <span>Secure Payments</span>
-            </div>
+  return (
+    <main className="customize-studio-page">
+      {/* TOP PROMOTIONAL ANNOUNCEMENT BAR */}
+      <div className="customize-top-ticker">
+        <div className="ticker-item">
+          <Truck size={14} /> <span>Free Shipping Across India</span>
+        </div>
+        <div className="ticker-item">
+          <Tag size={14} /> <span>Buy 2, Get 10% Off</span>
+        </div>
+        <div className="ticker-item">
+          <Sparkles size={14} /> <span>Premium Quality Fabric</span>
+        </div>
+        <div className="ticker-item">
+          <ShieldCheck size={14} /> <span>Secure Payments</span>
+        </div>
+      </div>
+
+      <div className="customize-container">
+        {/* DRAFT NOTIFICATION TOAST */}
+        {draftToast && (
+          <div className="draft-alert-toast">
+            <Check size={14} />
+            <span>Customization draft restored</span>
           </div>
+        )}
 
-          <div className="customize-container">
-            {/* DRAFT NOTIFICATION TOAST */}
-            {draftToast && (
-              <div className="draft-alert-toast">
-                <Check size={14} />
-                <span>Customization draft restored</span>
+        <div className="customize-main-content">
+          {/* ======================================================== */}
+          {/* LEFT COLUMN: INTERACTIVE T-SHIRT PREVIEW & CONTROLS (48%) */}
+          {/* ======================================================== */}
+          <div className="customize-left-section">
+            <header className="customize-studio-header">
+              <p className="customize-eyebrow">— CUSTOMIZATION STUDIO —</p>
+              <h1 className="customize-main-title">
+                Customize <span className="champagne-italic">Your Tee.</span>
+              </h1>
+              <p className="customize-subtitle">
+                Bring your ideas to life on our premium T-shirts.
+              </p>
+              <div className="studio-intro-benefits">
+                <span className="benefit-pill"><Cloud size={13} /> Premium Fabric</span>
+                <span className="benefit-pill"><Layers size={13} /> High-Quality Printing</span>
+                <span className="benefit-pill"><Zap size={13} /> Easy Customization</span>
+                <span className="benefit-pill"><Sparkles size={13} /> Personalized Designs</span>
               </div>
-            )}
+            </header>
 
-            <div className="customize-main-content">
-              {/* ======================================================== */}
-              {/* LEFT COLUMN: INTERACTIVE T-SHIRT PREVIEW & CONTROLS (48%) */}
-              {/* ======================================================== */}
-              <div className="customize-left-section">
-                <header className="customize-studio-header">
-                  <p className="customize-eyebrow">— CUSTOMIZATION STUDIO —</p>
-                  <h1 className="customize-main-title">
-                    Customize <span className="champagne-italic">Your Tee.</span>
-                  </h1>
-                  <p className="customize-subtitle">
-                    Bring your ideas to life on our premium T-shirts.
-                  </p>
-                  <div className="studio-intro-benefits">
-                    <span className="benefit-pill"><Cloud size={13} /> Premium Fabric</span>
-                    <span className="benefit-pill"><Layers size={13} /> High-Quality Printing</span>
-                    <span className="benefit-pill"><Zap size={13} /> Easy Customization</span>
-                    <span className="benefit-pill"><Sparkles size={13} /> Personalized Designs</span>
-                  </div>
-                </header>
-
-                <div className="customize-stage-wrapper">
-                  {/* VERTICAL THUMBNAIL GALLERY */}
-                  <div className="customize-vertical-thumbs">
-                    {isCompleteTeeView ? (
-                      completeImageItems.map((imgItem, idx) => (
-                        <button
-                          key={imgItem.id}
-                          type="button"
-                          className={`vert-thumb-btn ${activeCompleteImageIdx === idx ? "is-active" : ""}`}
-                          onClick={() => setActiveCompleteImageIdx(idx)}
-                          title={imgItem.name || `Design ${idx + 1}`}
-                        >
-                          <img src={imgItem.dataUrl} alt={imgItem.name || `Design ${idx + 1}`} style={{ filter: "none" }} />
-                        </button>
-                      ))
-                    ) : (
-                      galleryThumbs.map((thumb) => (
-                        <button
-                          key={thumb.id}
-                          type="button"
-                          className={`vert-thumb-btn ${selectedThumb === thumb.id ? "is-active" : ""}`}
-                          onClick={() => {
-                            setSelectedThumb(thumb.id);
-                            if (thumb.is360) {
-                              setIs360Playing((p) => !p);
-                            } else {
-                              setIs360Playing(false);
-                              if (thumb.view) {
-                                setViewSide(thumb.view);
-                                if (thumb.view === "left") {
-                                  setActivePlacement("sleeve-left");
-                                  setPlacement("sleeve-left");
-                                } else if (thumb.view === "right") {
-                                  setActivePlacement("sleeve-right");
-                                  setPlacement("sleeve-right");
-                                } else if (thumb.view === "back") {
-                                  setActivePlacement("back-center");
-                                  setPlacement("back-center");
-                                } else if (thumb.view === "front") {
-                                  setActivePlacement("front-center");
-                                  setPlacement("front-center");
-                                }
-                              }
+            <div className="customize-stage-wrapper">
+              {/* VERTICAL THUMBNAIL GALLERY */}
+              <div className="customize-vertical-thumbs">
+                {isCompleteTeeView ? (
+                  completeImageItems.map((imgItem, idx) => (
+                    <button
+                      key={imgItem.id}
+                      type="button"
+                      className={`vert-thumb-btn ${activeCompleteImageIdx === idx ? "is-active" : ""}`}
+                      onClick={() => setActiveCompleteImageIdx(idx)}
+                      title={imgItem.name || `Design ${idx + 1}`}
+                    >
+                      <img src={imgItem.dataUrl} alt={imgItem.name || `Design ${idx + 1}`} style={{ filter: "none" }} />
+                    </button>
+                  ))
+                ) : (
+                  galleryThumbs.map((thumb) => (
+                    <button
+                      key={thumb.id}
+                      type="button"
+                      className={`vert-thumb-btn ${selectedThumb === thumb.id ? "is-active" : ""}`}
+                      onClick={() => {
+                        setSelectedThumb(thumb.id);
+                        if (thumb.is360) {
+                          setIs360Playing((p) => !p);
+                        } else {
+                          setIs360Playing(false);
+                          if (thumb.view) {
+                            setViewSide(thumb.view);
+                            if (thumb.view === "left") {
+                              setActivePlacement("sleeve-left");
+                              setPlacement("sleeve-left");
+                            } else if (thumb.view === "right") {
+                              setActivePlacement("sleeve-right");
+                              setPlacement("sleeve-right");
+                            } else if (thumb.view === "back") {
+                              setActivePlacement("back-center");
+                              setPlacement("back-center");
+                            } else if (thumb.view === "front") {
+                              setActivePlacement("front-center");
+                              setPlacement("front-center");
                             }
-                          }}
-                          title={thumb.title}
-                        >
-                          {thumb.is360 ? (
-                            <div className="thumb-360-inner">
-                              <Play size={15} />
-                              <span>360°</span>
-                            </div>
-                          ) : (
-                            <img src={thumb.img} alt={thumb.title} style={{ filter: "none" }} />
-                          )}
-                        </button>
-                      ))
-                    )}
-                  </div>
-
-                  {/* CENTRAL TEE STAGE: REAL-TIME INTERACTIVE CUSTOMIZATION CANVAS */}
-                  <div className="customize-center-stage">
-                    <div className="customize-canvas-box">
-                      {/* CANVAS TOP TOOLBAR: ZOOM, UNDO, REDO, DOWNLOAD, FABRIC BLEND */}
-                      <div className="canvas-top-bar">
-                        <div className="canvas-tool-group">
-                          <button
-                            type="button"
-                            className="canvas-icon-btn"
-                            onClick={handleResetDesign}
-                            title="Reset Design"
-                          >
-                            <RotateCcw size={15} />
-                          </button>
-                        </div>
-
-                        <div className="canvas-tool-group">
-
-                          <button
-                            type="button"
-                            className="canvas-icon-btn"
-                            onClick={handleDownloadMockup}
-                            disabled={isDownloadingMockup}
-                            title={isDownloadingMockup ? "Generating Mockup..." : "Download Mockup PNG"}
-                          >
-                            <Download size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="canvas-icon-btn"
-                            onClick={() => setIsZoomed(true)}
-                            title="Full Screen Preview"
-                          >
-                            <Maximize2 size={15} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* ANGLE CYCLE ARROWS */}
-                      <button
-                        type="button"
-                        className="canvas-arrow-btn canvas-arrow-prev"
-                        onClick={() => cycleView("prev")}
-                        title="Previous Angle"
-                      >
-                        <ChevronLeft size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        className="canvas-arrow-btn canvas-arrow-next"
-                        onClick={() => cycleView("next")}
-                        title="Next Angle"
-                      >
-                        <ChevronRight size={18} />
-                      </button>
-
-                      {/* TEE VIEWPORT CANVAS */}
-                      <div
-                        className="tee-stage-viewport"
-                        ref={canvasRef}
-                        onClick={() => setSelectedElement(null)}
-                      >
-                        {isCompleteTeeView ? (
-                          <img
-                            src={activeCompleteItem.dataUrl}
-                            alt={activeCompleteItem.name || "Complete T-Shirt Design"}
-                            className="tee-desktop-img complete-tee-stage-img"
-                            style={{ filter: "none" }}
-                          />
-                        ) : (
-                          <>
-                            <img
-                              src={activeStageTeeSrc || getStageTeeImage(viewSide)}
-                              alt="ENYTM Plain Oversized Tee"
-                              className="tee-desktop-img"
-                              style={{ filter: "none" }}
-                            />
-
-
-                            {/* MAGNETIC CENTER SNAP LINE */}
-                            {isSnappedToCenter && (
-                              <div className="canvas-snap-center-line">
-                                <span className="snap-label">CENTERED</span>
-                              </div>
-                            )}
-
-                            {/* DYNAMIC MULTI-PLACEMENT INTERACTIVE ARTWORK OVERLAYS */}
-                            {Object.entries(placementDesigns).map(([placeKey, designItem]) => {
-                              if (!designItem || !designItem.enabled || !designItem.artwork) return null;
-                              if (placeKey === "complete-design") return null;
-
-                              // Check view side compatibility: strictly isolate placements to their respective views
-                              if (viewSide === "front" && placeKey !== "front-center" && placeKey !== "right-logo" && placeKey !== "chest-centre") return null;
-                              if (viewSide === "back" && placeKey !== "back-center" && placeKey !== "back") return null;
-                              if (viewSide === "left" && placeKey !== "sleeve-left" && placeKey !== "sleeves") return null;
-                              if (viewSide === "right" && placeKey !== "sleeve-right" && placeKey !== "sleeves") return null;
-
-                              const isSelected = selectedElement === placeKey;
-
-                              return (
-                                <div
-                                  key={placeKey}
-                                  className={`tee-interactive-overlay tee-print-overlay placement-${placeKey} size-${printSize.toLowerCase()} view-${viewSide} ${isSelected ? "is-selected" : ""} ${isFabricBlend && selectedColor !== "black" ? "fabric-multiply-mode" : ""}`}
-                                  style={{
-                                    opacity: designItem.opacity ?? 1,
-                                    transform: `translate(calc(-50% + ${designItem.offsetX}px), ${designItem.offsetY}px) rotate(${designItem.rotation}deg) scale(${designItem.scale})`,
-                                  }}
-                                  onPointerDown={(e) => startTransform(e, placeKey, "move")}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedElement(placeKey);
-                                    setActivePlacement(placeKey);
-                                    setPlacement(placeKey);
-                                  }}
-                                >
-                                  <img
-                                    src={designItem.artwork}
-                                    alt={`${placeKey} Print`}
-                                    className={`print-graphic-img ${designItem.flipped ? "flipped-x" : ""}`}
-                                    draggable={false}
-                                  />
-
-                                  {/* INTERACTIVE BOUNDING BOX FOR THIS SPECIFIC PLACEMENT */}
-                                  {isSelected && (
-                                    <div
-                                      className="canvas-bounding-box"
-                                      onPointerDown={(e) => startTransform(e, placeKey, "move")}
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      {/* ROTATION HANDLE */}
-                                      <div className="canvas-rot-stalk" />
-                                      <div
-                                        className="canvas-handle canvas-handle-rot"
-                                        onPointerDown={(e) => startTransform(e, placeKey, "rotate")}
-                                        title="Drag to Rotate"
-                                      >
-                                        <RotateCw size={11} />
-                                      </div>
-
-                                      {/* CORNER RESIZE HANDLES */}
-                                      <div
-                                        className="canvas-handle canvas-handle-nw"
-                                        onPointerDown={(e) => startTransform(e, placeKey, "resize-nw")}
-                                        title="Drag to Resize"
-                                      />
-                                      <div
-                                        className="canvas-handle canvas-handle-ne"
-                                        onPointerDown={(e) => startTransform(e, placeKey, "resize-ne")}
-                                        title="Drag to Resize"
-                                      />
-                                      <div
-                                        className="canvas-handle canvas-handle-se"
-                                        onPointerDown={(e) => startTransform(e, placeKey, "resize-se")}
-                                        title="Drag to Resize"
-                                      />
-                                      <div
-                                        className="canvas-handle canvas-handle-sw"
-                                        onPointerDown={(e) => startTransform(e, placeKey, "resize-sw")}
-                                        title="Drag to Resize"
-                                      />
-
-                                      {/* LIVE DIMENSION BADGE */}
-                                      <div className="canvas-elem-dim-badge">
-                                        {Math.round(20 * (designItem.scale || 1))} × {Math.round(20 * (designItem.scale || 1))} cm
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-
-                            {/* DYNAMIC INTERACTIVE CUSTOM TEXT OVERLAY */}
-                            {isTextVisible && customText && (
-                              (viewSide === "front" && (placement === "front-center" || placement === "right-logo" || placement === "chest-centre")) ||
-                              (viewSide === "back" && (placement === "back" || placement === "back-center")) ||
-                              (viewSide === "left" && (placement === "sleeve-left" || placement === "sleeves")) ||
-                              (viewSide === "right" && (placement === "sleeve-right" || placement === "sleeves"))
-                            ) && (
-                                <div
-                                  className={`tee-interactive-overlay tee-text-overlay placement-${placement} view-${viewSide} ${selectedElement === "text" ? "is-selected" : ""}`}
-                                  style={{
-                                    transform: `translate(calc(-50% + ${textOffsetX}px), ${textOffsetY}px) rotate(${textRotation}deg) scale(${textScale})`,
-                                  }}
-                                  onPointerDown={(e) => startTransform(e, "text", "move")}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedElement("text");
-                                  }}
-                                >
-                                  <div
-                                    className={`tee-custom-text-rendered font-${textFont} text-sz-${textSize} text-align-${textAlignment} ${isTextBold ? "is-bold" : ""} ${isTextItalic ? "is-italic" : ""}`}
-                                    style={{ color: textColor }}
-                                  >
-                                    {customText}
-                                  </div>
-
-                                  {/* INTERACTIVE BOUNDING BOX FOR TEXT */}
-                                  {selectedElement === "text" && (
-                                    <div className="canvas-bounding-box" onPointerDown={(e) => startTransform(e, "text", "move")} onClick={(e) => e.stopPropagation()}>
-                                      <div
-                                        className="canvas-handle canvas-handle-se"
-                                        onPointerDown={(e) => startTransform(e, "text", "resize-se")}
-                                      />
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                            {/* VIEW FLIP NOTIFICATION PILLS */}
-                            {!isCompleteTeeView && (placement === "back" || placement === "back-center") && viewSide === "front" && (
-                              <button
-                                type="button"
-                                className="view-side-hint-pill"
-                                onClick={() => setViewSide("back")}
-                              >
-                                Back Print Chosen · Click to View Back →
-                              </button>
-                            )}
-                            {!isCompleteTeeView && placement !== "back" && placement !== "back-center" && viewSide === "back" && (
-                              <button
-                                type="button"
-                                className="view-side-hint-pill"
-                                onClick={() => setViewSide("front")}
-                              >
-                                Front Print Chosen · Click to View Front →
-                              </button>
-                            )}
-                          </>
-                        )}
-
-                      </div>
-
-
-                    </div>
-
-                    {/* VIEW SIDE PILL (OR UPLOADED COMPLETE DESIGN SWITCHER) */}
-                    {isCompleteTeeView ? (
-                      <div className="view-selector-pills">
-                        {completeImageItems.map((imgItem, idx) => (
-                          <button
-                            key={imgItem.id}
-                            type="button"
-                            className={`view-pill-btn ${activeCompleteImageIdx === idx ? "is-active" : ""}`}
-                            onClick={() => setActiveCompleteImageIdx(idx)}
-                          >
-                            Design {idx + 1}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="view-selector-pills">
-                        {["front", "back", "left", "right"].map((side) => (
-                          <button
-                            key={side}
-                            type="button"
-                            className={`view-pill-btn ${viewSide === side ? "is-active" : ""}`}
-                            onClick={() => {
-                              setViewSide(side);
-                              setIs360Playing(false);
-                            }}
-                          >
-                            {side.charAt(0).toUpperCase() + side.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                  </div>
-                </div>
-              </div>
-
-              {/* ======================================================== */}
-              {/* RIGHT COLUMN: CONFIGURATOR STUDIO & ORDER CONTROLS (52%)  */}
-              {/* ======================================================== */}
-              <div className="customize-right-section">
-                <div className="configurator-box">
-                  {/* STUDIO HEADER */}
-                  <div className="configurator-head">
-                    <div className="configurator-titles">
-                      <span className="custom-eyebrow">CUSTOM T-SHIRT</span>
-                      <h2 className="custom-h2">Custom Oversized Tee</h2>
-                      <p className="custom-desc">
-                        Design your own premium oversized T-shirt with your artwork, text or logo.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* ROW 1: T-SHIRT COLOR */}
-                  <div className="config-field-group color-field-group">
-                    <label className="config-label">
-                      <Palette size={13} /> T-Shirt Color: <span className="highlight-val">{currentColorObj.name}</span>
-                    </label>
-                    <div className="color-swatches-inline">
-                      {colors.map((c) => {
-                        const isSel = selectedColor === c.id;
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            className={`color-dot-btn ${isSel ? "is-selected" : ""}`}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setSelectedColor(c.id);
-                            }}
-                            onPointerDown={(e) => {
-                              e.stopPropagation();
-                              setSelectedColor(c.id);
-                            }}
-                            title={c.name}
-                          >
-                            <span
-                              className="color-circle"
-                              style={{
-                                backgroundColor: c.hex,
-                                border: ["offwhite", "sand-beige", "beige"].includes(c.id) ? "1px solid rgba(255,255,255,0.4)" : "1px solid rgba(255,255,255,0.1)",
-                              }}
-                            >
-                              {isSel && <Check size={11} className={["offwhite", "sand-beige", "beige"].includes(c.id) ? "dark-check" : "light-check"} />}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* ROW 2: SIZE SELECTION & QUANTITY (BALANCED ROW) */}
-                  <div className="config-size-qty-row">
-                    <div className="config-field-group size-field-group">
-                      <div className="label-with-action">
-                        <label className="config-label">Select Size</label>
-                        <button
-                          type="button"
-                          className="size-guide-modal-btn"
-                          onClick={() => setShowSizeGuide(true)}
-                        >
-                          <Ruler size={12} /> <span>Size Guide</span>
-                        </button>
-                      </div>
-                      <div className="size-pills-row">
-                        {["S", "M", "L", "XL", "XXL"].map((sz) => (
-                          <button
-                            key={sz}
-                            type="button"
-                            className={`size-pill-btn ${sizeTee1 === sz ? "is-selected" : ""}`}
-                            onClick={() => setSizeTee1(sz)}
-                          >
-                            {sz}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="config-field-group qty-col">
-                      <label className="config-label">Quantity</label>
-                      <div className="stepper-box">
-                        <button
-                          type="button"
-                          className="stepper-btn"
-                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                          aria-label="Decrease quantity"
-                        >
-                          <Minus size={13} />
-                        </button>
-                        <span className="stepper-val">{quantity}</span>
-                        <button
-                          type="button"
-                          className="stepper-btn"
-                          onClick={() => setQuantity((q) => q + 1)}
-                          aria-label="Increase quantity"
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* MODEL REFERENCE & COLOR DISCLAIMER */}
-                  <div className="studio-model-ref-disclaimer">
-                    <p className="studio-model-info">
-                      <strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.
-                    </p>
-                    <p className="studio-disclaimer-info">
-                      <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.
-                    </p>
-                  </div>
-
-                  {/* DESIGN UPLOAD PANEL */}
-                  <div className="config-design-row">
-                    {/* UPLOAD DROPZONE */}
-                    <div className="add-design-card">
-                      <div className="label-with-active-tag">
-                        <label className="config-label">
-                          Design for {activePlacement === "front-center" ? "Front (Center)" : activePlacement === "back-center" ? "Back Center" : activePlacement === "sleeve-left" ? "Left Sleeve" : activePlacement === "sleeve-right" ? "Right Sleeve" : activePlacement === "sleeves" ? "Sleeves" : activePlacement === "complete-design" ? "Complete T-Shirt" : "Right Logo"}
-                        </label>
-                        <button
-                          type="button"
-                          className={`current-target-tag current-target-switch ${activePlacement === "complete-design" ? "is-complete" : ""}`}
-                          onClick={() => {
-                            const next = activePlacement === "complete-design" ? "front-center" : "complete-design";
-                            setActivePlacement(next);
-                            setPlacement(next);
-                            setViewSide("front");
-                          }}
-                          title="Switch between individual print area and Complete T-Shirt design upload"
-                        >
-                          {activePlacement === "complete-design" ? "Full Tee Design ✓" : "Upload Complete Tee"}
-                        </button>
-                      </div>
-                      {activePlacement === "complete-design" ? (
-                        completeDesignImages.length === 0 ? (
-                          <div
-                            className={`upload-dropzone-v2 ${isDragging ? "is-dragging" : ""}`}
-                            onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              setIsDragging(true);
-                            }}
-                            onDragLeave={() => setIsDragging(false)}
-                            onDrop={onDrop}
-                          >
-                            <UploadCloud size={24} className="upload-icon" />
-                            <p className="upload-prompt-text">
-                              Upload complete T-shirt design images (select 1 or multiple files)
-                            </p>
-                            <div className="format-pills-row">
-                              <span className="format-pill">PNG</span>
-                              <span className="format-pill">JPG</span>
-                              <span className="format-pill">SVG</span>
-                              <span className="format-pill">PDF</span>
-                              <span className="format-pill">Multiple Files</span>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="complete-multi-upload-panel">
-                            <div className="complete-multi-upload-list">
-                              {completeDesignImages.map((item) => {
-                                const imageIdx = completeImageItems.findIndex((x) => x.id === item.id);
-                                const isActivePreview = item.isImage && imageIdx === activeCompleteImageIdx;
-                                return (
-                                  <div
-                                    key={item.id}
-                                    className={`uploaded-file-banner complete-file-row ${isActivePreview ? "is-active-preview" : ""}`}
-                                    onClick={() => {
-                                      if (item.isImage && imageIdx >= 0) setActiveCompleteImageIdx(imageIdx);
-                                    }}
-                                    style={{ cursor: item.isImage ? "pointer" : "default" }}
-                                  >
-                                    {item.isImage && item.dataUrl && (
-                                      <img
-                                        src={item.dataUrl}
-                                        alt={item.name}
-                                        className="uploaded-thumb"
-                                      />
-                                    )}
-                                    <div className="uploaded-meta">
-                                      <p className="file-name-text">{item.name}</p>
-                                      <span className="file-size-text">
-                                        {item.size}{isActivePreview ? " · Previewing" : ""}
-                                      </span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      className="file-remove-btn"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        removeCompleteDesignImage(item.id);
-                                      }}
-                                      title="Remove design image"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                            <button
-                              type="button"
-                              className="complete-add-more-btn"
-                              onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                            >
-                              <Plus size={14} /> Add More Design Images
-                            </button>
-                          </div>
-                        )
-                      ) : !uploadedDesign ? (
-                        <div
-                          className={`upload-dropzone-v2 ${isDragging ? "is-dragging" : ""}`}
-                          onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            setIsDragging(true);
-                          }}
-                          onDragLeave={() => setIsDragging(false)}
-                          onDrop={onDrop}
-                        >
-                          <UploadCloud size={24} className="upload-icon" />
-                          <p className="upload-prompt-text">
-                            Drag & drop your artwork here or click to browse
-                          </p>
-                          <div className="format-pills-row">
-                            <span className="format-pill">PNG</span>
-                            <span className="format-pill">JPG</span>
-                            <span className="format-pill">SVG</span>
-                            <span className="format-pill">PDF</span>
-                            <span className="format-pill">300 DPI Rec.</span>
-                          </div>
+                          }
+                        }
+                      }}
+                      title={thumb.title}
+                    >
+                      {thumb.is360 ? (
+                        <div className="thumb-360-inner">
+                          <Play size={15} />
+                          <span>360°</span>
                         </div>
                       ) : (
-                        <div className="uploaded-file-banner">
-                          {uploadedDesign.isImage && (
-                            <img
-                              src={uploadedDesign.dataUrl}
-                              alt="Design Preview"
-                              className="uploaded-thumb"
-                            />
-                          )}
-                          <div className="uploaded-meta">
-                            <p className="file-name-text">{uploadedDesign.name}</p>
-                            <span className="file-size-text">{uploadedDesign.size}</span>
-                          </div>
-                          <button
-                            type="button"
-                            className="file-remove-btn"
-                            onClick={() => setUploadedDesign(null)}
-                            title="Remove artwork"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+                        <img src={thumb.img} alt={thumb.title} style={{ filter: "none" }} />
                       )}
-                    </div>
-                  </div>
+                    </button>
+                  ))
+                )}
+              </div>
 
-                  {/* HIDDEN FILE INPUT */}
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    style={{ display: "none" }}
-                    accept="image/*,application/pdf"
-                    multiple={activePlacement === "complete-design"}
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files.length) {
-                        handleFileUpload(e.target.files);
-                        e.target.value = "";
-                      }
-                    }}
-                  />
-
-                  {/* ROW 4: SELECT PLACEMENT & PRINT SIZE (ALWAYS VISIBLE) */}
-                  <div className="config-placement-size-row">
-                    <div className="placement-selector-block">
-                      <div className="label-with-hint">
-                        <div className="placement-header-left">
-                          <label className="config-label">
-                            Print Placement <HelpCircle size={12} className="info-icon" />
-                          </label>
-                          <span className="single-printing-cost-pill">
-                            Customization Fee: {numTees === 1 ? "₹79" : `₹${customizationFee} (${numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})`}
-                          </span>
-                        </div>
-                        <span className="placement-interactive-hint">Moveable print</span>
-                      </div>
-                      <div className="placement-icons-row five-options six-options">
-                        {[
-                          {
-                            id: "front-center",
-                            label: "Front (Center)",
-                            price: 79,
-                            side: "front",
-                            renderRect: () => <rect x="14" y="14" width="8" height="6" rx="1" fill="#d8be9b" />,
-                          },
-                          {
-                            id: "back-center",
-                            label: "Back Center",
-                            price: 99,
-                            side: "back",
-                            renderRect: () => <rect x="13.5" y="12" width="9" height="11" rx="1" fill="#d8be9b" />,
-                          },
-                          {
-                            id: "sleeve-left",
-                            label: "Left Sleeve",
-                            price: 39,
-                            side: "left",
-                            renderRect: () => <rect x="4" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
-                          },
-                          {
-                            id: "sleeve-right",
-                            label: "Right Sleeve",
-                            price: 39,
-                            side: "right",
-                            renderRect: () => <rect x="27" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
-                          },
-                          {
-                            id: "right-logo",
-                            label: "Right Logo",
-                            price: isLogoFree ? 0 : 49,
-                            hint: isLogoFree ? "Free with Front/Back" : "Free with Front or Back",
-                            side: "front",
-                            renderRect: () => <rect x="20" y="14" width="4" height="4" rx="1" fill="#d8be9b" />,
-                          },
-                          {
-                            id: "complete-design",
-                            label: "Complete Tee",
-                            price: null,
-                            priceText: "FULL TEE",
-                            hint: "Upload a complete T-shirt design or full mockup",
-                            side: "front",
-                            renderRect: () => <rect x="11" y="11" width="14" height="17" rx="1.5" fill="#d8be9b" fillOpacity="0.85" />,
-                          },
-                        ].map((p) => {
-                          const isEditing = activePlacement === p.id;
-                          const hasActiveDesign = placementDesigns[p.id]?.enabled && Boolean(placementDesigns[p.id]?.artwork || placementDesigns[p.id]?.name);
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              className={`placement-mini-btn ${isEditing ? "is-selected" : ""} ${hasActiveDesign ? "has-design" : ""}`}
-                              title={p.hint || undefined}
-                              onClick={() => {
-                                setActivePlacement(p.id);
-                                setPlacement(p.id);
-                                setViewSide(p.side);
-                                setSelectedElement(placementDesigns[p.id]?.artwork ? p.id : null);
-                              }}
-                            >
-                              <svg
-                                viewBox="0 0 36 36"
-                                width="24"
-                                height="24"
-                                fill="none"
-                                className="mini-shirt-svg"
-                              >
-                                <path
-                                  d="M10 7L14 10C15 10.5 16.5 10.8 18 10.8C19.5 10.8 21 10.5 22 10L26 7L33 12L29 17L26 15V30H10V15L7 17L3 12L10 7Z"
-                                  stroke="currentColor"
-                                  strokeWidth="1.4"
-                                />
-                                {p.renderRect()}
-                              </svg>
-                              <span className="placement-label-text">{p.label}</span>
-                              <span className="placement-price-tag" style={p.price === 0 ? { color: "#86efac" } : undefined}>
-                                {p.priceText ? p.priceText : p.price === 0 ? "FREE" : `+₹${p.price}`}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-
-                  </div>
-
-                  {/* ROW 5: DETAILED ORDER SUMMARY BREAKDOWN */}
-                  <div className="order-summary-breakdown-card">
-                    <div className="summary-line-item">
-                      <span>Base {currentColorObj.name} Boxy Fit Tee × {numTees}</span>
-                      <span>₹{baseTeePrice * numTees}</span>
-                    </div>
-                    <div className="summary-line-item">
-                      <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? `: ${numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`}` : ""})</span>
-                      <span>+₹{customizationFee}</span>
-                    </div>
-                    {hasFrontPrint && (
-                      <div className="summary-line-item">
-                        <span>Front (Center) Print ({numTees} × ₹79)</span>
-                        <span>+₹{frontPrintFee * numTees}</span>
-                      </div>
-                    )}
-                    {hasLogoPrint && (
-                      <div className="summary-line-item">
-                        <span>Right Logo Print ({isLogoFree ? "Free with Front/Back" : `${numTees} × ₹49`})</span>
-                        <span style={isLogoFree ? { color: "#86efac", fontWeight: 700 } : undefined}>
-                          {isLogoFree ? "FREE" : `+₹${logoPrintFee * numTees}`}
-                        </span>
-                      </div>
-                    )}
-                    {hasBackPrint && (
-                      <div className="summary-line-item">
-                        <span>Back Center Print ({numTees} × ₹99)</span>
-                        <span>+₹{backPrintFee * numTees}</span>
-                      </div>
-                    )}
-                    {hasLeftSleeve && (
-                      <div className="summary-line-item">
-                        <span>Left Sleeve Print ({numTees} × ₹39)</span>
-                        <span>+₹{leftSleeveFee * numTees}</span>
-                      </div>
-                    )}
-                    {hasRightSleeve && (
-                      <div className="summary-line-item">
-                        <span>Right Sleeve Print ({numTees} × ₹39)</span>
-                        <span>+₹{rightSleeveFee * numTees}</span>
-                      </div>
-                    )}
-                    {hasCompleteDesign && (
-                      <div className="summary-line-item">
-                        <span>Complete T-Shirt Design</span>
-                        <span style={{ color: "#d8be9b", fontWeight: 700 }}>Quote on WhatsApp</span>
-                      </div>
-                    )}
-                    <div className="summary-line-item highlight-delivery">
-                      <span>Standard Pan-India Shipping</span>
-                      <span className="free-text">FREE</span>
-                    </div>
-                  </div>
-
-                  {/* ROW 6: ACTIONS & WHATSAPP EXCLUSIVE ORDERING */}
-                  <div className="config-actions-row">
-                    <div className="total-col">
-                      <span className="total-label">Total Price</span>
-                      <div className="total-amount-box">
-                        <span className="currency-symbol">₹</span>
-                        <span className="total-num">{orderTotal}</span>
-                        <span className="qty-tag">({numTees} Tee{numTees > 1 ? "s" : ""})</span>
-                      </div>
-                    </div>
-
-                    <div className="cta-btn-col">
+              {/* CENTRAL TEE STAGE: REAL-TIME INTERACTIVE CUSTOMIZATION CANVAS */}
+              <div className="customize-center-stage">
+                <div className="customize-canvas-box">
+                  {/* CANVAS TOP TOOLBAR: ZOOM, UNDO, REDO, DOWNLOAD, FABRIC BLEND */}
+                  <div className="canvas-top-bar">
+                    <div className="canvas-tool-group">
                       <button
                         type="button"
-                        className="whatsapp-main-send-btn"
-                        onClick={() => { setReadyWhatsAppUrl(""); setShowConfirmModal(true); }}
+                        className="canvas-icon-btn"
+                        onClick={handleResetDesign}
+                        title="Reset Design"
                       >
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-                          <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
-                        </svg>
-                        <span>Order on WhatsApp →</span>
+                        <RotateCcw size={15} />
                       </button>
+                    </div>
 
+                    <div className="canvas-tool-group">
+
+                      <button
+                        type="button"
+                        className="canvas-icon-btn"
+                        onClick={handleDownloadMockup}
+                        disabled={isDownloadingMockup}
+                        title={isDownloadingMockup ? "Generating Mockup..." : "Download Mockup PNG"}
+                      >
+                        <Download size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="canvas-icon-btn"
+                        onClick={() => setIsZoomed(true)}
+                        title="Full Screen Preview"
+                      >
+                        <Maximize2 size={15} />
+                      </button>
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
 
-            {/* BOTTOM GUARANTEE & PRODUCTION TIME STRIP */}
-            <div className="customize-bottom-features">
-              <div className="bottom-feature-item">
-                <Clock size={20} className="feature-icon" />
-                <div className="feature-text">
-                  <h4 className="feature-title">Production Time</h4>
-                  <p className="feature-desc">7–10 Business Days</p>
-                </div>
-              </div>
-
-              <div className="bottom-feature-item">
-                <Truck size={20} className="feature-icon" />
-                <div className="feature-text">
-                  <h4 className="feature-title">Estimated Delivery</h4>
-                  <p className="feature-desc">~1 Week after dispatch</p>
-                </div>
-              </div>
-
-              <div className="bottom-feature-item">
-                <Layers size={20} className="feature-icon" />
-                <div className="feature-text">
-                  <h4 className="feature-title">Premium Print Quality</h4>
-                  <p className="feature-desc">Vibrant, durable & wash-resistant</p>
-                </div>
-              </div>
-
-              <div className="bottom-feature-item">
-                <ShieldCheck size={20} className="feature-icon" />
-                <div className="feature-text">
-                  <h4 className="feature-title">Quality Guarantee</h4>
-                  <p className="feature-desc">100% Inspected Before Dispatch</p>
-                </div>
-              </div>
-            </div>
-
-            {/* ======================================================== */}
-            {/* MODAL 1: DESIGN CONFIRMATION & ORDER MODAL               */}
-            {/* ======================================================== */}
-            {showConfirmModal && (
-              <div className="studio-modal-overlay" onClick={() => setShowConfirmModal(false)}>
-                <div className="studio-modal-box confirmation-modal" onClick={(e) => e.stopPropagation()}>
+                  {/* ANGLE CYCLE ARROWS */}
                   <button
                     type="button"
-                    className="modal-close-btn"
-                    onClick={() => setShowConfirmModal(false)}
+                    className="canvas-arrow-btn canvas-arrow-prev"
+                    onClick={() => cycleView("prev")}
+                    title="Previous Angle"
                   >
-                    <X size={18} />
+                    <ChevronLeft size={18} />
                   </button>
-
-                  <div className="confirm-modal-header">
-                    <span className="confirm-eyebrow">FINAL REVIEW</span>
-                    <h3 className="confirm-modal-title">Confirm Your Customization</h3>
-                    <p className="confirm-modal-sub">
-                      Please verify your design details before placing your customized order.
-                    </p>
-                  </div>
-
-                  {/* DUAL FRONT & BACK / COMPLETE DESIGN PREVIEW */}
-                  {hasCompleteDesign && completeImageItems.length > 0 && !hasFrontPrint && !hasBackPrint && !hasLeftSleeve && !hasRightSleeve && !hasLogoPrint ? (
-                    <div className="confirm-previews-split confirm-complete-grid">
-                      {completeImageItems.map((item, idx) => (
-                        <div className="confirm-preview-col" key={item.id}>
-                          <span className="col-label">Design {idx + 1}</span>
-                          <div className="mini-tee-frame">
-                            <img
-                              src={item.dataUrl}
-                              alt={item.name || `Complete Design ${idx + 1}`}
-                              style={{ filter: "none" }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="confirm-previews-split">
-                      <div className="confirm-preview-col">
-                        <span className="col-label">Front View</span>
-                        <div className="mini-tee-frame">
-                          <img
-                            src={thumbImages.front || PLAIN_TEE_FRONT}
-                            alt="Front"
-                            style={{ filter: "none" }}
-                          />
-                          {placement !== "back" && placement !== "back-center" && placement !== "complete-design" && uploadedDesign?.dataUrl && (
-                            <div className={`mini-overlay placement-${placement}`}>
-                              <img
-                                src={uploadedDesign.dataUrl}
-                                alt="Front Print"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="confirm-preview-col">
-                        <span className="col-label">Back View</span>
-                        <div className="mini-tee-frame">
-                          <img
-                            src={thumbImages.back || PLAIN_TEE_BACK}
-                            alt="Back"
-                            style={{ filter: "none" }}
-                          />
-                          {(placement === "back" || placement === "back-center") && uploadedDesign?.dataUrl && (
-                            <div className="mini-overlay placement-back">
-                              <img
-                                src={uploadedDesign.dataUrl}
-                                alt="Back Print"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* SPECIFICATION SUMMARY LIST */}
-                  <div className="confirm-specs-list">
-                    <div className="spec-row">
-                      <span>Product:</span>
-                      <strong>Boxy Fit Oversized T-Shirt</strong>
-                    </div>
-                    <div className="spec-row">
-                      <span>Base Price:</span>
-                      <strong>₹{baseTeePrice} × {numTees}</strong>
-                    </div>
-                    <div className="spec-row">
-                      <span>Customization Fee:</span>
-                      <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})</strong>
-                    </div>
-                    {hasFrontPrint && (
-                      <div className="spec-row">
-                        <span>Front (Center) Print:</span>
-                        <strong>+₹{frontPrintFee * numTees} ({numTees} × ₹79)</strong>
-                      </div>
-                    )}
-                    {hasLogoPrint && (
-                      <div className="spec-row">
-                        <span>Right Logo Print:</span>
-                        <strong style={isLogoFree ? { color: "#86efac" } : undefined}>
-                          {isLogoFree ? "FREE (with Front/Back)" : `+₹${logoPrintFee * numTees} (${numTees} × ₹49)`}
-                        </strong>
-                      </div>
-                    )}
-                    {hasBackPrint && (
-                      <div className="spec-row">
-                        <span>Back Center Print:</span>
-                        <strong>+₹{backPrintFee * numTees} ({numTees} × ₹99)</strong>
-                      </div>
-                    )}
-                    {hasLeftSleeve && (
-                      <div className="spec-row">
-                        <span>Left Sleeve Print:</span>
-                        <strong>+₹{leftSleeveFee * numTees} ({numTees} × ₹39)</strong>
-                      </div>
-                    )}
-                    {hasRightSleeve && (
-                      <div className="spec-row">
-                        <span>Right Sleeve Print:</span>
-                        <strong>+₹{rightSleeveFee * numTees} ({numTees} × ₹39)</strong>
-                      </div>
-                    )}
-                    {hasCompleteDesign && (
-                      <div className="spec-row">
-                        <span>Complete T-Shirt Design:</span>
-                        <strong style={{ color: "#d8be9b" }}>Uploaded (Quote on WhatsApp)</strong>
-                      </div>
-                    )}
-                    <div className="spec-row">
-                      <span>Garment Color:</span>
-                      <strong>{currentColorObj.name}</strong>
-                    </div>
-                    <div className="spec-row">
-                      <span>Size Selected:</span>
-                      <strong>{sizeTee1}</strong>
-                    </div>
-                    <div className="spec-row">
-                      <span>Print Placement:</span>
-                      <strong>{placement.toUpperCase()} ({printSize})</strong>
-                    </div>
-                    {customText && (
-                      <div className="spec-row">
-                        <span>Personalized Text:</span>
-                        <strong>"{customText}"</strong>
-                      </div>
-                    )}
-                    <div className="spec-row total-highlight">
-                      <span>Total Amount:</span>
-                      <strong>₹{orderTotal}</strong>
-                    </div>
-                  </div>
-
-                  {/* MANDATORY VERIFICATION CHECKBOX */}
-                  <label className="mandatory-verify-check">
-                    <input
-                      type="checkbox"
-                      checked={hasConfirmedCheckbox}
-                      onChange={(e) => setHasConfirmedCheckbox(e.target.checked)}
-                    />
-                    <span>
-                      I have reviewed my design, spelling, colours, size and print placement, and confirm that the customization details are correct. (Actual printed colours may vary slightly from screen).
-                    </span>
-                  </label>
-
-                  {/* EXCLUSIVE WHATSAPP CONFIRMATION ACTION */}
-                  <div className="confirm-actions-group">
-                    {(() => {
-                      const waIcon = (
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                          <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
-                        </svg>
-                      );
-                      return readyWhatsAppUrl ? (
-                        <a
-                          href={readyWhatsAppUrl}
-                          target="_top"
-                          rel="noopener noreferrer"
-                          className="confirm-whatsapp-btn full-width"
-                          style={{ textDecoration: "none" }}
-                          onClick={() => setShowConfirmModal(false)}
-                        >
-                          {waIcon}
-                          <span>Design Ready — Tap to Open WhatsApp →</span>
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          className="confirm-whatsapp-btn full-width"
-                          disabled={!hasConfirmedCheckbox || isSavingDesign}
-                          onClick={handleWhatsAppOrder}
-                        >
-                          {waIcon}
-                          <span>{isSavingDesign ? "Saving & Preparing WhatsApp..." : "Send Everything on WhatsApp →"}</span>
-                        </button>
-                      );
-                    })()}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ======================================================== */}
-            {/* MODAL 2: GARMENT MEASUREMENT SIZE GUIDE MODAL            */}
-            {/* ======================================================== */}
-            {showSizeGuide && (
-              <div className="studio-modal-overlay" onClick={() => setShowSizeGuide(false)}>
-                <div className="studio-modal-box size-guide-modal" onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
-                    className="modal-close-btn"
-                    onClick={() => setShowSizeGuide(false)}
+                    className="canvas-arrow-btn canvas-arrow-next"
+                    onClick={() => cycleView("next")}
+                    title="Next Angle"
                   >
-                    <X size={18} />
+                    <ChevronRight size={18} />
                   </button>
-                  <div className="size-guide-head">
-                    <Ruler size={20} className="champagne-icon" />
-                    <h3>Boxy Fit Oversized Size Chart</h3>
-                    <p>All dimensions in inches. Note: All other colours are 1 inch smaller than Off White in chest, shoulder and length.</p>
-                  </div>
 
-                  <div style={{ margin: "12px 0 16px" }}>
-                    <img
-                      src="/enytm-size-guide.jpg?v=2"
-                      alt="ENYTM Boxy Fit Oversized Size Chart"
-                      style={{ width: "100%", height: "auto", borderRadius: "8px", border: "1px solid #2a2723", display: "block" }}
-                    />
-                  </div>
-
-                  <div className="size-table-wrapper">
-                    <table className="measurements-table">
-                      <thead>
-                        <tr>
-                          <th>Size</th>
-                          <th>Off White (C / S / L)</th>
-                          <th>Other Colours (C / S / L)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr><td><strong>S</strong></td><td>44 / 21.5 / 27</td><td>43 / 20.5 / 26</td></tr>
-                        <tr><td><strong>M</strong></td><td>46 / 22.5 / 27.5</td><td>45 / 21.5 / 26.5</td></tr>
-                        <tr className="recommended-row"><td><strong>L (Standard)</strong></td><td>48 / 23.5 / 28</td><td>47 / 22.5 / 27</td></tr>
-                        <tr><td><strong>XL</strong></td><td>50 / 24.5 / 28.5</td><td>49 / 23.5 / 27.5</td></tr>
-                        <tr><td><strong>XXL</strong></td><td>52 / 25.5 / 29</td><td>51 / 24.5 / 28</td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <p className="size-tip-note">
-                    💡 <em>Tip: Our oversized tees are designed with relaxed chest ease. If you prefer a fitted streetwear cut, consider sizing down.</em>
-                  </p>
-
-                  <div className="size-guide-model-notes">
-                    <p><strong>Model Reference:</strong> The model is 5'7" tall and is wearing size L.</p>
-                    <p><strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ======================================================== */}
-            {/* MODAL 3: FULL SCREEN ZOOM PREVIEW                        */}
-            {/* ======================================================== */}
-            {isZoomed && (
-              <div className="canvas-zoom-modal" onClick={() => setIsZoomed(false)}>
-                <div className="canvas-zoom-content" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    className="canvas-zoom-close"
-                    onClick={() => setIsZoomed(false)}
+                  {/* TEE VIEWPORT CANVAS */}
+                  <div
+                    className="tee-stage-viewport"
+                    ref={canvasRef}
+                    onClick={() => setSelectedElement(null)}
                   >
-                    <X size={20} />
-                  </button>
-                  <div className="tee-stage-zoomed">
                     {isCompleteTeeView ? (
                       <img
                         src={activeCompleteItem.dataUrl}
-                        alt={activeCompleteItem.name || "Complete Tee Design Zoomed"}
-                        className="tee-base-img"
+                        alt={activeCompleteItem.name || "Complete T-Shirt Design"}
+                        className="tee-desktop-img complete-tee-stage-img"
                         style={{ filter: "none" }}
                       />
                     ) : (
                       <>
                         <img
                           src={activeStageTeeSrc || getStageTeeImage(viewSide)}
-                          alt="ENYTM Tee Preview Zoomed"
-                          className="tee-base-img"
+                          alt="ENYTM Plain Oversized Tee"
+                          className="tee-desktop-img"
                           style={{ filter: "none" }}
                         />
-                        {isArtworkVisible &&
-                          placement !== "complete-design" &&
-                          ((placement === "back" && viewSide === "back") ||
-                            (placement !== "back" && viewSide !== "back")) && uploadedDesign?.dataUrl && (
+
+
+                        {/* MAGNETIC CENTER SNAP LINE */}
+                        {isSnappedToCenter && (
+                          <div className="canvas-snap-center-line">
+                            <span className="snap-label">CENTERED</span>
+                          </div>
+                        )}
+
+                        {/* DYNAMIC MULTI-PLACEMENT INTERACTIVE ARTWORK OVERLAYS */}
+                        {Object.entries(placementDesigns).map(([placeKey, designItem]) => {
+                          if (!designItem || !designItem.enabled || !designItem.artwork) return null;
+                          if (placeKey === "complete-design") return null;
+
+                          // Check view side compatibility: strictly isolate placements to their respective views
+                          if (viewSide === "front" && placeKey !== "front-center" && placeKey !== "right-logo" && placeKey !== "chest-centre") return null;
+                          if (viewSide === "back" && placeKey !== "back-center" && placeKey !== "back") return null;
+                          if (viewSide === "left" && placeKey !== "sleeve-left" && placeKey !== "sleeves") return null;
+                          if (viewSide === "right" && placeKey !== "sleeve-right" && placeKey !== "sleeves") return null;
+
+                          const isSelected = selectedElement === placeKey;
+
+                          return (
                             <div
-                              className={`tee-print-overlay placement-${placement} size-${printSize.toLowerCase()} view-${viewSide}`}
+                              key={placeKey}
+                              className={`tee-interactive-overlay tee-print-overlay placement-${placeKey} size-${printSize.toLowerCase()} view-${viewSide} ${isSelected ? "is-selected" : ""} ${isFabricBlend && selectedColor !== "black" ? "fabric-multiply-mode" : ""}`}
                               style={{
-                                opacity: artworkOpacity,
-                                transform: `translate(-50%, 0) rotate(${artworkRotation}deg) scale(${artworkScale})`,
+                                opacity: designItem.opacity ?? 1,
+                                transform: `translate(calc(-50% + ${designItem.offsetX}px), ${designItem.offsetY}px) rotate(${designItem.rotation}deg) scale(${designItem.scale})`,
+                              }}
+                              onPointerDown={(e) => startTransform(e, placeKey, "move")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedElement(placeKey);
+                                setActivePlacement(placeKey);
+                                setPlacement(placeKey);
                               }}
                             >
                               <img
-                                src={uploadedDesign.dataUrl}
-                                alt="Custom Print Zoomed"
-                                className={`print-graphic-img ${artworkFlipped ? "flipped-x" : ""}`}
+                                src={designItem.artwork}
+                                alt={`${placeKey} Print`}
+                                className={`print-graphic-img ${designItem.flipped ? "flipped-x" : ""}`}
+                                draggable={false}
                               />
+
+                              {/* INTERACTIVE BOUNDING BOX FOR THIS SPECIFIC PLACEMENT */}
+                              {isSelected && (
+                                <div
+                                  className="canvas-bounding-box"
+                                  onPointerDown={(e) => startTransform(e, placeKey, "move")}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {/* ROTATION HANDLE */}
+                                  <div className="canvas-rot-stalk" />
+                                  <div
+                                    className="canvas-handle canvas-handle-rot"
+                                    onPointerDown={(e) => startTransform(e, placeKey, "rotate")}
+                                    title="Drag to Rotate"
+                                  >
+                                    <RotateCw size={11} />
+                                  </div>
+
+                                  {/* CORNER RESIZE HANDLES */}
+                                  <div
+                                    className="canvas-handle canvas-handle-nw"
+                                    onPointerDown={(e) => startTransform(e, placeKey, "resize-nw")}
+                                    title="Drag to Resize"
+                                  />
+                                  <div
+                                    className="canvas-handle canvas-handle-ne"
+                                    onPointerDown={(e) => startTransform(e, placeKey, "resize-ne")}
+                                    title="Drag to Resize"
+                                  />
+                                  <div
+                                    className="canvas-handle canvas-handle-se"
+                                    onPointerDown={(e) => startTransform(e, placeKey, "resize-se")}
+                                    title="Drag to Resize"
+                                  />
+                                  <div
+                                    className="canvas-handle canvas-handle-sw"
+                                    onPointerDown={(e) => startTransform(e, placeKey, "resize-sw")}
+                                    title="Drag to Resize"
+                                  />
+
+                                  {/* LIVE DIMENSION BADGE */}
+                                  <div className="canvas-elem-dim-badge">
+                                    {Math.round(20 * (designItem.scale || 1))} × {Math.round(20 * (designItem.scale || 1))} cm
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {/* DYNAMIC INTERACTIVE CUSTOM TEXT OVERLAY */}
+                        {isTextVisible && customText && (
+                          (viewSide === "front" && (placement === "front-center" || placement === "right-logo" || placement === "chest-centre")) ||
+                          (viewSide === "back" && (placement === "back" || placement === "back-center")) ||
+                          (viewSide === "left" && (placement === "sleeve-left" || placement === "sleeves")) ||
+                          (viewSide === "right" && (placement === "sleeve-right" || placement === "sleeves"))
+                        ) && (
+                            <div
+                              className={`tee-interactive-overlay tee-text-overlay placement-${placement} view-${viewSide} ${selectedElement === "text" ? "is-selected" : ""}`}
+                              style={{
+                                transform: `translate(calc(-50% + ${textOffsetX}px), ${textOffsetY}px) rotate(${textRotation}deg) scale(${textScale})`,
+                              }}
+                              onPointerDown={(e) => startTransform(e, "text", "move")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedElement("text");
+                              }}
+                            >
+                              <div
+                                className={`tee-custom-text-rendered font-${textFont} text-sz-${textSize} text-align-${textAlignment} ${isTextBold ? "is-bold" : ""} ${isTextItalic ? "is-italic" : ""}`}
+                                style={{ color: textColor }}
+                              >
+                                {customText}
+                              </div>
+
+                              {/* INTERACTIVE BOUNDING BOX FOR TEXT */}
+                              {selectedElement === "text" && (
+                                <div className="canvas-bounding-box" onPointerDown={(e) => startTransform(e, "text", "move")} onClick={(e) => e.stopPropagation()}>
+                                  <div
+                                    className="canvas-handle canvas-handle-se"
+                                    onPointerDown={(e) => startTransform(e, "text", "resize-se")}
+                                  />
+                                </div>
+                              )}
                             </div>
                           )}
+
+                        {/* VIEW FLIP NOTIFICATION PILLS */}
+                        {!isCompleteTeeView && (placement === "back" || placement === "back-center") && viewSide === "front" && (
+                          <button
+                            type="button"
+                            className="view-side-hint-pill"
+                            onClick={() => setViewSide("back")}
+                          >
+                            Back Print Chosen · Click to View Back →
+                          </button>
+                        )}
+                        {!isCompleteTeeView && placement !== "back" && placement !== "back-center" && viewSide === "back" && (
+                          <button
+                            type="button"
+                            className="view-side-hint-pill"
+                            onClick={() => setViewSide("front")}
+                          >
+                            Front Print Chosen · Click to View Front →
+                          </button>
+                        )}
                       </>
                     )}
+
                   </div>
+
+
                 </div>
-              </div>
-            )}
-          </div>
-        </main>
-      );
-    }
 
-    function Footer() {
-      const location = useLocation();
-      const isCustomizePage = location.pathname === "/customize" || location.pathname === "/customise";
-      const whatsappLink = isCustomizePage
-        ? `https://wa.me/919405815466?text=${encodeURIComponent("Hi ENYTM! I need assistance customizing my T-shirt.")}`
-        : "https://wa.me/message/5KFLGKP4XCG7C1";
-      return (
-        <>
-          <a
-            className={`whatsapp-float ${isCustomizePage ? "whatsapp-float-customize" : ""}`}
-            href={whatsappLink}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Chat with ENYTM on WhatsApp"
-            title="WhatsApp Assistance"
-          >
-            <svg viewBox="0 0 32 32" width="30" height="30" xmlns="http://www.w3.org/2000/svg" aria-label="WhatsApp" role="img">
-              <path fill="#25D366" d="M16 2.5A13.2 13.2 0 0 0 4.7 22.5L3 29l6.7-1.7A13.3 13.3 0 1 0 16 2.5Z" />
-              <path fill="#fff" d="M23.1 19.1c-.4-.2-2.1-1.1-2.5-1.2-.3-.1-.6-.2-.8.2-.3.4-1 1.2-1.2 1.4-.2.2-.4.3-.8.1a10.2 10.2 0 0 1-3-1.9 11.4 11.4 0 0 1-2-2.5c-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7l-1.1-2.6c-.3-.7-.6-.6-.8-.6h-.7c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.3 3.5 1.5 3.8c.2.3 2.6 4 6.2 5.5.9.4 1.6.6 2.1.7.9.3 1.8.2 2.4.1.7-.1 2.1-.9 2.4-1.7.3-.8.3-1.5.2-1.7-.1-.1-.4-.2-.8-.4Z" />
-            </svg>
-          </a>
-          <footer className="enytm-luxury-footer">
-            {/* TOP HERO BANNER */}
-            <div className="footer-hero-section">
-              <div className="footer-hero-bg-wrap" aria-hidden="true">
-                <img
-                  src="/footer-wide-banner.jpg"
-                  alt="ENYTM Streetwear"
-                  className="footer-hero-bg-img"
-                />
-                <div className="footer-hero-gradient-overlay" />
-              </div>
-
-              <div className="footer-hero-copy">
-                <Link className="logo footer-logo" to="/" aria-label="ENYTM">
-                  <BrandLogo />
-                </Link>
-                <p className="footer-hero-tagline">MORE THAN A MOMENT.</p>
-                <div className="footer-hero-line" />
-                <p className="footer-hero-desc">
-                  Architectural streetwear crafted with heavyweight fabrics, considered proportions, and uncompromising standards.
-                </p>
-                <Link to="/shop" className="footer-hero-shop-btn">
-                  SHOP NOW →
-                </Link>
-              </div>
-            </div>
-
-            {/* NAV CONTAINER (GRID ON LAPTOP) */}
-            <div className="footer-nav-container">
-              {/* CUSTOMER CARE */}
-              <div className="footer-nav-group">
-                <h4 className="footer-nav-title">CUSTOMER CARE</h4>
-                <div className="footer-nav-list">
-                  <Link to="/track" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <Package size={18} />
-                      <span>Track Your Order</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-
-                  <Link to="/size-guide" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="8" cy="14" r="5" />
-                        <circle cx="8" cy="14" r="1.5" />
-                        <path d="M8 9h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8" />
-                        <line x1="12" y1="9" x2="12" y2="12" />
-                        <line x1="15" y1="9" x2="15" y2="13" />
-                        <line x1="18" y1="9" x2="18" y2="12" />
-                      </svg>
-                      <span>Garment Size Guide</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-
-                  <Link to="/faq" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <HelpCircle size={18} />
-                      <span>Frequently Asked Questions</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-
-                  <a href={whatsappLink} target="_blank" rel="noreferrer" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                        <path d="M9.5 9a.5.5 0 0 0-.5.5c0 2 1.5 4 3.5 4.5.3.1.6 0 .8-.2l.8-.8c.2-.2.2-.5 0-.7l-1.2-1.2a.5.5 0 0 0-.7 0l-.3.3c-.1.1-.3.1-.4 0a4 4 0 0 1-1.2-1.2c-.1-.1-.1-.3 0-.4l.3-.3a.5.5 0 0 0 0-.7L9.8 9.2a.5.5 0 0 0-.3-.2z" />
-                      </svg>
-                      <span>WhatsApp Support</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </a>
-
-                  <Link to="/about" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <Info size={18} />
-                      <span>About ENYTM</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* POLICIES */}
-              <div className="footer-nav-group">
-                <h4 className="footer-nav-title">POLICIES</h4>
-                <div className="footer-nav-list">
-                  <Link to="/privacy-policy" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <LockKeyhole size={18} />
-                      <span>Privacy Policy</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-
-                  <Link to="/shipping-policy" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <Truck size={18} />
-                      <span>Shipping & Delivery</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-
-                  <Link to="/refund-policy" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <RotateCcw size={18} />
-                      <span>Returns & Refunds</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-
-                  <Link to="/terms" className="footer-nav-row">
-                    <div className="footer-nav-row-left">
-                      <FileText size={18} />
-                      <span>Terms & Conditions</span>
-                    </div>
-                    <ChevronRight size={15} className="footer-nav-chevron" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* BOTTOM */}
-            <div className="footer-luxury-bottom">
-              <span className="footer-pill-domain">enytm.co.in</span>
-              <span className="footer-luxury-copy">© 2026 ENYTM APPARELS. ALL RIGHTS RESERVED.</span>
-            </div>
-          </footer>
-        </>
-      );
-    }
-
-    function SearchOverlay({ close }) {
-      const [q, setQ] = useState("");
-      const products = useProducts();
-      const results = products.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q.toLowerCase()) ||
-          p.category.toLowerCase().includes(q.toLowerCase())
-      );
-
-      useEffect(() => {
-        const onKeyDown = (e) => {
-          if (e.key === "Escape") close();
-        };
-        window.addEventListener("keydown", onKeyDown);
-        const origOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        return () => {
-          window.removeEventListener("keydown", onKeyDown);
-          document.body.style.overflow = origOverflow;
-        };
-      }, [close]);
-
-      return (
-        <div
-          className="search-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search"
-          onClick={close}
-        >
-          <div className="search-top-bar" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="close-search"
-              onClick={close}
-              aria-label="Close search (Esc)"
-              title="Close search (Esc)"
-            >
-              <span className="close-search-text">ESC</span>
-              <X size={18} />
-            </button>
-          </div>
-          <div className="search-inner" onClick={(e) => e.stopPropagation()}>
-            <p className="eyebrow">SEARCH ENYTM</p>
-            <div className="search-input-wrap">
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="What are you looking for?"
-                aria-label="Search query"
-              />
-              {q && (
-                <button
-                  type="button"
-                  className="search-clear-btn"
-                  onClick={() => setQ("")}
-                  aria-label="Clear input"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-            <div className="search-results">
-              {q &&
-                (results.length ? (
-                  results.map((p) => (
-                    <Link key={p.id} to={`/product/${p.id}`} onClick={close}>
-                      <img src={normalizeImageUrl(p.image) || p.image} alt={p.name} />
-                      <span>
-                        {p.name}
-                        <small>₹{p.price.toLocaleString("en-IN")}</small>
-                      </span>
-                      <ArrowRight size={16} />
-                    </Link>
-                  ))
+                {/* VIEW SIDE PILL (OR UPLOADED COMPLETE DESIGN SWITCHER) */}
+                {isCompleteTeeView ? (
+                  <div className="view-selector-pills">
+                    {completeImageItems.map((imgItem, idx) => (
+                      <button
+                        key={imgItem.id}
+                        type="button"
+                        className={`view-pill-btn ${activeCompleteImageIdx === idx ? "is-active" : ""}`}
+                        onClick={() => setActiveCompleteImageIdx(idx)}
+                      >
+                        Design {idx + 1}
+                      </button>
+                    ))}
+                  </div>
                 ) : (
-                  <div className="search-no-results">
-                    <p>No products found for "{q}"</p>
+                  <div className="view-selector-pills">
+                    {["front", "back", "left", "right"].map((side) => (
+                      <button
+                        key={side}
+                        type="button"
+                        className={`view-pill-btn ${viewSide === side ? "is-active" : ""}`}
+                        onClick={() => {
+                          setViewSide(side);
+                          setIs360Playing(false);
+                        }}
+                      >
+                        {side.charAt(0).toUpperCase() + side.slice(1)}
+                      </button>
+                    ))}
                   </div>
-                ))}
+                )}
+
+              </div>
             </div>
           </div>
-        </div>
-      );
-    }
-    function WalletPage() {
-      const [wallet, setWallet] = useState({ balance: 0, transactions: [] });
-      const [amount, setAmount] = useState("500");
-      const [busy, setBusy] = useState(false);
-      const [message, setMessage] = useState("");
-      const load = async () => { try { setWallet(await api("/wallet")); } catch (e) { setMessage(e.message || "Could not load wallet."); } };
-      useEffect(() => { load() }, []);
-      const addMoney = async () => {
-        const rupees = Number(amount);
-        if (!Number.isFinite(rupees) || rupees < 100 || rupees > 50000) { setMessage("Enter an amount from ₹100 to ₹50,000."); return; }
-        setBusy(true); setMessage("");
-        try {
-          const data = await api("/wallet/topup/order", { method: "POST", body: JSON.stringify({ amount: rupees }) });
-          if (!window.Razorpay) throw new Error("Payment checkout could not load. Please try again.");
-          const rzp = new window.Razorpay({
-            key: data.keyId, amount: data.amount, currency: "INR", name: "ENYTM APPARELS", description: "Add money to ENYTM Wallet", order_id: data.razorpayOrderId, theme: { color: "#c8b69a" }, handler: async response => {
-              try { await api("/wallet/topup/verify", { method: "POST", body: JSON.stringify({ ...response, topupId: data.topupId }) }); await load(); setMessage("Wallet credited successfully."); }
-              catch (e) { setMessage(e.message || "Payment verification pending. Refresh wallet shortly."); }
-            }, modal: { ondismiss: () => setBusy(false) }
-          });
-          rzp.on("payment.failed", r => { setMessage(r.error?.description || "Payment failed."); setBusy(false) }); rzp.open();
-        } catch (e) { setMessage(e.message || "Unable to start wallet top-up."); setBusy(false); }
-      };
-      return <main className="account-page"><div className="page-heading compact"><p className="eyebrow">ENYTM MEMBERS</p><h1>MY WALLET</h1><p>Your balance and wallet activity.</p></div><section className="account-card wallet-card"><p className="eyebrow">AVAILABLE BALANCE</p><h2 style={{ fontSize: 42, margin: "8px 0 24px" }}>₹{Number(wallet.balance || 0).toLocaleString("en-IN")}</h2><div className="wallet-topup"><label htmlFor="wallet-add-amount">ADD MONEY (₹100–₹50,000)</label><input id="wallet-add-amount" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ""))} /><button className="btn primary" disabled={busy} onClick={addMoney}>{busy ? "PROCESSING..." : "ADD MONEY SECURELY"}</button></div>{message && <p className="order-action-message">{message}</p>}<h2>WALLET ACTIVITY</h2>{wallet.transactions?.length ? wallet.transactions.map((t, i) => <div className="wallet-transaction" key={t.id || i}><span>{t.description || t.type || "Wallet transaction"}<small>{t.createdAt ? new Date(t.createdAt).toLocaleString("en-IN") : ""}</small></span><b>{t.amount >= 0 ? "+" : "−"}₹{Math.abs(Number(t.amount || 0)).toLocaleString("en-IN")}</b></div>) : <p className="muted">No wallet transactions yet.</p>}</section></main>
-    }
 
-    function Admin() {
-      const [logged, setLogged] = useState(!!localStorage.getItem("enytm-admin"));
-      const [tab, setTab] = useState("dashboard");
-      const [data, setData] = useState(null);
-      const [orders, setOrders] = useState([]);
-      const [customers, setCustomers] = useState([]);
-      const [products, setProducts] = useState([]);
-      const [email, setEmail] = useState("");
-      const [password, setPassword] = useState("");
-      const [busy, setBusy] = useState(false);
-      const [error, setError] = useState("");
-      const load = async () => { try { setData(await api("/admin/dashboard")); setOrders(await api("/admin/orders")); setCustomers(await api("/admin/customers")); setProducts(await api("/admin/products")); } catch { localStorage.removeItem("enytm-admin"); setLogged(false) } };
-      useEffect(() => { if (logged) load() }, [logged]);
-      const login = async () => {
-        setBusy(true); setError("");
-        try {
-          const r = await api("/admin/login", { method: "POST", body: JSON.stringify({ email: email.trim().toLowerCase(), password }) });
-          localStorage.setItem("enytm-admin", r.token);
-          setLogged(true);
-        } catch (e) { setError(e.message || "Admin login failed."); }
-        finally { setBusy(false) }
-      };
-      if (!logged) return <main className="admin-login"><div className="auth-card"><p className="eyebrow">ENYTM CONTROL</p><h1>ADMIN LOGIN</h1><p className="muted">Use the ADMIN_EMAIL and ADMIN_PASSWORD from your server .env file.</p><input autoComplete="username" placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} /><input autoComplete="current-password" type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} />{error && <div className="admin-login-error">{error}</div>}<button className="btn primary full" disabled={busy} onClick={login}>{busy ? "CHECKING..." : "LOGIN"}</button></div></main>;
-      return <main className="admin-page"><aside className="admin-side"><div className="logo"><BrandLogo /></div>{["dashboard", "orders", "custom designs", "customers", "products", "coupons", "settings"].map(t => <button className={tab === t ? "active" : ""} onClick={() => setTab(t)} key={t}>{t.toUpperCase()}</button>)}<button onClick={() => { localStorage.removeItem("enytm-admin"); setLogged(false) }}>LOG OUT</button></aside><section className="admin-content"><div className="admin-top"><div><p className="eyebrow">ENYTM APPARELS</p><h1>{tab.toUpperCase()}</h1></div><Link className="btn outline" to="/">VIEW STORE</Link></div>{tab === "dashboard" && data && <div className="metric-grid">{[["REVENUE", `₹${data.revenue.toLocaleString("en-IN")}`], ["ORDERS", data.orders], ["PAID", data.paidOrders], ["CUSTOMERS", data.customers], ["PRODUCTS", data.products], ["PENDING", data.pendingPayments]].map(([a, b]) => <div className="metric" key={a}><span>{a}</span><strong>{b}</strong></div>)}</div>}{tab === "orders" && <AdminOrders orders={orders} reload={load} />} {tab === "custom designs" && <AdminCustomDesigns />}  {tab === "customers" && <AdminTable headers={["NAME", "EMAIL", "PHONE", "CREATED", "WHATSAPP", "EMAIL"]} rows={customers.map(c => [c.name, c.email, c.phone || "—", new Date(c.createdAt).toLocaleDateString(), c.whatsappOptIn ? "ON" : "OFF", c.emailOptIn ? "ON" : "OFF"])} />} {tab === "products" && <AdminProducts products={products} reload={load} />} {tab === "coupons" && <AdminCoupons products={products} />} {tab === "settings" && <AdminSettings />}</section></main>
-    }
+          {/* ======================================================== */}
+          {/* RIGHT COLUMN: CONFIGURATOR STUDIO & ORDER CONTROLS (52%)  */}
+          {/* ======================================================== */}
+          <div className="customize-right-section">
+            <div className="configurator-box">
+              {/* STUDIO HEADER */}
+              <div className="configurator-head">
+                <div className="configurator-titles">
+                  <span className="custom-eyebrow">CUSTOM T-SHIRT</span>
+                  <h2 className="custom-h2">Custom Oversized Tee</h2>
+                  <p className="custom-desc">
+                    Design your own premium oversized T-shirt with your artwork, text or logo.
+                  </p>
+                </div>
+              </div>
 
-    function AdminCustomDesigns() {
-      const [designs, setDesigns] = useState([]);
-      const [loading, setLoading] = useState(true);
-      const [updatingId, setUpdatingId] = useState(null);
-
-      const loadDesigns = async () => {
-        try {
-          setLoading(true);
-          const res = await api("/admin/custom-designs");
-          if (res && res.designs) setDesigns(res.designs);
-          else if (Array.isArray(res)) setDesigns(res);
-        } catch (err) {
-          console.error("Failed to load custom designs:", err);
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      useEffect(() => {
-        loadDesigns();
-      }, []);
-
-      const handleStatusChange = async (id, newStatus) => {
-        try {
-          setUpdatingId(id);
-          await api(`/admin/custom-designs/${id}/status`, {
-            method: "PATCH",
-            body: JSON.stringify({ status: newStatus }),
-          });
-          setDesigns((prev) =>
-            prev.map((d) => ((d.customId === id || d.id === id) ? { ...d, status: newStatus } : d))
-          );
-        } catch (err) {
-          alert("Failed to update design status: " + (err.message || "Unknown error"));
-        } finally {
-          setUpdatingId(null);
-        }
-      };
-
-      return (
-        <div className="admin-custom-designs-pane">
-          <div className="admin-editor-head">
-            <div>
-              <p className="eyebrow">STUDIO ARCHIVE</p>
-              <h2>Custom T-Shirt Orders ({designs.length})</h2>
-              <p className="muted">
-                Inspect customer-submitted designs, view uploaded high-res graphics, and manage production workflow.
-              </p>
-            </div>
-            <button type="button" className="admin-text-btn" onClick={loadDesigns}>
-              REFRESH
-            </button>
-          </div>
-
-          {loading ? (
-            <p className="admin-order-muted">Loading custom design orders...</p>
-          ) : designs.length === 0 ? (
-            <div className="admin-empty-pane">
-              <p className="admin-order-muted">No custom designs submitted yet.</p>
-            </div>
-          ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-designs-table">
-                <thead>
-                  <tr>
-                    <th>CUSTOM ID</th>
-                    <th>DATE</th>
-                    <th>GARMENT & SIZES</th>
-                    <th>PRINT SPEC</th>
-                    <th>ARTWORK / TEXT</th>
-                    <th>TOTAL</th>
-                    <th>STATUS</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {designs.map((d) => {
-                    const idVal = d.customId || d.id;
-                    const dateStr = d.createdAt ? new Date(d.createdAt).toLocaleDateString("en-IN") : "Recent";
-                    const isDouble = d.packageType === "double" || (d.sizes && d.sizes.length > 1);
-                    const sizesStr = isDouble && d.sizes ? d.sizes.join(", ") : (d.size || (d.sizes && d.sizes[0]) || "L");
-                    const artworkUrl = d.uploadedDesign && d.uploadedDesign.dataUrl ? d.uploadedDesign.dataUrl : d.uploadedDesignUrl || null;
-
+              {/* ROW 1: T-SHIRT COLOR */}
+              <div className="config-field-group color-field-group">
+                <label className="config-label">
+                  <Palette size={13} /> T-Shirt Color: <span className="highlight-val">{currentColorObj.name}</span>
+                </label>
+                <div className="color-swatches-inline">
+                  {colors.map((c) => {
+                    const isSel = selectedColor === c.id;
                     return (
-                      <tr key={idVal}>
-                        <td>
-                          <strong className="champagne-text">{idVal}</strong>
-                        </td>
-                        <td>{dateStr}</td>
-                        <td>
-                          <div className="admin-garment-cell">
-                            <span className="cell-bold">{d.color || "Off White"}</span>
-                            <span className="cell-sub">{isDouble ? "2 Tees" : "1 Tee"} (Size: {sizesStr})</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="admin-print-cell">
-                            <span className="placement-badge">{(d.placement || "Chest").toUpperCase()}</span>
-                            <span className="cell-sub">Size: {d.printSize || "A4"}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="admin-artwork-mockups-wrap">
-                            {d.mockupUrls && (d.mockupUrls.front || d.mockupUrls.back) ? (
-                              <div className="admin-four-mockup-strip">
-                                {d.mockupUrls.front && (
-                                  <a href={d.mockupUrls.front} target="_blank" rel="noreferrer" title="Front Mockup">
-                                    <img src={d.mockupUrls.front} alt="Front" className="mini-admin-art" />
-                                  </a>
-                                )}
-                                {d.mockupUrls.back && (
-                                  <a href={d.mockupUrls.back} target="_blank" rel="noreferrer" title="Back Mockup">
-                                    <img src={d.mockupUrls.back} alt="Back" className="mini-admin-art" />
-                                  </a>
-                                )}
-                                {d.mockupUrls.left && (
-                                  <a href={d.mockupUrls.left} target="_blank" rel="noreferrer" title="Left Sleeve">
-                                    <img src={d.mockupUrls.left} alt="Left" className="mini-admin-art" />
-                                  </a>
-                                )}
-                                {d.mockupUrls.right && (
-                                  <a href={d.mockupUrls.right} target="_blank" rel="noreferrer" title="Right Sleeve">
-                                    <img src={d.mockupUrls.right} alt="Right" className="mini-admin-art" />
-                                  </a>
-                                )}
-                              </div>
-                            ) : artworkUrl ? (
-                              <div className="artwork-preview-cell">
-                                <img src={artworkUrl} alt="Artwork" className="mini-admin-art" />
-                                <a href={artworkUrl} target="_blank" rel="noreferrer" className="view-art-link">
-                                  View Art
-                                </a>
-                              </div>
-                            ) : d.customText ? (
-                              <span className="text-design-preview">"{d.customText}"</span>
-                            ) : (
-                              <span className="cell-sub">Plain Garment</span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <strong>₹{d.pricing ? d.pricing.orderTotal : (d.totalPrice || 877)}</strong>
-                        </td>
-                        <td>
-                          <select
-                            className="admin-status-select"
-                            value={d.status || "Pending Review"}
-                            disabled={updatingId === idVal}
-                            onChange={(e) => handleStatusChange(idVal, e.target.value)}
-                          >
-                            <option value="Pending Review">Pending Review</option>
-                            <option value="Confirmed on WhatsApp">Confirmed on WhatsApp</option>
-                            <option value="In Production">In Production</option>
-                            <option value="Dispatched">Dispatched</option>
-                            <option value="Completed">Completed</option>
-                          </select>
-                        </td>
-                        <td>
-                          <a
-                            href={`https://wa.me/919405815466?text=${encodeURIComponent("Hi! Regarding Customization ID " + idVal + ": ")}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="admin-wa-chat-btn"
-                            title="Open WhatsApp chat for this order"
-                          >
-                            WhatsApp
-                          </a>
-                        </td>
-                      </tr>
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`color-dot-btn ${isSel ? "is-selected" : ""}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedColor(c.id);
+                        }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          setSelectedColor(c.id);
+                        }}
+                        title={c.name}
+                      >
+                        <span
+                          className="color-circle"
+                          style={{
+                            backgroundColor: c.hex,
+                            border: ["offwhite", "sand-beige", "beige"].includes(c.id) ? "1px solid rgba(255,255,255,0.4)" : "1px solid rgba(255,255,255,0.1)",
+                          }}
+                        >
+                          {isSel && <Check size={11} className={["offwhite", "sand-beige", "beige"].includes(c.id) ? "dark-check" : "light-check"} />}
+                        </span>
+                      </button>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    function AdminOrders({ orders, reload }) {
-      const [selected, setSelected] = useState(null);
-      const [status, setStatus] = useState("confirmed");
-      const [courier, setCourier] = useState("");
-      const [trackingNumber, setTrackingNumber] = useState("");
-      const [trackingUrl, setTrackingUrl] = useState("");
-      const [saving, setSaving] = useState(false);
-      const [message, setMessage] = useState("");
-      const money = value => `₹${Number(value || 0).toLocaleString("en-IN")}`;
-      const date = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
-      const field = (label, value) => <div className="order-detail-field" key={label}><span>{label}</span><strong>{value || "—"}</strong></div>;
-      const openOrder = order => { setSelected(order); setStatus(order.status || "confirmed"); setCourier(order.tracking?.courier || ""); setTrackingNumber(order.tracking?.trackingNumber || ""); setTrackingUrl(order.tracking?.trackingUrl || ""); setMessage(""); };
-      const saveDelivery = async () => {
-        if (!selected) return;
-        setSaving(true); setMessage("");
-        try {
-          const updated = await api(`/admin/orders/${selected.id}/status`, { method: "PUT", body: JSON.stringify({ status, tracking: { courier: courier.trim(), trackingNumber: trackingNumber.trim(), trackingUrl: trackingUrl.trim() } }) });
-          setSelected(updated); setStatus(updated.status || status); setCourier(updated.tracking?.courier || ""); setTrackingNumber(updated.tracking?.trackingNumber || ""); setTrackingUrl(updated.tracking?.trackingUrl || "");
-          setMessage("Delivery details saved. The customer order page will reflect the updated status.");
-          if (reload) await reload();
-        } catch (e) { setMessage(e.message || "Could not update delivery details."); }
-        finally { setSaving(false); }
-      };
-      if (selected) {
-        const order = selected;
-        const customer = order.customer || {};
-        const items = Array.isArray(order.items) ? order.items : [];
-        return <section className="admin-order-detail">
-          <div className="admin-order-detail-head"><button className="btn outline" onClick={() => setSelected(null)}>← BACK TO ORDERS</button><div><p className="eyebrow">ORDER DETAILS</p><h2>{order.receipt || order.id}</h2><p className="admin-order-muted">Placed {date(order.createdAt)}</p></div><button className="btn outline" onClick={() => window.print()}>PRINT ORDER</button></div>
-          <div className="admin-order-badges"><span>ORDER: {String(order.status || "unknown").replaceAll("_", " ")}</span><span>PAYMENT: {String(order.paymentStatus || "unknown").replaceAll("_", " ")}</span></div>
-          <section className="admin-order-card admin-delivery-editor"><p className="eyebrow">DELIVERY & CUSTOMER TRACKING</p><h3>Update order progress</h3><p className="admin-order-muted">Save changes here to update the status shown in the customer's order details. Add courier tracking details when available.</p>
-            <div className="admin-delivery-form">
-              <label>ORDER STATUS<select value={status} onChange={e => setStatus(e.target.value)}>{[["payment_pending", "Payment pending"], ["confirmed", "Order confirmed"], ["processing", "Processing"], ["packed", "Packed"], ["shipped", "Shipped"], ["out_for_delivery", "Out for delivery"], ["delivered", "Delivered"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>COURIER PARTNER<input value={courier} onChange={e => setCourier(e.target.value)} placeholder="e.g. Delhivery, Shiprocket" /></label>
-              <label>TRACKING / AWB NUMBER<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter AWB or tracking number" /></label>
-              <label>TRACKING URL<input type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} placeholder="https://courier-tracking-link" /></label>
-            </div>
-            <button className="btn primary" disabled={saving} onClick={saveDelivery}>{saving ? "SAVING..." : "SAVE DELIVERY UPDATE"}</button>{message && <p className="admin-save-message">{message}</p>}
-          </section>
-          <div className="admin-order-detail-grid">
-            <section className="admin-order-card"><p className="eyebrow">CUSTOMER & DELIVERY</p><h3>{customer.name || "Customer details unavailable"}</h3><div className="admin-order-fields">{field("Email", customer.email)}{field("Phone", customer.phone)}{field("Address", customer.address)}{field("City", customer.city)}{field("State", customer.state)}{field("PIN code", customer.pincode)}{field("Landmark", customer.landmark)}</div></section>
-            <section className="admin-order-card"><p className="eyebrow">PAYMENT INFORMATION</p><div className="admin-order-fields">{field("Payment status", order.paymentStatus)}{field("Payment method", order.paymentMethod)}{field("Payment ID", order.paymentId)}{field("Gateway order ID", order.razorpayOrderId)}{field("Order ID", order.receipt || order.id)}{field("Last updated", date(order.updatedAt))}</div></section>
-          </div>
-          <section className="admin-order-card admin-order-items"><p className="eyebrow">ITEMS IN THIS ORDER</p><div className="admin-order-item-list">{items.length ? items.map((item, i) => <div className="admin-order-item" key={`${item.productId || item.name}-${i}`}><div className="admin-order-item-image">{item.image ? <img src={normalizeImageUrl(item.image) || item.image} alt={item.name || "Ordered product"} /> : <span>ENYTM</span>}</div><div className="admin-order-item-name"><strong>{item.name || "Product"}</strong><span>{item.category || "Apparel"}{item.size ? ` · Size ${item.size}` : ""}{item.color ? ` · ${item.color}` : ""}</span><small>Qty: {Number(item.qty || 1)}</small></div><div className="admin-order-item-price"><span>{money(item.price)} each</span><strong>{money(Number(item.price || 0) * Number(item.qty || 1))}</strong></div></div>) : <p className="admin-order-muted">No product line items were saved with this order.</p>}</div>
-            <div className="admin-order-totals">{field("Subtotal", money(order.subtotal))}{field("Discount", money(order.discount))}{field("Shipping", Number(order.shipping || 0) ? money(order.shipping) : "Free")}{field("Order total", money(order.total))}</div></section>
-          <p className="admin-order-note">Details are shown from the order record saved by your store. Fields that were not collected at checkout appear as “—”.</p>
-        </section>;
-      }
-      return <div className="admin-table-wrap admin-orders-table"><table><thead><tr>{["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "TOTAL", "PAYMENT", "ORDER STATUS", "DATE"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{orders.map(order => <tr key={order.id || order.receipt}><td><button className="admin-order-link" onClick={() => openOrder(order)}>{order.receipt || order.id}</button></td><td>{order.customer?.name || "—"}</td><td>{order.customer?.phone || "—"}</td><td>{money(order.total)}</td><td>{order.paymentStatus || "—"}</td><td>{String(order.status || "—").replaceAll("_", " ")}</td><td>{date(order.createdAt)}</td></tr>)}</tbody></table>{!orders.length && <p className="admin-order-muted">No orders found.</p>}</div>;
-    }
-
-    function AdminTable({ headers, rows }) { return <div className="admin-table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div> }
-    function AdminMediaUpload({ fieldKey, label, hint, value, onUploaded, video = false }) {
-      const [busy, setBusy] = useState(false);
-      const [error, setError] = useState("");
-      const [urlInput, setUrlInput] = useState(value || "");
-      const [gdriveDetected, setGdriveDetected] = useState(false);
-
-      useEffect(() => {
-        setUrlInput(value || "");
-        const isGDrive = /drive\.google\.com/i.test(value || "");
-        setGdriveDetected(isGDrive && typeof value === "string" && value.includes("googleusercontent.com/d/"));
-      }, [value]);
-
-      const handleUrlChange = (val) => {
-        setUrlInput(val);
-        setError("");
-        if (!val.trim()) {
-          onUploaded("");
-          setGdriveDetected(false);
-          return;
-        }
-        const isGDrive = /drive\.google\.com/i.test(val);
-        const normalized = normalizeImageUrl(val);
-        const converted = isGDrive && normalized.startsWith("https://lh3.googleusercontent.com/d/");
-        setGdriveDetected(converted);
-        onUploaded(normalized);
-      };
-
-      const upload = async (file) => {
-        if (!file) return;
-        setBusy(true);
-        setError("");
-        try {
-          const form = new FormData();
-          form.append(video ? "video" : "image", file);
-          const result = await api(video ? "/admin/upload-video" : "/admin/upload-image", { method: "POST", body: form });
-          onUploaded(result.url);
-          setUrlInput(result.url);
-          setGdriveDetected(false);
-        } catch (e) {
-          setError(e.message || "Upload failed. You can also paste an image link directly above.");
-        } finally {
-          setBusy(false);
-        }
-      };
-
-      const displaySrc = normalizeImageUrl(value);
-
-      return (
-        <div className="admin-media-upload">
-          <div className="admin-media-preview">
-            {displaySrc ? (
-              video ? (
-                <video src={displaySrc} controls />
-              ) : (
-                <img
-                  src={displaySrc}
-                  alt={label}
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    const src = e.currentTarget.src;
-                    if (src.includes("googleusercontent.com/d/")) {
-                      const id = src.split("/d/")[1]?.split("=")[0];
-                      if (id && !e.currentTarget.dataset.retried) {
-                        e.currentTarget.dataset.retried = "1";
-                        e.currentTarget.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
-                        return;
-                      }
-                    }
-                    e.currentTarget.style.opacity = "0.3";
-                  }}
-                />
-              )
-            ) : (
-              <div className="admin-media-empty">
-                <Package size={23} />
-                <span>{video ? "VIDEO" : "IMAGE"}</span>
+                </div>
               </div>
-            )}
-          </div>
-          <div className="admin-media-meta">
-            <strong>{label}</strong>
-            <small>{hint}</small>
 
-            <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "5px" }}>
+              {/* ROW 2: SIZE SELECTION & QUANTITY (BALANCED ROW) */}
+              <div className="config-size-qty-row">
+                <div className="config-field-group size-field-group">
+                  <div className="label-with-action">
+                    <label className="config-label">Select Size</label>
+                    <button
+                      type="button"
+                      className="size-guide-modal-btn"
+                      onClick={() => setShowSizeGuide(true)}
+                    >
+                      <Ruler size={12} /> <span>Size Guide</span>
+                    </button>
+                  </div>
+                  <div className="size-pills-row">
+                    {["S", "M", "L", "XL", "XXL"].map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        className={`size-pill-btn ${sizeTee1 === sz ? "is-selected" : ""}`}
+                        onClick={() => setSizeTee1(sz)}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="config-field-group qty-col">
+                  <label className="config-label">Quantity</label>
+                  <div className="stepper-box">
+                    <button
+                      type="button"
+                      className="stepper-btn"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus size={13} />
+                    </button>
+                    <span className="stepper-val">{quantity}</span>
+                    <button
+                      type="button"
+                      className="stepper-btn"
+                      onClick={() => setQuantity((q) => q + 1)}
+                      aria-label="Increase quantity"
+                    >
+                      <Plus size={13} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* SIZE RECOMMENDATION & FIT DISCLAIMER */}
+              <div className="studio-model-ref-disclaimer">
+                <p className="studio-model-info">
+                  <strong>Size Recommendation:</strong> For individuals around 5'8" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.
+                </p>
+                <p className="studio-disclaimer-info">
+                  <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.
+                </p>
+              </div>
+
+              {/* DESIGN UPLOAD PANEL (SIDE BY SIDE WITH OR) */}
+              <div className="config-design-row upload-split-row">
+                {/* LEFT: INDIVIDUAL PLACEMENT ARTWORK DROPZONE */}
+                <div className="add-design-card">
+                  <div className="label-with-active-tag">
+                    <label className="config-label">
+                      {activePlacement === "complete-design"
+                        ? "Artwork for Placement"
+                        : `Design for ${activePlacement === "front-center" ? "Front (Center)" : activePlacement === "back-center" ? "Back Center" : activePlacement === "sleeve-left" ? "Left Sleeve" : activePlacement === "sleeve-right" ? "Right Sleeve" : activePlacement === "sleeves" ? "Sleeves" : "Right Logo"}`}
+                    </label>
+                  </div>
+                  {activePlacement === "complete-design" || !uploadedDesign ? (
+                    <div
+                      className={`upload-dropzone-v2 ${isDragging ? "is-dragging" : ""}`}
+                      onClick={() => {
+                        if (activePlacement === "complete-design") {
+                          setActivePlacement("front-center");
+                          setPlacement("front-center");
+                        }
+                        if (fileInputRef.current) fileInputRef.current.click();
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDragging(true);
+                      }}
+                      onDragLeave={() => setIsDragging(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDragging(false);
+                        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+                          const nextTarget = activePlacement === "complete-design" ? "front-center" : activePlacement;
+                          if (activePlacement === "complete-design") {
+                            setActivePlacement("front-center");
+                            setPlacement("front-center");
+                          }
+                          handleFileUpload(e.dataTransfer.files, nextTarget);
+                        }
+                      }}
+                    >
+                      <UploadCloud size={24} className="upload-icon" />
+                      <p className="upload-prompt-text">
+                        Drag & drop your artwork here or click to browse
+                      </p>
+                      <div className="format-pills-row">
+                        <span className="format-pill">PNG</span>
+                        <span className="format-pill">JPG</span>
+                        <span className="format-pill">SVG</span>
+                        <span className="format-pill">PDF</span>
+                        <span className="format-pill">300 DPI Rec.</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="uploaded-file-banner">
+                      {uploadedDesign.isImage && (
+                        <img
+                          src={uploadedDesign.dataUrl}
+                          alt="Design Preview"
+                          className="uploaded-thumb"
+                        />
+                      )}
+                      <div className="uploaded-meta">
+                        <p className="file-name-text">{uploadedDesign.name}</p>
+                        <span className="file-size-text">{uploadedDesign.size}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="file-remove-btn"
+                        onClick={() => setUploadedDesign(null)}
+                        title="Remove artwork"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* CENTER OR DIVIDER */}
+                <div className="upload-or-col" aria-hidden="true">
+                  <span>OR</span>
+                </div>
+
+                {/* RIGHT: COMPLETE TEE MULTI-IMAGE UPLOAD DROPZONE */}
+                <div className="add-design-card">
+                  <div className="label-with-active-tag">
+                    <label className="config-label">
+                      Complete Tee Design (Multiple Images)
+                    </label>
+                    {completeDesignImages.length > 0 && activePlacement !== "complete-design" && (
+                      <button
+                        type="button"
+                        className="current-target-tag current-target-switch"
+                        onClick={() => {
+                          setActivePlacement("complete-design");
+                          setPlacement("complete-design");
+                          setViewSide("front");
+                        }}
+                      >
+                        Preview ({completeDesignImages.length})
+                      </button>
+                    )}
+                  </div>
+                  {completeDesignImages.length === 0 ? (
+                    <div
+                      className={`upload-dropzone-v2 upload-dropzone-complete ${isCompleteDragging ? "is-dragging" : ""}`}
+                      onClick={() => completeFileInputRef.current && completeFileInputRef.current.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsCompleteDragging(true);
+                      }}
+                      onDragLeave={() => setIsCompleteDragging(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsCompleteDragging(false);
+                        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+                          handleFileUpload(e.dataTransfer.files, "complete-design");
+                        }
+                      }}
+                    >
+                      <UploadCloud size={24} className="upload-icon" />
+                      <p className="upload-prompt-text">
+                        Already designed complete tee? Upload multiple images
+                      </p>
+                      <div className="format-pills-row">
+                        <span className="format-pill">PNG</span>
+                        <span className="format-pill">JPG</span>
+                        <span className="format-pill">SVG</span>
+                        <span className="format-pill">PDF</span>
+                        <span className="format-pill">Multiple Files</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="complete-multi-upload-panel">
+                      <div className="complete-multi-upload-list">
+                        {completeDesignImages.map((item) => {
+                          const imageIdx = completeImageItems.findIndex((x) => x.id === item.id);
+                          const isActivePreview = activePlacement === "complete-design" && item.isImage && imageIdx === activeCompleteImageIdx;
+                          return (
+                            <div
+                              key={item.id}
+                              className={`uploaded-file-banner complete-file-row ${isActivePreview ? "is-active-preview" : ""}`}
+                              onClick={() => {
+                                setActivePlacement("complete-design");
+                                setPlacement("complete-design");
+                                setViewSide("front");
+                                if (item.isImage && imageIdx >= 0) setActiveCompleteImageIdx(imageIdx);
+                              }}
+                              style={{ cursor: item.isImage ? "pointer" : "default" }}
+                            >
+                              {item.isImage && item.dataUrl && (
+                                <img
+                                  src={item.dataUrl}
+                                  alt={item.name}
+                                  className="uploaded-thumb"
+                                />
+                              )}
+                              <div className="uploaded-meta">
+                                <p className="file-name-text">{item.name}</p>
+                                <span className="file-size-text">
+                                  {item.size}{isActivePreview ? " · Previewing" : ""}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="file-remove-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeCompleteDesignImage(item.id);
+                                }}
+                                title="Remove design image"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        className="complete-add-more-btn"
+                        onClick={() => completeFileInputRef.current && completeFileInputRef.current.click()}
+                      >
+                        <Plus size={14} /> Add More Design Images
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* HIDDEN FILE INPUTS */}
               <input
-                type="text"
-                placeholder={video ? "Paste video link (MP4, Cloudinary, etc.)" : "Paste Google Drive link or Image URL"}
-                value={urlInput}
-                onChange={(e) => handleUrlChange(e.target.value)}
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  padding: "8px 10px",
-                  background: "#161616",
-                  border: "1px solid #333",
-                  color: "#f5f5f2",
-                  fontSize: "11px",
-                  fontFamily: "inherit"
+                type="file"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                accept="image/*,application/pdf"
+                multiple={activePlacement === "complete-design"}
+                onChange={(e) => {
+                  if (e.target.files && e.target.files.length) {
+                    handleFileUpload(e.target.files, activePlacement);
+                    e.target.value = "";
+                  }
                 }}
               />
-              {gdriveDetected && (
-                <small style={{ color: "#4ade80", fontSize: "10px", fontWeight: "600" }}>
-                  ✓ Google Drive link converted to direct image
-                </small>
-              )}
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "2px" }}>
-              <label className="admin-upload-button" style={{ margin: 0 }}>
-                {busy ? "UPLOADING..." : value ? "OR CHOOSE FILE" : "OR CHOOSE FILE"}
-                <input
-                  type="file"
-                  accept={video ? "video/mp4,video/webm,video/quicktime" : "image/jpeg,image/png,image/webp"}
-                  disabled={busy}
-                  onChange={(e) => {
-                    upload(e.target.files?.[0]);
+              <input
+                type="file"
+                ref={completeFileInputRef}
+                style={{ display: "none" }}
+                accept="image/*,application/pdf"
+                multiple
+                onChange={(e) => {
+                  if (e.target.files && e.target.files.length) {
+                    handleFileUpload(e.target.files, "complete-design");
                     e.target.value = "";
-                  }}
-                />
-              </label>
-              {value && (
-                <button
-                  type="button"
-                  className="admin-media-remove"
-                  onClick={() => {
-                    onUploaded("");
-                    setUrlInput("");
-                    setGdriveDetected(false);
-                  }}
-                >
-                  REMOVE
-                </button>
-              )}
+                  }
+                }}
+              />
+
+              {/* ROW 4: SELECT PLACEMENT & PRINT SIZE (ALWAYS VISIBLE) */}
+              <div className="config-placement-size-row">
+                <div className="placement-selector-block">
+                  <div className="label-with-hint">
+                    <div className="placement-header-left">
+                      <label className="config-label">
+                        Print Placement <HelpCircle size={12} className="info-icon" />
+                      </label>
+                      <span className="single-printing-cost-pill">
+                        Customization Fee: {numTees === 1 ? "₹79" : `₹${customizationFee} (${numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})`}
+                      </span>
+                    </div>
+                    <span className="placement-interactive-hint">Moveable print</span>
+                  </div>
+                  <div className="placement-icons-row five-options">
+                    {[
+                      {
+                        id: "front-center",
+                        label: "Front (Center)",
+                        price: 79,
+                        side: "front",
+                        renderRect: () => <rect x="14" y="14" width="8" height="6" rx="1" fill="#d8be9b" />,
+                      },
+                      {
+                        id: "back-center",
+                        label: "Back Center",
+                        price: 99,
+                        side: "back",
+                        renderRect: () => <rect x="13.5" y="12" width="9" height="11" rx="1" fill="#d8be9b" />,
+                      },
+                      {
+                        id: "sleeve-left",
+                        label: "Left Sleeve",
+                        price: 39,
+                        side: "left",
+                        renderRect: () => <rect x="4" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
+                      },
+                      {
+                        id: "sleeve-right",
+                        label: "Right Sleeve",
+                        price: 39,
+                        side: "right",
+                        renderRect: () => <rect x="27" y="13" width="5" height="5" rx="1" fill="#d8be9b" />,
+                      },
+                      {
+                        id: "right-logo",
+                        label: "Right Logo",
+                        price: isLogoFree ? 0 : 49,
+                        hint: isLogoFree ? "Free with Front/Back" : "Free with Front or Back",
+                        side: "front",
+                        renderRect: () => <rect x="20" y="14" width="4" height="4" rx="1" fill="#d8be9b" />,
+                      },
+                    ].map((p) => {
+                      const isEditing = activePlacement === p.id;
+                      const hasActiveDesign = placementDesigns[p.id]?.enabled && Boolean(placementDesigns[p.id]?.artwork || placementDesigns[p.id]?.name);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`placement-mini-btn ${isEditing ? "is-selected" : ""} ${hasActiveDesign ? "has-design" : ""}`}
+                          title={p.hint || undefined}
+                          onClick={() => {
+                            setActivePlacement(p.id);
+                            setPlacement(p.id);
+                            setViewSide(p.side);
+                            setSelectedElement(placementDesigns[p.id]?.artwork ? p.id : null);
+                          }}
+                        >
+                          <svg
+                            viewBox="0 0 36 36"
+                            width="24"
+                            height="24"
+                            fill="none"
+                            className="mini-shirt-svg"
+                          >
+                            <path
+                              d="M10 7L14 10C15 10.5 16.5 10.8 18 10.8C19.5 10.8 21 10.5 22 10L26 7L33 12L29 17L26 15V30H10V15L7 17L3 12L10 7Z"
+                              stroke="currentColor"
+                              strokeWidth="1.4"
+                            />
+                            {p.renderRect()}
+                          </svg>
+                          <span className="placement-label-text">{p.label}</span>
+                          <span className="placement-price-tag" style={p.price === 0 ? { color: "#86efac" } : undefined}>
+                            {p.priceText ? p.priceText : p.price === 0 ? "FREE" : `+₹${p.price}`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+
+              </div>
+
+              {/* ROW 5: DETAILED ORDER SUMMARY BREAKDOWN */}
+              <div className="order-summary-breakdown-card">
+                <div className="summary-line-item">
+                  <span>Base {currentColorObj.name} Boxy Fit Tee × {numTees}</span>
+                  <span>₹{baseTeePrice * numTees}</span>
+                </div>
+                <div className="summary-line-item">
+                  <span>Customization Fee ({numTees} {numTees === 1 ? "Tee" : "Tees"}{numTees > 1 ? `: ${numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`}` : ""})</span>
+                  <span>+₹{customizationFee}</span>
+                </div>
+                {hasFrontPrint && (
+                  <div className="summary-line-item">
+                    <span>Front (Center) Print ({numTees} × ₹79)</span>
+                    <span>+₹{frontPrintFee * numTees}</span>
+                  </div>
+                )}
+                {hasLogoPrint && (
+                  <div className="summary-line-item">
+                    <span>Right Logo Print ({isLogoFree ? "Free with Front/Back" : `${numTees} × ₹49`})</span>
+                    <span style={isLogoFree ? { color: "#86efac", fontWeight: 700 } : undefined}>
+                      {isLogoFree ? "FREE" : `+₹${logoPrintFee * numTees}`}
+                    </span>
+                  </div>
+                )}
+                {hasBackPrint && (
+                  <div className="summary-line-item">
+                    <span>Back Center Print ({numTees} × ₹99)</span>
+                    <span>+₹{backPrintFee * numTees}</span>
+                  </div>
+                )}
+                {hasLeftSleeve && (
+                  <div className="summary-line-item">
+                    <span>Left Sleeve Print ({numTees} × ₹39)</span>
+                    <span>+₹{leftSleeveFee * numTees}</span>
+                  </div>
+                )}
+                {hasRightSleeve && (
+                  <div className="summary-line-item">
+                    <span>Right Sleeve Print ({numTees} × ₹39)</span>
+                    <span>+₹{rightSleeveFee * numTees}</span>
+                  </div>
+                )}
+                {hasCompleteDesign && (
+                  <div className="summary-line-item">
+                    <span>Complete T-Shirt Design</span>
+                    <span style={{ color: "#d8be9b", fontWeight: 700 }}>Quote on WhatsApp</span>
+                  </div>
+                )}
+                <div className="summary-line-item highlight-delivery">
+                  <span>Standard Pan-India Shipping</span>
+                  <span className="free-text">FREE</span>
+                </div>
+                <div className="customize-price-notice">
+                  <strong>Important:</strong> Final prices will be confirmed after reviewing the designs.
+                </div>
+              </div>
+
+              {/* ROW 6: ACTIONS & WHATSAPP EXCLUSIVE ORDERING */}
+              <div className="config-actions-row">
+                <div className="total-col">
+                  <span className="total-label">Total Price</span>
+                  <div className="total-amount-box">
+                    <span className="currency-symbol">₹</span>
+                    <span className="total-num">{orderTotal}</span>
+                    <span className="qty-tag">({numTees} Tee{numTees > 1 ? "s" : ""})</span>
+                  </div>
+                </div>
+
+                <div className="cta-btn-col">
+                  <button
+                    type="button"
+                    className="whatsapp-main-send-btn"
+                    onClick={() => { setReadyWhatsAppUrl(""); setShowConfirmModal(true); }}
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
+                    </svg>
+                    <span>Order on WhatsApp →</span>
+                  </button>
+
+                </div>
+              </div>
             </div>
-            {error && <small className="admin-media-error">{error}</small>}
           </div>
         </div>
-      );
-    }
-    function toLocalDateTimeInput(value) {
-      if (!value) return "";
-      const d = new Date(value);
-      if (Number.isNaN(d.getTime())) return "";
-      const pad = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
 
-    function toIsoOrEmpty(value) {
-      if (!value) return "";
-      const d = new Date(value);
-      return Number.isNaN(d.getTime()) ? "" : d.toISOString();
-    }
-
-    function AdminDateTimeField({ label, value, onChange, min }) {
-      const inputRef = useRef(null);
-      const openPicker = () => {
-        const el = inputRef.current;
-        if (!el) return;
-        el.focus();
-        try {
-          if (typeof el.showPicker === "function") el.showPicker();
-        } catch {
-          // Ignore if browser blocks showPicker outside a user gesture
-        }
-      };
-      return (
-        <div className="admin-product-field">
-          <div className="admin-datetime-head">
-            <span>{label}</span>
-            {value && (
-              <button type="button" className="admin-datetime-clear" onClick={() => onChange("")}>
-                CLEAR
-              </button>
-            )}
+        {/* BOTTOM GUARANTEE & PRODUCTION TIME STRIP */}
+        <div className="customize-bottom-features">
+          <div className="bottom-feature-item">
+            <Clock size={20} className="feature-icon" />
+            <div className="feature-text">
+              <h4 className="feature-title">Production Time</h4>
+              <p className="feature-desc">7–10 Business Days</p>
+            </div>
           </div>
-          <div className="admin-datetime-wrap">
-            <input
-              ref={inputRef}
-              type="datetime-local"
-              value={value}
-              min={min || undefined}
-              onChange={(e) => onChange(e.target.value)}
-              onClick={(e) => {
-                if (!e.currentTarget.value) openPicker();
+
+          <div className="bottom-feature-item">
+            <Truck size={20} className="feature-icon" />
+            <div className="feature-text">
+              <h4 className="feature-title">Estimated Delivery</h4>
+              <p className="feature-desc">~1 Week after dispatch</p>
+            </div>
+          </div>
+
+          <div className="bottom-feature-item">
+            <Layers size={20} className="feature-icon" />
+            <div className="feature-text">
+              <h4 className="feature-title">Premium Print Quality</h4>
+              <p className="feature-desc">Vibrant, durable & wash-resistant</p>
+            </div>
+          </div>
+
+          <div className="bottom-feature-item">
+            <ShieldCheck size={20} className="feature-icon" />
+            <div className="feature-text">
+              <h4 className="feature-title">Quality Guarantee</h4>
+              <p className="feature-desc">100% Inspected Before Dispatch</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* MODAL 1: DESIGN CONFIRMATION & ORDER MODAL               */}
+        {/* ======================================================== */}
+        {showConfirmModal && (
+          <div className="studio-modal-overlay" onClick={() => setShowConfirmModal(false)}>
+            <div className="studio-modal-box confirmation-modal" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowConfirmModal(false)}
+              >
+                <X size={18} />
+              </button>
+
+              <div className="confirm-modal-header">
+                <span className="confirm-eyebrow">FINAL REVIEW</span>
+                <h3 className="confirm-modal-title">Confirm Your Customization</h3>
+                <p className="confirm-modal-sub">
+                  Please verify your design details before placing your customized order.
+                </p>
+              </div>
+
+              {/* DUAL FRONT & BACK / COMPLETE DESIGN PREVIEW */}
+              {hasCompleteDesign && completeImageItems.length > 0 && !hasFrontPrint && !hasBackPrint && !hasLeftSleeve && !hasRightSleeve && !hasLogoPrint ? (
+                <div className="confirm-previews-split confirm-complete-grid">
+                  {completeImageItems.map((item, idx) => (
+                    <div className="confirm-preview-col" key={item.id}>
+                      <span className="col-label">Design {idx + 1}</span>
+                      <div className="mini-tee-frame">
+                        <img
+                          src={item.dataUrl}
+                          alt={item.name || `Complete Design ${idx + 1}`}
+                          style={{ filter: "none" }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="confirm-previews-split">
+                  <div className="confirm-preview-col">
+                    <span className="col-label">Front View</span>
+                    <div className="mini-tee-frame">
+                      <img
+                        src={thumbImages.front || PLAIN_TEE_FRONT}
+                        alt="Front"
+                        style={{ filter: "none" }}
+                      />
+                      {placement !== "back" && placement !== "back-center" && placement !== "complete-design" && uploadedDesign?.dataUrl && (
+                        <div className={`mini-overlay placement-${placement}`}>
+                          <img
+                            src={uploadedDesign.dataUrl}
+                            alt="Front Print"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="confirm-preview-col">
+                    <span className="col-label">Back View</span>
+                    <div className="mini-tee-frame">
+                      <img
+                        src={thumbImages.back || PLAIN_TEE_BACK}
+                        alt="Back"
+                        style={{ filter: "none" }}
+                      />
+                      {(placement === "back" || placement === "back-center") && uploadedDesign?.dataUrl && (
+                        <div className="mini-overlay placement-back">
+                          <img
+                            src={uploadedDesign.dataUrl}
+                            alt="Back Print"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SPECIFICATION SUMMARY LIST */}
+              <div className="confirm-specs-list">
+                <div className="spec-row">
+                  <span>Product:</span>
+                  <strong>Boxy Fit Oversized T-Shirt</strong>
+                </div>
+                <div className="spec-row">
+                  <span>Base Price:</span>
+                  <strong>₹{baseTeePrice} × {numTees}</strong>
+                </div>
+                <div className="spec-row">
+                  <span>Customization Fee:</span>
+                  <strong>₹{customizationFee} ({numTees === 1 ? "₹79" : numTees === 2 ? "₹79 + ₹40" : `₹79 + ${numTees - 1} × ₹40`})</strong>
+                </div>
+                {hasFrontPrint && (
+                  <div className="spec-row">
+                    <span>Front (Center) Print:</span>
+                    <strong>+₹{frontPrintFee * numTees} ({numTees} × ₹79)</strong>
+                  </div>
+                )}
+                {hasLogoPrint && (
+                  <div className="spec-row">
+                    <span>Right Logo Print:</span>
+                    <strong style={isLogoFree ? { color: "#86efac" } : undefined}>
+                      {isLogoFree ? "FREE (with Front/Back)" : `+₹${logoPrintFee * numTees} (${numTees} × ₹49)`}
+                    </strong>
+                  </div>
+                )}
+                {hasBackPrint && (
+                  <div className="spec-row">
+                    <span>Back Center Print:</span>
+                    <strong>+₹{backPrintFee * numTees} ({numTees} × ₹99)</strong>
+                  </div>
+                )}
+                {hasLeftSleeve && (
+                  <div className="spec-row">
+                    <span>Left Sleeve Print:</span>
+                    <strong>+₹{leftSleeveFee * numTees} ({numTees} × ₹39)</strong>
+                  </div>
+                )}
+                {hasRightSleeve && (
+                  <div className="spec-row">
+                    <span>Right Sleeve Print:</span>
+                    <strong>+₹{rightSleeveFee * numTees} ({numTees} × ₹39)</strong>
+                  </div>
+                )}
+                {hasCompleteDesign && (
+                  <div className="spec-row">
+                    <span>Complete T-Shirt Design:</span>
+                    <strong style={{ color: "#d8be9b" }}>Uploaded (Quote on WhatsApp)</strong>
+                  </div>
+                )}
+                <div className="spec-row">
+                  <span>Garment Color:</span>
+                  <strong>{currentColorObj.name}</strong>
+                </div>
+                <div className="spec-row">
+                  <span>Size Selected:</span>
+                  <strong>{sizeTee1}</strong>
+                </div>
+                <div className="spec-row">
+                  <span>Print Placement:</span>
+                  <strong>{placement.toUpperCase()} ({printSize})</strong>
+                </div>
+                {customText && (
+                  <div className="spec-row">
+                    <span>Personalized Text:</span>
+                    <strong>"{customText}"</strong>
+                  </div>
+                )}
+                <div className="spec-row total-highlight">
+                  <span>Estimated Total:</span>
+                  <strong>₹{orderTotal}</strong>
+                </div>
+                <div className="customize-price-notice in-modal">
+                  <strong>Important:</strong> Final prices will be confirmed after reviewing the designs.
+                </div>
+              </div>
+
+              {/* CUSTOMER CONTACT DETAILS */}
+              <div className="confirm-customer-box">
+                <div className="confirm-customer-heading">CUSTOMER DETAILS</div>
+                <div className="confirm-customer-grid">
+                  <label className="confirm-customer-field confirm-customer-full">
+                    <span>Full Name *</span>
+                    <input
+                      type="text"
+                      value={customerName}
+                      placeholder="Enter your full name"
+                      onChange={(e) => {
+                        setCustomerName(e.target.value);
+                        setConfirmError("");
+                        if (readyWhatsAppUrl) setReadyWhatsAppUrl("");
+                      }}
+                    />
+                  </label>
+                  <label className="confirm-customer-field">
+                    <span>Contact No *</span>
+                    <input
+                      type="tel"
+                      value={customerPhone}
+                      placeholder="10-digit mobile number"
+                      onChange={(e) => {
+                        setCustomerPhone(e.target.value);
+                        setConfirmError("");
+                        if (readyWhatsAppUrl) setReadyWhatsAppUrl("");
+                      }}
+                    />
+                  </label>
+                  <label className="confirm-customer-field">
+                    <span>Email Address *</span>
+                    <input
+                      type="email"
+                      value={customerEmail}
+                      placeholder="you@example.com"
+                      onChange={(e) => {
+                        setCustomerEmail(e.target.value);
+                        setConfirmError("");
+                        if (readyWhatsAppUrl) setReadyWhatsAppUrl("");
+                      }}
+                    />
+                  </label>
+                </div>
+                {confirmError && <p className="confirm-customer-error">{confirmError}</p>}
+              </div>
+
+              {/* MANDATORY VERIFICATION CHECKBOX */}
+              <label className="mandatory-verify-check">
+                <input
+                  type="checkbox"
+                  checked={hasConfirmedCheckbox}
+                  onChange={(e) => setHasConfirmedCheckbox(e.target.checked)}
+                />
+                <span>
+                  I have reviewed my design, spelling, colours, size and print placement, and confirm that the customization details are correct. (Actual printed colours may vary slightly from screen).
+                </span>
+              </label>
+
+              {/* EXCLUSIVE WHATSAPP CONFIRMATION ACTION */}
+              <div className="confirm-actions-group">
+                {(() => {
+                  const waIcon = (
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
+                    </svg>
+                  );
+                  return readyWhatsAppUrl ? (
+                    <a
+                      href={readyWhatsAppUrl}
+                      target="_top"
+                      rel="noopener noreferrer"
+                      className="confirm-whatsapp-btn full-width"
+                      style={{ textDecoration: "none" }}
+                      onClick={() => setShowConfirmModal(false)}
+                    >
+                      {waIcon}
+                      <span>Design Ready — Tap to Open WhatsApp →</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="confirm-whatsapp-btn full-width"
+                      disabled={!hasConfirmedCheckbox || isSavingDesign}
+                      onClick={handleWhatsAppOrder}
+                    >
+                      {waIcon}
+                      <span>{isSavingDesign ? "Saving & Preparing WhatsApp..." : "Send Everything on WhatsApp →"}</span>
+                    </button>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* MODAL 2: GARMENT MEASUREMENT SIZE GUIDE MODAL            */}
+        {/* ======================================================== */}
+        {showSizeGuide && (
+          <div className="studio-modal-overlay" onClick={() => setShowSizeGuide(false)}>
+            <div className="studio-modal-box size-guide-modal" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowSizeGuide(false)}
+              >
+                <X size={18} />
+              </button>
+              <div className="size-guide-head">
+                <Ruler size={20} className="champagne-icon" />
+                <h3>Boxy Fit Oversized Size Chart</h3>
+                <p>All dimensions in inches. Note: All other colours are 1 inch smaller than Off White in chest, shoulder and length.</p>
+              </div>
+
+              <div style={{ margin: "12px 0 16px" }}>
+                <img
+                  src="/enytm-size-guide.jpg?v=2"
+                  alt="ENYTM Boxy Fit Oversized Size Chart"
+                  style={{ width: "100%", height: "auto", borderRadius: "8px", border: "1px solid #2a2723", display: "block" }}
+                />
+              </div>
+
+              <div className="size-table-wrapper">
+                <table className="measurements-table">
+                  <thead>
+                    <tr>
+                      <th>Size</th>
+                      <th>Off White (C / S / L)</th>
+                      <th>Other Colours (C / S / L)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>S</strong></td><td>44 / 21.5 / 27</td><td>43 / 20.5 / 26</td></tr>
+                    <tr><td><strong>M</strong></td><td>46 / 22.5 / 27.5</td><td>45 / 21.5 / 26.5</td></tr>
+                    <tr className="recommended-row"><td><strong>L (Standard)</strong></td><td>48 / 23.5 / 28</td><td>47 / 22.5 / 27</td></tr>
+                    <tr><td><strong>XL</strong></td><td>50 / 24.5 / 28.5</td><td>49 / 23.5 / 27.5</td></tr>
+                    <tr><td><strong>XXL</strong></td><td>52 / 25.5 / 29</td><td>51 / 24.5 / 28</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p className="size-tip-note">
+                💡 <em>Tip: Our oversized tees are designed with relaxed chest ease. If you prefer a fitted streetwear cut, consider sizing down.</em>
+              </p>
+
+              <div className="size-guide-model-notes">
+                <p><strong>Size Recommendation:</strong> For individuals around 5'8" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.</p>
+                <p><strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* MODAL 3: FULL SCREEN ZOOM PREVIEW                        */}
+        {/* ======================================================== */}
+        {isZoomed && (
+          <div className="canvas-zoom-modal" onClick={() => setIsZoomed(false)}>
+            <div className="canvas-zoom-content" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="canvas-zoom-close"
+                onClick={() => setIsZoomed(false)}
+              >
+                <X size={20} />
+              </button>
+              <div className="tee-stage-zoomed">
+                {isCompleteTeeView ? (
+                  <img
+                    src={activeCompleteItem.dataUrl}
+                    alt={activeCompleteItem.name || "Complete Tee Design Zoomed"}
+                    className="tee-base-img"
+                    style={{ filter: "none" }}
+                  />
+                ) : (
+                  <>
+                    <img
+                      src={activeStageTeeSrc || getStageTeeImage(viewSide)}
+                      alt="ENYTM Tee Preview Zoomed"
+                      className="tee-base-img"
+                      style={{ filter: "none" }}
+                    />
+                    {isArtworkVisible &&
+                      placement !== "complete-design" &&
+                      ((placement === "back" && viewSide === "back") ||
+                        (placement !== "back" && viewSide !== "back")) && uploadedDesign?.dataUrl && (
+                        <div
+                          className={`tee-print-overlay placement-${placement} size-${printSize.toLowerCase()} view-${viewSide}`}
+                          style={{
+                            opacity: artworkOpacity,
+                            transform: `translate(-50%, 0) rotate(${artworkRotation}deg) scale(${artworkScale})`,
+                          }}
+                        >
+                          <img
+                            src={uploadedDesign.dataUrl}
+                            alt="Custom Print Zoomed"
+                            className={`print-graphic-img ${artworkFlipped ? "flipped-x" : ""}`}
+                          />
+                        </div>
+                      )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Footer() {
+  const location = useLocation();
+  const isCustomizePage = location.pathname === "/customize" || location.pathname === "/customise";
+  const whatsappLink = isCustomizePage
+    ? `https://wa.me/919405815466?text=${encodeURIComponent("Hi ENYTM! I need assistance customizing my T-shirt.")}`
+    : "https://wa.me/message/5KFLGKP4XCG7C1";
+  return (
+    <>
+      <a
+        className={`whatsapp-float ${isCustomizePage ? "whatsapp-float-customize" : ""}`}
+        href={whatsappLink}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Help — Chat with ENYTM on WhatsApp"
+        title="Help — WhatsApp Assistance"
+      >
+        <span className="whatsapp-float-help">HELP</span>
+        <svg viewBox="0 0 32 32" width="30" height="30" xmlns="http://www.w3.org/2000/svg" aria-label="WhatsApp" role="img">
+          <path fill="#25D366" d="M16 2.5A13.2 13.2 0 0 0 4.7 22.5L3 29l6.7-1.7A13.3 13.3 0 1 0 16 2.5Z" />
+          <path fill="#fff" d="M23.1 19.1c-.4-.2-2.1-1.1-2.5-1.2-.3-.1-.6-.2-.8.2-.3.4-1 1.2-1.2 1.4-.2.2-.4.3-.8.1a10.2 10.2 0 0 1-3-1.9 11.4 11.4 0 0 1-2-2.5c-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7l-1.1-2.6c-.3-.7-.6-.6-.8-.6h-.7c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.3 3.5 1.5 3.8c.2.3 2.6 4 6.2 5.5.9.4 1.6.6 2.1.7.9.3 1.8.2 2.4.1.7-.1 2.1-.9 2.4-1.7.3-.8.3-1.5.2-1.7-.1-.1-.4-.2-.8-.4Z" />
+        </svg>
+      </a>
+      <footer className="enytm-luxury-footer">
+        {/* TOP HERO BANNER */}
+        <div className="footer-hero-section">
+          <div className="footer-hero-bg-wrap" aria-hidden="true">
+            <img
+              src="/footer-wide-banner.jpg"
+              alt="ENYTM Streetwear"
+              className="footer-hero-bg-img"
+            />
+            <div className="footer-hero-gradient-overlay" />
+          </div>
+
+          <div className="footer-hero-copy">
+            <Link className="logo footer-logo" to="/" aria-label="ENYTM">
+              <BrandLogo />
+            </Link>
+            <p className="footer-hero-tagline">MORE THAN A MOMENT.</p>
+            <div className="footer-hero-line" />
+            <p className="footer-hero-desc">
+              Architectural streetwear crafted with heavyweight fabrics, considered proportions, and uncompromising standards.
+            </p>
+            <Link to="/shop" className="footer-hero-shop-btn">
+              SHOP NOW →
+            </Link>
+          </div>
+        </div>
+
+        {/* NAV CONTAINER (GRID ON LAPTOP) */}
+        <div className="footer-nav-container">
+          {/* CUSTOMER CARE */}
+          <div className="footer-nav-group">
+            <h4 className="footer-nav-title">CUSTOMER CARE</h4>
+            <div className="footer-nav-list">
+              <Link to="/track" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <Package size={18} />
+                  <span>Track Your Order</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+
+              <Link to="/size-guide" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="8" cy="14" r="5" />
+                    <circle cx="8" cy="14" r="1.5" />
+                    <path d="M8 9h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8" />
+                    <line x1="12" y1="9" x2="12" y2="12" />
+                    <line x1="15" y1="9" x2="15" y2="13" />
+                    <line x1="18" y1="9" x2="18" y2="12" />
+                  </svg>
+                  <span>Garment Size Guide</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+
+              <Link to="/faq" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <HelpCircle size={18} />
+                  <span>Frequently Asked Questions</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+
+              <a href={whatsappLink} target="_blank" rel="noreferrer" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                    <path d="M9.5 9a.5.5 0 0 0-.5.5c0 2 1.5 4 3.5 4.5.3.1.6 0 .8-.2l.8-.8c.2-.2.2-.5 0-.7l-1.2-1.2a.5.5 0 0 0-.7 0l-.3.3c-.1.1-.3.1-.4 0a4 4 0 0 1-1.2-1.2c-.1-.1-.1-.3 0-.4l.3-.3a.5.5 0 0 0 0-.7L9.8 9.2a.5.5 0 0 0-.3-.2z" />
+                  </svg>
+                  <span>WhatsApp Support</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </a>
+
+              <Link to="/about" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <Info size={18} />
+                  <span>About ENYTM</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+            </div>
+          </div>
+
+          {/* POLICIES */}
+          <div className="footer-nav-group">
+            <h4 className="footer-nav-title">POLICIES</h4>
+            <div className="footer-nav-list">
+              <Link to="/privacy-policy" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <LockKeyhole size={18} />
+                  <span>Privacy Policy</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+
+              <Link to="/shipping-policy" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <Truck size={18} />
+                  <span>Shipping & Delivery</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+
+              <Link to="/refund-policy" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <RotateCcw size={18} />
+                  <span>Returns & Refunds</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+
+              <Link to="/terms" className="footer-nav-row">
+                <div className="footer-nav-row-left">
+                  <FileText size={18} />
+                  <span>Terms & Conditions</span>
+                </div>
+                <ChevronRight size={15} className="footer-nav-chevron" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM */}
+        <div className="footer-luxury-bottom">
+          <span className="footer-pill-domain">enytm.co.in</span>
+          <span className="footer-luxury-copy">© 2026 ENYTM APPARELS. ALL RIGHTS RESERVED.</span>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function SearchOverlay({ close }) {
+  const [q, setQ] = useState("");
+  const products = useProducts();
+  const results = products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(q.toLowerCase()) ||
+      p.category.toLowerCase().includes(q.toLowerCase())
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const origOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = origOverflow;
+    };
+  }, [close]);
+
+  return (
+    <div
+      className="search-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search"
+      onClick={close}
+    >
+      <div className="search-top-bar" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className="close-search"
+          onClick={close}
+          aria-label="Close search (Esc)"
+          title="Close search (Esc)"
+        >
+          <span className="close-search-text">ESC</span>
+          <X size={18} />
+        </button>
+      </div>
+      <div className="search-inner" onClick={(e) => e.stopPropagation()}>
+        <p className="eyebrow">SEARCH ENYTM</p>
+        <div className="search-input-wrap">
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="What are you looking for?"
+            aria-label="Search query"
+          />
+          {q && (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={() => setQ("")}
+              aria-label="Clear input"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+        <div className="search-results">
+          {q &&
+            (results.length ? (
+              results.map((p) => (
+                <Link key={p.id} to={`/product/${p.id}`} onClick={close}>
+                  <img src={normalizeImageUrl(p.image) || p.image} alt={p.name} />
+                  <span>
+                    {p.name}
+                    <small>₹{p.price.toLocaleString("en-IN")}</small>
+                  </span>
+                  <ArrowRight size={16} />
+                </Link>
+              ))
+            ) : (
+              <div className="search-no-results">
+                <p>No products found for "{q}"</p>
+              </div>
+            ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+function WalletPage() {
+  const [wallet, setWallet] = useState({ balance: 0, transactions: [] });
+  const [amount, setAmount] = useState("500");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const load = async () => { try { setWallet(await api("/wallet")); } catch (e) { setMessage(e.message || "Could not load wallet."); } };
+  useEffect(() => { load() }, []);
+  const addMoney = async () => {
+    const rupees = Number(amount);
+    if (!Number.isFinite(rupees) || rupees < 100 || rupees > 50000) { setMessage("Enter an amount from ₹100 to ₹50,000."); return; }
+    setBusy(true); setMessage("");
+    try {
+      const data = await api("/wallet/topup/order", { method: "POST", body: JSON.stringify({ amount: rupees }) });
+      if (!window.Razorpay) throw new Error("Payment checkout could not load. Please try again.");
+      const rzp = new window.Razorpay({
+        key: data.keyId, amount: data.amount, currency: "INR", name: "ENYTM APPARELS", description: "Add money to ENYTM Wallet", order_id: data.razorpayOrderId, theme: { color: "#c8b69a" }, handler: async response => {
+          try { await api("/wallet/topup/verify", { method: "POST", body: JSON.stringify({ ...response, topupId: data.topupId }) }); await load(); setMessage("Wallet credited successfully."); }
+          catch (e) { setMessage(e.message || "Payment verification pending. Refresh wallet shortly."); }
+        }, modal: { ondismiss: () => setBusy(false) }
+      });
+      rzp.on("payment.failed", r => { setMessage(r.error?.description || "Payment failed."); setBusy(false) }); rzp.open();
+    } catch (e) { setMessage(e.message || "Unable to start wallet top-up."); setBusy(false); }
+  };
+  return <main className="account-page"><div className="page-heading compact"><p className="eyebrow">ENYTM MEMBERS</p><h1>MY WALLET</h1><p>Your balance and wallet activity.</p></div><section className="account-card wallet-card"><p className="eyebrow">AVAILABLE BALANCE</p><h2 style={{ fontSize: 42, margin: "8px 0 24px" }}>₹{Number(wallet.balance || 0).toLocaleString("en-IN")}</h2><div className="wallet-topup"><label htmlFor="wallet-add-amount">ADD MONEY (₹100–₹50,000)</label><input id="wallet-add-amount" inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value.replace(/\D/g, ""))} /><button className="btn primary" disabled={busy} onClick={addMoney}>{busy ? "PROCESSING..." : "ADD MONEY SECURELY"}</button></div>{message && <p className="order-action-message">{message}</p>}<h2>WALLET ACTIVITY</h2>{wallet.transactions?.length ? wallet.transactions.map((t, i) => <div className="wallet-transaction" key={t.id || i}><span>{t.description || t.type || "Wallet transaction"}<small>{t.createdAt ? new Date(t.createdAt).toLocaleString("en-IN") : ""}</small></span><b>{t.amount >= 0 ? "+" : "−"}₹{Math.abs(Number(t.amount || 0)).toLocaleString("en-IN")}</b></div>) : <p className="muted">No wallet transactions yet.</p>}</section></main>
+}
+
+function Admin() {
+  const [logged, setLogged] = useState(!!localStorage.getItem("enytm-admin"));
+  const [tab, setTab] = useState("dashboard");
+  const [data, setData] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = async () => { try { setData(await api("/admin/dashboard")); setOrders(await api("/admin/orders")); setCustomers(await api("/admin/customers")); setProducts(await api("/admin/products")); } catch { localStorage.removeItem("enytm-admin"); setLogged(false) } };
+  useEffect(() => { if (logged) load() }, [logged]);
+  const login = async () => {
+    setBusy(true); setError("");
+    try {
+      const r = await api("/admin/login", { method: "POST", body: JSON.stringify({ email: email.trim().toLowerCase(), password }) });
+      localStorage.setItem("enytm-admin", r.token);
+      setLogged(true);
+    } catch (e) { setError(e.message || "Admin login failed."); }
+    finally { setBusy(false) }
+  };
+  if (!logged) return <main className="admin-login"><div className="auth-card"><p className="eyebrow">ENYTM CONTROL</p><h1>ADMIN LOGIN</h1><p className="muted">Use the ADMIN_EMAIL and ADMIN_PASSWORD from your server .env file.</p><input autoComplete="username" placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} /><input autoComplete="current-password" type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} />{error && <div className="admin-login-error">{error}</div>}<button className="btn primary full" disabled={busy} onClick={login}>{busy ? "CHECKING..." : "LOGIN"}</button></div></main>;
+  return <main className="admin-page"><aside className="admin-side"><div className="logo"><BrandLogo /></div>{["dashboard", "orders", "custom designs", "customers", "products", "coupons", "settings"].map(t => <button className={tab === t ? "active" : ""} onClick={() => setTab(t)} key={t}>{t.toUpperCase()}</button>)}<button onClick={() => { localStorage.removeItem("enytm-admin"); setLogged(false) }}>LOG OUT</button></aside><section className="admin-content"><div className="admin-top"><div><p className="eyebrow">ENYTM APPARELS</p><h1>{tab.toUpperCase()}</h1></div><Link className="btn outline" to="/">VIEW STORE</Link></div>{tab === "dashboard" && data && <div className="metric-grid">{[["REVENUE", `₹${data.revenue.toLocaleString("en-IN")}`], ["ORDERS", data.orders], ["PAID", data.paidOrders], ["CUSTOMERS", data.customers], ["PRODUCTS", data.products], ["PENDING", data.pendingPayments]].map(([a, b]) => <div className="metric" key={a}><span>{a}</span><strong>{b}</strong></div>)}</div>}{tab === "orders" && <AdminOrders orders={orders} reload={load} />} {tab === "custom designs" && <AdminCustomDesigns />}  {tab === "customers" && <AdminTable headers={["NAME", "EMAIL", "PHONE", "CREATED", "WHATSAPP", "EMAIL"]} rows={customers.map(c => [c.name, c.email, c.phone || "—", new Date(c.createdAt).toLocaleDateString(), c.whatsappOptIn ? "ON" : "OFF", c.emailOptIn ? "ON" : "OFF"])} />} {tab === "products" && <AdminProducts products={products} reload={load} />} {tab === "coupons" && <AdminCoupons products={products} />} {tab === "settings" && <AdminSettings />}</section></main>
+}
+
+function AdminCustomDesigns() {
+  const [designs, setDesigns] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  const loadDesigns = async () => {
+    try {
+      setLoading(true);
+      const res = await api("/admin/custom-designs");
+      if (res && res.designs) setDesigns(res.designs);
+      else if (Array.isArray(res)) setDesigns(res);
+    } catch (err) {
+      console.error("Failed to load custom designs:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDesigns();
+  }, []);
+
+  const handleStatusChange = async (id, newStatus) => {
+    try {
+      setUpdatingId(id);
+      await api(`/admin/custom-designs/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus }),
+      });
+      setDesigns((prev) =>
+        prev.map((d) => ((d.customId === id || d.id === id) ? { ...d, status: newStatus } : d))
+      );
+    } catch (err) {
+      alert("Failed to update design status: " + (err.message || "Unknown error"));
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  return (
+    <div className="admin-custom-designs-pane">
+      <div className="admin-editor-head">
+        <div>
+          <p className="eyebrow">STUDIO ARCHIVE</p>
+          <h2>Custom T-Shirt Orders ({designs.length})</h2>
+          <p className="muted">
+            Inspect customer-submitted designs, view uploaded high-res graphics, and manage production workflow.
+          </p>
+        </div>
+        <button type="button" className="admin-text-btn" onClick={loadDesigns}>
+          REFRESH
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="admin-order-muted">Loading custom design orders...</p>
+      ) : designs.length === 0 ? (
+        <div className="admin-empty-pane">
+          <p className="admin-order-muted">No custom designs submitted yet.</p>
+        </div>
+      ) : (
+        <div className="admin-table-wrap">
+          <table className="admin-designs-table">
+            <thead>
+              <tr>
+                <th>CUSTOM ID</th>
+                <th>DATE</th>
+                <th>GARMENT & SIZES</th>
+                <th>PRINT SPEC</th>
+                <th>ARTWORK / TEXT</th>
+                <th>TOTAL</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {designs.map((d) => {
+                const idVal = d.customId || d.id;
+                const dateStr = d.createdAt ? new Date(d.createdAt).toLocaleDateString("en-IN") : "Recent";
+                const isDouble = d.packageType === "double" || (d.sizes && d.sizes.length > 1);
+                const sizesStr = isDouble && d.sizes ? d.sizes.join(", ") : (d.size || (d.sizes && d.sizes[0]) || "L");
+                const artworkUrl = d.uploadedDesign && d.uploadedDesign.dataUrl ? d.uploadedDesign.dataUrl : d.uploadedDesignUrl || null;
+
+                return (
+                  <tr key={idVal}>
+                    <td>
+                      <strong className="champagne-text">{idVal}</strong>
+                    </td>
+                    <td>{dateStr}</td>
+                    <td>
+                      <div className="admin-garment-cell">
+                        <span className="cell-bold">{d.color || "Off White"}</span>
+                        <span className="cell-sub">{isDouble ? "2 Tees" : "1 Tee"} (Size: {sizesStr})</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="admin-print-cell">
+                        <span className="placement-badge">{(d.placement || "Chest").toUpperCase()}</span>
+                        <span className="cell-sub">Size: {d.printSize || "A4"}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="admin-artwork-mockups-wrap">
+                        {d.mockupUrls && (d.mockupUrls.front || d.mockupUrls.back) ? (
+                          <div className="admin-four-mockup-strip">
+                            {d.mockupUrls.front && (
+                              <a href={d.mockupUrls.front} target="_blank" rel="noreferrer" title="Front Mockup">
+                                <img src={d.mockupUrls.front} alt="Front" className="mini-admin-art" />
+                              </a>
+                            )}
+                            {d.mockupUrls.back && (
+                              <a href={d.mockupUrls.back} target="_blank" rel="noreferrer" title="Back Mockup">
+                                <img src={d.mockupUrls.back} alt="Back" className="mini-admin-art" />
+                              </a>
+                            )}
+                            {d.mockupUrls.left && (
+                              <a href={d.mockupUrls.left} target="_blank" rel="noreferrer" title="Left Sleeve">
+                                <img src={d.mockupUrls.left} alt="Left" className="mini-admin-art" />
+                              </a>
+                            )}
+                            {d.mockupUrls.right && (
+                              <a href={d.mockupUrls.right} target="_blank" rel="noreferrer" title="Right Sleeve">
+                                <img src={d.mockupUrls.right} alt="Right" className="mini-admin-art" />
+                              </a>
+                            )}
+                          </div>
+                        ) : artworkUrl ? (
+                          <div className="artwork-preview-cell">
+                            <img src={artworkUrl} alt="Artwork" className="mini-admin-art" />
+                            <a href={artworkUrl} target="_blank" rel="noreferrer" className="view-art-link">
+                              View Art
+                            </a>
+                          </div>
+                        ) : d.customText ? (
+                          <span className="text-design-preview">"{d.customText}"</span>
+                        ) : (
+                          <span className="cell-sub">Plain Garment</span>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <strong>₹{d.pricing ? d.pricing.orderTotal : (d.totalPrice || 877)}</strong>
+                    </td>
+                    <td>
+                      <select
+                        className="admin-status-select"
+                        value={d.status || "Pending Review"}
+                        disabled={updatingId === idVal}
+                        onChange={(e) => handleStatusChange(idVal, e.target.value)}
+                      >
+                        <option value="Pending Review">Pending Review</option>
+                        <option value="Confirmed on WhatsApp">Confirmed on WhatsApp</option>
+                        <option value="In Production">In Production</option>
+                        <option value="Dispatched">Dispatched</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                    </td>
+                    <td>
+                      <a
+                        href={`https://wa.me/919405815466?text=${encodeURIComponent("Hi! Regarding Customization ID " + idVal + ": ")}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="admin-wa-chat-btn"
+                        title="Open WhatsApp chat for this order"
+                      >
+                        WhatsApp
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminOrders({ orders, reload }) {
+  const [selected, setSelected] = useState(null);
+  const [status, setStatus] = useState("confirmed");
+  const [courier, setCourier] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const money = value => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+  const date = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+  const field = (label, value) => <div className="order-detail-field" key={label}><span>{label}</span><strong>{value || "—"}</strong></div>;
+  const openOrder = order => { setSelected(order); setStatus(order.status || "confirmed"); setCourier(order.tracking?.courier || ""); setTrackingNumber(order.tracking?.trackingNumber || ""); setTrackingUrl(order.tracking?.trackingUrl || ""); setMessage(""); };
+  const saveDelivery = async () => {
+    if (!selected) return;
+    setSaving(true); setMessage("");
+    try {
+      const updated = await api(`/admin/orders/${selected.id}/status`, { method: "PUT", body: JSON.stringify({ status, tracking: { courier: courier.trim(), trackingNumber: trackingNumber.trim(), trackingUrl: trackingUrl.trim() } }) });
+      setSelected(updated); setStatus(updated.status || status); setCourier(updated.tracking?.courier || ""); setTrackingNumber(updated.tracking?.trackingNumber || ""); setTrackingUrl(updated.tracking?.trackingUrl || "");
+      setMessage("Delivery details saved. The customer order page will reflect the updated status.");
+      if (reload) await reload();
+    } catch (e) { setMessage(e.message || "Could not update delivery details."); }
+    finally { setSaving(false); }
+  };
+  if (selected) {
+    const order = selected;
+    const customer = order.customer || {};
+    const items = Array.isArray(order.items) ? order.items : [];
+    return <section className="admin-order-detail">
+      <div className="admin-order-detail-head"><button className="btn outline" onClick={() => setSelected(null)}>← BACK TO ORDERS</button><div><p className="eyebrow">ORDER DETAILS</p><h2>{order.receipt || order.id}</h2><p className="admin-order-muted">Placed {date(order.createdAt)}</p></div><button className="btn outline" onClick={() => window.print()}>PRINT ORDER</button></div>
+      <div className="admin-order-badges"><span>ORDER: {String(order.status || "unknown").replaceAll("_", " ")}</span><span>PAYMENT: {String(order.paymentStatus || "unknown").replaceAll("_", " ")}</span></div>
+      <section className="admin-order-card admin-delivery-editor"><p className="eyebrow">DELIVERY & CUSTOMER TRACKING</p><h3>Update order progress</h3><p className="admin-order-muted">Save changes here to update the status shown in the customer's order details. Add courier tracking details when available.</p>
+        <div className="admin-delivery-form">
+          <label>ORDER STATUS<select value={status} onChange={e => setStatus(e.target.value)}>{[["payment_pending", "Payment pending"], ["confirmed", "Order confirmed"], ["processing", "Processing"], ["packed", "Packed"], ["shipped", "Shipped"], ["out_for_delivery", "Out for delivery"], ["delivered", "Delivered"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>COURIER PARTNER<input value={courier} onChange={e => setCourier(e.target.value)} placeholder="e.g. Delhivery, Shiprocket" /></label>
+          <label>TRACKING / AWB NUMBER<input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter AWB or tracking number" /></label>
+          <label>TRACKING URL<input type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} placeholder="https://courier-tracking-link" /></label>
+        </div>
+        <button className="btn primary" disabled={saving} onClick={saveDelivery}>{saving ? "SAVING..." : "SAVE DELIVERY UPDATE"}</button>{message && <p className="admin-save-message">{message}</p>}
+      </section>
+      <div className="admin-order-detail-grid">
+        <section className="admin-order-card"><p className="eyebrow">CUSTOMER & DELIVERY</p><h3>{customer.name || "Customer details unavailable"}</h3><div className="admin-order-fields">{field("Email", customer.email)}{field("Phone", customer.phone)}{field("Address", customer.address)}{field("City", customer.city)}{field("State", customer.state)}{field("PIN code", customer.pincode)}{field("Landmark", customer.landmark)}</div></section>
+        <section className="admin-order-card"><p className="eyebrow">PAYMENT INFORMATION</p><div className="admin-order-fields">{field("Payment status", order.paymentStatus)}{field("Payment method", order.paymentMethod)}{field("Payment ID", order.paymentId)}{field("Gateway order ID", order.razorpayOrderId)}{field("Order ID", order.receipt || order.id)}{field("Last updated", date(order.updatedAt))}</div></section>
+      </div>
+      <section className="admin-order-card admin-order-items"><p className="eyebrow">ITEMS IN THIS ORDER</p><div className="admin-order-item-list">{items.length ? items.map((item, i) => <div className="admin-order-item" key={`${item.productId || item.name}-${i}`}><div className="admin-order-item-image">{item.image ? <img src={normalizeImageUrl(item.image) || item.image} alt={item.name || "Ordered product"} /> : <span>ENYTM</span>}</div><div className="admin-order-item-name"><strong>{item.name || "Product"}</strong><span>{item.category || "Apparel"}{item.size ? ` · Size ${item.size}` : ""}{item.color ? ` · ${item.color}` : ""}</span><small>Qty: {Number(item.qty || 1)}</small></div><div className="admin-order-item-price"><span>{money(item.price)} each</span><strong>{money(Number(item.price || 0) * Number(item.qty || 1))}</strong></div></div>) : <p className="admin-order-muted">No product line items were saved with this order.</p>}</div>
+        <div className="admin-order-totals">{field("Subtotal", money(order.subtotal))}{field("Discount", money(order.discount))}{field("Shipping", Number(order.shipping || 0) ? money(order.shipping) : "Free")}{field("Order total", money(order.total))}</div></section>
+      <p className="admin-order-note">Details are shown from the order record saved by your store. Fields that were not collected at checkout appear as “—”.</p>
+    </section>;
+  }
+  return <div className="admin-table-wrap admin-orders-table"><table><thead><tr>{["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "TOTAL", "PAYMENT", "ORDER STATUS", "DATE"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{orders.map(order => <tr key={order.id || order.receipt}><td><button className="admin-order-link" onClick={() => openOrder(order)}>{order.receipt || order.id}</button></td><td>{order.customer?.name || "—"}</td><td>{order.customer?.phone || "—"}</td><td>{money(order.total)}</td><td>{order.paymentStatus || "—"}</td><td>{String(order.status || "—").replaceAll("_", " ")}</td><td>{date(order.createdAt)}</td></tr>)}</tbody></table>{!orders.length && <p className="admin-order-muted">No orders found.</p>}</div>;
+}
+
+function AdminTable({ headers, rows }) { return <div className="admin-table-wrap"><table><thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div> }
+function AdminMediaUpload({ fieldKey, label, hint, value, onUploaded, video = false }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [urlInput, setUrlInput] = useState(value || "");
+  const [gdriveDetected, setGdriveDetected] = useState(false);
+
+  useEffect(() => {
+    setUrlInput(value || "");
+    const isGDrive = /drive\.google\.com/i.test(value || "");
+    setGdriveDetected(isGDrive && typeof value === "string" && value.includes("googleusercontent.com/d/"));
+  }, [value]);
+
+  const handleUrlChange = (val) => {
+    setUrlInput(val);
+    setError("");
+    if (!val.trim()) {
+      onUploaded("");
+      setGdriveDetected(false);
+      return;
+    }
+    const isGDrive = /drive\.google\.com/i.test(val);
+    const normalized = normalizeImageUrl(val);
+    const converted = isGDrive && normalized.startsWith("https://lh3.googleusercontent.com/d/");
+    setGdriveDetected(converted);
+    onUploaded(normalized);
+  };
+
+  const upload = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append(video ? "video" : "image", file);
+      const result = await api(video ? "/admin/upload-video" : "/admin/upload-image", { method: "POST", body: form });
+      onUploaded(result.url);
+      setUrlInput(result.url);
+      setGdriveDetected(false);
+    } catch (e) {
+      setError(e.message || "Upload failed. You can also paste an image link directly above.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const displaySrc = normalizeImageUrl(value);
+
+  return (
+    <div className="admin-media-upload">
+      <div className="admin-media-preview">
+        {displaySrc ? (
+          video ? (
+            <video src={displaySrc} controls />
+          ) : (
+            <img
+              src={displaySrc}
+              alt={label}
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                const src = e.currentTarget.src;
+                if (src.includes("googleusercontent.com/d/")) {
+                  const id = src.split("/d/")[1]?.split("=")[0];
+                  if (id && !e.currentTarget.dataset.retried) {
+                    e.currentTarget.dataset.retried = "1";
+                    e.currentTarget.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
+                    return;
+                  }
+                }
+                e.currentTarget.style.opacity = "0.3";
               }}
             />
-          </div>
-        </div>
-      );
-    }
-
-    function AdminCoupons({ products }) {
-      const empty = { code: "", title: "", discountType: "percentage", discountValue: 10, maxDiscount: 0, minOrderValue: 0, usageLimit: 0, perCustomerLimit: 1, startsAt: "", expiresAt: "", categories: [], productIds: [], active: true };
-      const [coupon, setCoupon] = useState(empty); const [list, setList] = useState([]); const [editing, setEditing] = useState(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
-      const load = async () => { try { setList(await api("/admin/coupons")) } catch (e) { setMessage(e.message || "Could not load coupons.") } };
-      useEffect(() => { load() }, []);
-      const save = async () => {
-        setMessage("");
-        const startsAtIso = toIsoOrEmpty(coupon.startsAt);
-        const expiresAtIso = toIsoOrEmpty(coupon.expiresAt);
-        if (coupon.startsAt && !startsAtIso) {
-          setMessage("Please enter a valid start date and time.");
-          return;
-        }
-        if (coupon.expiresAt && !expiresAtIso) {
-          setMessage("Please enter a valid expiry date and time.");
-          return;
-        }
-        if (startsAtIso && expiresAtIso && new Date(expiresAtIso).getTime() <= new Date(startsAtIso).getTime()) {
-          setMessage("Expiry date and time must be after start date and time.");
-          return;
-        }
-        setBusy(true);
-        try {
-          await api("/admin/coupons", {
-            method: "POST",
-            body: JSON.stringify({
-              ...coupon,
-              id: editing || undefined,
-              code: coupon.code.toUpperCase(),
-              startsAt: startsAtIso,
-              expiresAt: expiresAtIso
-            })
-          });
-          setCoupon(empty);
-          setEditing(null);
-          setMessage("Coupon saved.");
-          await load();
-        } catch (e) {
-          setMessage(e.message || "Could not save coupon.");
-        } finally {
-          setBusy(false);
-        }
-      };
-      const edit = c => { setEditing(c.id); setCoupon({ ...empty, ...c, startsAt: toLocalDateTimeInput(c.startsAt), expiresAt: toLocalDateTimeInput(c.expiresAt) }); setMessage("") };
-      const remove = async c => { if (!window.confirm(`Delete coupon ${c.code}?`)) return; try { await api(`/admin/coupons/${c.id}`, { method: "DELETE" }); await load() } catch (e) { setMessage(e.message || "Could not delete coupon.") } };
-      const toggleCategory = (value, checked) => setCoupon(c => ({ ...c, categories: checked ? [...c.categories, value] : c.categories.filter(x => x !== value) }));
-      return <div className="admin-coupons"><section className="admin-product-editor"><div className="admin-editor-head"><div><p className="eyebrow">{editing ? "EDIT COUPON" : "PROMOTIONS"}</p><h2>{editing ? "Update coupon" : "Create a coupon code"}</h2><p className="muted">Build seasonal offers, influencer codes and customer promotions without editing code.</p></div>{editing && <button className="admin-text-btn" onClick={() => { setEditing(null); setCoupon(empty) }}>CANCEL</button>}</div><div className="admin-product-form">
-        <label className="admin-product-field"><span>COUPON CODE</span><input value={coupon.code} placeholder="DIWALI20" onChange={e => setCoupon(c => ({ ...c, code: e.target.value.toUpperCase().replace(/\s/g, "") }))} /></label>
-        <label className="admin-product-field"><span>CAMPAIGN / CREATOR NAME</span><input value={coupon.title} placeholder="Diwali campaign or creator name" onChange={e => setCoupon(c => ({ ...c, title: e.target.value }))} /></label>
-        <label className="admin-product-field"><span>DISCOUNT TYPE</span><select value={coupon.discountType} onChange={e => setCoupon(c => ({ ...c, discountType: e.target.value }))}><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option></select></label>
-        <label className="admin-product-field"><span>DISCOUNT VALUE</span><input type="number" min="1" max={coupon.discountType === "percentage" ? 100 : undefined} value={coupon.discountValue} onChange={e => setCoupon(c => ({ ...c, discountValue: e.target.value }))} /></label>
-        <label className="admin-product-field"><span>MAX DISCOUNT (₹, 0 = NONE)</span><input type="number" min="0" value={coupon.maxDiscount} onChange={e => setCoupon(c => ({ ...c, maxDiscount: e.target.value }))} disabled={coupon.discountType === "fixed"} /></label>
-        <label className="admin-product-field"><span>MINIMUM ORDER VALUE (₹)</span><input type="number" min="0" value={coupon.minOrderValue} onChange={e => setCoupon(c => ({ ...c, minOrderValue: e.target.value }))} /></label>
-        <label className="admin-product-field"><span>TOTAL USAGE LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.usageLimit} onChange={e => setCoupon(c => ({ ...c, usageLimit: e.target.value }))} /></label>
-        <label className="admin-product-field"><span>PER CUSTOMER LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.perCustomerLimit} onChange={e => setCoupon(c => ({ ...c, perCustomerLimit: e.target.value }))} /></label>
-        <AdminDateTimeField label="START DATE / TIME" value={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, startsAt: val }))} />
-        <AdminDateTimeField label="EXPIRY DATE / TIME" value={coupon.expiresAt} min={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, expiresAt: val }))} />
-        <div className="admin-product-field admin-product-wide"><span>APPLIES TO CATEGORIES (NONE = ALL)</span><div className="admin-coupon-checks">{["Oversized", "Polos", "Hoodies", "Sweatshirts"].map(cat => <label key={cat}><input type="checkbox" checked={coupon.categories.includes(cat)} onChange={e => toggleCategory(cat, e.target.checked)} />{cat}</label>)}</div></div>
-        <div className="admin-product-field admin-product-wide"><span>SPECIFIC PRODUCTS (NONE = ALL)</span><select multiple value={coupon.productIds.map(String)} onChange={e => setCoupon(c => ({ ...c, productIds: [...e.target.selectedOptions].map(o => Number(o.value)) }))}>{products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-        <label className="admin-coupon-active admin-product-wide"><input type="checkbox" checked={coupon.active} onChange={e => setCoupon(c => ({ ...c, active: e.target.checked }))} /> Coupon is active and can be used at checkout</label>
-      </div><div className="admin-editor-actions"><button className="btn primary" disabled={busy} onClick={save}>{busy ? "SAVING..." : editing ? "SAVE COUPON" : "CREATE COUPON"}</button>{editing && <button className="btn outline" onClick={() => { setEditing(null); setCoupon(empty) }}>CANCEL</button>}</div>{message && <div className="admin-save-message">{message}</div>}</section>
-        <div className="admin-product-list-head"><div><p className="eyebrow">CAMPAIGN LIBRARY</p><h2>{list.length} COUPONS</h2></div></div><div className="admin-table-wrap"><table><thead><tr>{["CODE", "CAMPAIGN", "OFFER", "USAGE", "VALID UNTIL", "STATUS", "ACTIONS"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{list.map(c => <tr key={c.id}><td><strong>{c.code}</strong></td><td>{c.title || "—"}</td><td>{c.discountType === "fixed" ? `₹${c.discountValue} off` : `${c.discountValue}% off`}{c.maxDiscount > 0 && c.discountType === "percentage" ? ` (max ₹${c.maxDiscount})` : ""}</td><td>{c.usageCount || 0}{c.usageLimit ? ` / ${c.usageLimit}` : " / ∞"}</td><td>{c.expiresAt ? new Date(c.expiresAt).toLocaleString("en-IN") : "No expiry"}</td><td>{c.active ? "ACTIVE" : "INACTIVE"}</td><td><div className="admin-actions"><button className="admin-icon-btn" title="Edit" onClick={() => edit(c)}><Pencil size={17} /></button><button className="admin-icon-btn admin-delete-icon" title="Delete" onClick={() => remove(c)}><Trash2 size={17} /></button></div></td></tr>)}</tbody></table>{!list.length && <p className="admin-order-muted">No coupons yet. Create your first campaign above.</p>}</div></div>
-    }
-    function AdminProducts({ products, reload }) {
-      const defaultSizes = ["S", "M", "L", "XL", "XXL"];
-      const defaultSizeStock = { S: 5, M: 5, L: 5, XL: 5, XXL: 0 };
-      const empty = {
-        name: "",
-        category: "Oversized",
-        price: 999,
-        oldPrice: 1199,
-        stock: 20,
-        badge: "NEW",
-        description: "",
-        configType: "multi",
-        colorVariants: [createEmptyVariant(0, 0)],
-        sizes: defaultSizes,
-        sizeStock: defaultSizeStock,
-      };
-
-      const [p, setP] = useState(empty);
-      const [editing, setEditing] = useState(null);
-      const [busy, setBusy] = useState(false);
-      const [message, setMessage] = useState("");
-      const [isAddingNewCategory, setIsAddingNewCategory] = useState(false);
-      const [newCategoryName, setNewCategoryName] = useState("");
-      const [expandedProductIds, setExpandedProductIds] = useState({});
-      const [adminSearch, setAdminSearch] = useState("");
-      const [adminCategoryFilter, setAdminCategoryFilter] = useState("all");
-
-      const availableCategories = useMemo(() => {
-        const list = ["Oversized", "Polos", "Hoodies", "Sweatshirts", "Lowers"];
-        const set = new Set(list);
-        (products || []).forEach(prod => {
-          if (prod.category && typeof prod.category === "string" && prod.category.trim()) {
-            set.add(prod.category.trim());
-          }
-        });
-        if (p.category && typeof p.category === "string" && p.category.trim()) {
-          set.add(p.category.trim());
-        }
-        return Array.from(set);
-      }, [products, p.category]);
-
-      const toggleExpand = (productId) => {
-        const key = String(productId);
-        setExpandedProductIds(prev => ({
-          ...prev,
-          [key]: !prev[key]
-        }));
-      };
-
-      const startEdit = (product) => {
-        setEditing(product.id);
-        setIsAddingNewCategory(false);
-        setNewCategoryName("");
-        const normalized = normalizeProduct(product);
-        setP({
-          ...empty,
-          ...normalized
-        });
-        setMessage("");
-        window.scrollTo({ top: 300, behavior: "smooth" });
-      };
-
-      const cancel = () => {
-        setEditing(null);
-        setIsAddingNewCategory(false);
-        setNewCategoryName("");
-        setP({ ...empty });
-        setMessage("");
-      };
-
-      const trimmedCurrentName = (p.name || "").trim().toLowerCase();
-      const isDuplicateName = Boolean(
-        trimmedCurrentName &&
-        (products || []).some(
-          (prod) =>
-            (!editing || String(prod.id) !== String(editing)) &&
-            String(prod.name || "").trim().toLowerCase() === trimmedCurrentName
-        )
-      );
-
-      const save = async () => {
-        const trimmedName = p.name.trim();
-        if (!trimmedName) {
-          setMessage("Product name is required.");
-          return;
-        }
-
-        if (isDuplicateName) {
-          setMessage(`A product named "${trimmedName}" already exists. Product names must be unique.`);
-          return;
-        }
-
-        const finalCategory = (isAddingNewCategory && newCategoryName.trim())
-          ? newCategoryName.trim()
-          : (p.category || availableCategories[0] || "Oversized");
-
-        const normalized = normalizeProduct({
-          ...p,
-          name: trimmedName,
-          category: finalCategory,
-          price: Number(p.price),
-          oldPrice: Number(p.oldPrice || 0)
-        });
-
-        if (!normalized.colorVariants || normalized.colorVariants.length === 0) {
-          setMessage("At least one active color variant is required.");
-          return;
-        }
-        const invalidColor = normalized.colorVariants.find(v => !v.colorName || !v.colorHex);
-        if (invalidColor) {
-          setMessage("Every color variant must have a valid name and HEX color code.");
-          return;
-        }
-        const missingCover = normalized.colorVariants.find(v => !v.primaryImage && (!v.images || !v.images[0]));
-        if (missingCover) {
-          setMessage(`Color variant "${missingCover.colorName}" must have a primary cover photo.`);
-          return;
-        }
-
-        setBusy(true);
-        setMessage("");
-
-        try {
-          if (editing) {
-            await api(`/admin/products/${editing}`, {
-              method: "PUT",
-              body: JSON.stringify(normalized),
-            });
-          } else {
-            await api("/admin/products", {
-              method: "POST",
-              body: JSON.stringify(normalized),
-            });
-          }
-
-          setMessage(editing ? "Product updated successfully." : "Product added successfully.");
-          setEditing(null);
-          setIsAddingNewCategory(false);
-          setNewCategoryName("");
-          setP({ ...empty });
-
-          await reload();
-        } catch (e) {
-          setMessage(e.message || "Could not save product.");
-        } finally {
-          setBusy(false);
-        }
-      };
-
-      const remove = async (product) => {
-        if (
-          !window.confirm(
-            `Delete "${product.name}"?`
           )
-        ) {
-          return;
-        }
+        ) : (
+          <div className="admin-media-empty">
+            <Package size={23} />
+            <span>{video ? "VIDEO" : "IMAGE"}</span>
+          </div>
+        )}
+      </div>
+      <div className="admin-media-meta">
+        <strong>{label}</strong>
+        <small>{hint}</small>
 
-        try {
-          await api(
-            `/admin/products/${product.id}`,
-            {
-              method: "DELETE",
-            }
-          );
-
-          await reload();
-        } catch (e) {
-          setMessage(
-            e.message ||
-            "Could not delete product."
-          );
-        }
-      };
-
-      const field = (
-        key,
-        label,
-        type = "text"
-      ) => (
-        <label className="admin-product-field">
-          <span>{label}</span>
-
+        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "5px" }}>
           <input
-            type={type}
-            value={p[key] ?? ""}
-            onChange={(e) =>
-              setP({
-                ...p,
-                [key]: e.target.value,
-              })
-            }
+            type="text"
+            placeholder={video ? "Paste video link (MP4, Cloudinary, etc.)" : "Paste Google Drive link or Image URL"}
+            value={urlInput}
+            onChange={(e) => handleUrlChange(e.target.value)}
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "8px 10px",
+              background: "#161616",
+              border: "1px solid #333",
+              color: "#f5f5f2",
+              fontSize: "11px",
+              fontFamily: "inherit"
+            }}
           />
-        </label>
+          {gdriveDetected && (
+            <small style={{ color: "#4ade80", fontSize: "10px", fontWeight: "600" }}>
+              ✓ Google Drive link converted to direct image
+            </small>
+          )}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "2px" }}>
+          <label className="admin-upload-button" style={{ margin: 0 }}>
+            {busy ? "UPLOADING..." : value ? "OR CHOOSE FILE" : "OR CHOOSE FILE"}
+            <input
+              type="file"
+              accept={video ? "video/mp4,video/webm,video/quicktime" : "image/jpeg,image/png,image/webp"}
+              disabled={busy}
+              onChange={(e) => {
+                upload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {value && (
+            <button
+              type="button"
+              className="admin-media-remove"
+              onClick={() => {
+                onUploaded("");
+                setUrlInput("");
+                setGdriveDetected(false);
+              }}
+            >
+              REMOVE
+            </button>
+          )}
+        </div>
+        {error && <small className="admin-media-error">{error}</small>}
+      </div>
+    </div>
+  );
+}
+function toLocalDateTimeInput(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toIsoOrEmpty(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+}
+
+function AdminDateTimeField({ label, value, onChange, min }) {
+  const inputRef = useRef(null);
+  const openPicker = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus();
+    try {
+      if (typeof el.showPicker === "function") el.showPicker();
+    } catch {
+      // Ignore if browser blocks showPicker outside a user gesture
+    }
+  };
+  return (
+    <div className="admin-product-field">
+      <div className="admin-datetime-head">
+        <span>{label}</span>
+        {value && (
+          <button type="button" className="admin-datetime-clear" onClick={() => onChange("")}>
+            CLEAR
+          </button>
+        )}
+      </div>
+      <div className="admin-datetime-wrap">
+        <input
+          ref={inputRef}
+          type="datetime-local"
+          value={value}
+          min={min || undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onClick={(e) => {
+            if (!e.currentTarget.value) openPicker();
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function AdminCoupons({ products }) {
+  const empty = { code: "", title: "", discountType: "percentage", discountValue: 10, maxDiscount: 0, minOrderValue: 0, usageLimit: 0, perCustomerLimit: 1, startsAt: "", expiresAt: "", categories: [], productIds: [], active: true };
+  const [coupon, setCoupon] = useState(empty); const [list, setList] = useState([]); const [editing, setEditing] = useState(null); const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
+  const load = async () => { try { setList(await api("/admin/coupons")) } catch (e) { setMessage(e.message || "Could not load coupons.") } };
+  useEffect(() => { load() }, []);
+  const save = async () => {
+    setMessage("");
+    const startsAtIso = toIsoOrEmpty(coupon.startsAt);
+    const expiresAtIso = toIsoOrEmpty(coupon.expiresAt);
+    if (coupon.startsAt && !startsAtIso) {
+      setMessage("Please enter a valid start date and time.");
+      return;
+    }
+    if (coupon.expiresAt && !expiresAtIso) {
+      setMessage("Please enter a valid expiry date and time.");
+      return;
+    }
+    if (startsAtIso && expiresAtIso && new Date(expiresAtIso).getTime() <= new Date(startsAtIso).getTime()) {
+      setMessage("Expiry date and time must be after start date and time.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/admin/coupons", {
+        method: "POST",
+        body: JSON.stringify({
+          ...coupon,
+          id: editing || undefined,
+          code: coupon.code.toUpperCase(),
+          startsAt: startsAtIso,
+          expiresAt: expiresAtIso
+        })
+      });
+      setCoupon(empty);
+      setEditing(null);
+      setMessage("Coupon saved.");
+      await load();
+    } catch (e) {
+      setMessage(e.message || "Could not save coupon.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const edit = c => { setEditing(c.id); setCoupon({ ...empty, ...c, startsAt: toLocalDateTimeInput(c.startsAt), expiresAt: toLocalDateTimeInput(c.expiresAt) }); setMessage("") };
+  const remove = async c => { if (!window.confirm(`Delete coupon ${c.code}?`)) return; try { await api(`/admin/coupons/${c.id}`, { method: "DELETE" }); await load() } catch (e) { setMessage(e.message || "Could not delete coupon.") } };
+  const toggleCategory = (value, checked) => setCoupon(c => ({ ...c, categories: checked ? [...c.categories, value] : c.categories.filter(x => x !== value) }));
+  return <div className="admin-coupons"><section className="admin-product-editor"><div className="admin-editor-head"><div><p className="eyebrow">{editing ? "EDIT COUPON" : "PROMOTIONS"}</p><h2>{editing ? "Update coupon" : "Create a coupon code"}</h2><p className="muted">Build seasonal offers, influencer codes and customer promotions without editing code.</p></div>{editing && <button className="admin-text-btn" onClick={() => { setEditing(null); setCoupon(empty) }}>CANCEL</button>}</div><div className="admin-product-form">
+    <label className="admin-product-field"><span>COUPON CODE</span><input value={coupon.code} placeholder="DIWALI20" onChange={e => setCoupon(c => ({ ...c, code: e.target.value.toUpperCase().replace(/\s/g, "") }))} /></label>
+    <label className="admin-product-field"><span>CAMPAIGN / CREATOR NAME</span><input value={coupon.title} placeholder="Diwali campaign or creator name" onChange={e => setCoupon(c => ({ ...c, title: e.target.value }))} /></label>
+    <label className="admin-product-field"><span>DISCOUNT TYPE</span><select value={coupon.discountType} onChange={e => setCoupon(c => ({ ...c, discountType: e.target.value }))}><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option></select></label>
+    <label className="admin-product-field"><span>DISCOUNT VALUE</span><input type="number" min="1" max={coupon.discountType === "percentage" ? 100 : undefined} value={coupon.discountValue} onChange={e => setCoupon(c => ({ ...c, discountValue: e.target.value }))} /></label>
+    <label className="admin-product-field"><span>MAX DISCOUNT (₹, 0 = NONE)</span><input type="number" min="0" value={coupon.maxDiscount} onChange={e => setCoupon(c => ({ ...c, maxDiscount: e.target.value }))} disabled={coupon.discountType === "fixed"} /></label>
+    <label className="admin-product-field"><span>MINIMUM ORDER VALUE (₹)</span><input type="number" min="0" value={coupon.minOrderValue} onChange={e => setCoupon(c => ({ ...c, minOrderValue: e.target.value }))} /></label>
+    <label className="admin-product-field"><span>TOTAL USAGE LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.usageLimit} onChange={e => setCoupon(c => ({ ...c, usageLimit: e.target.value }))} /></label>
+    <label className="admin-product-field"><span>PER CUSTOMER LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.perCustomerLimit} onChange={e => setCoupon(c => ({ ...c, perCustomerLimit: e.target.value }))} /></label>
+    <AdminDateTimeField label="START DATE / TIME" value={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, startsAt: val }))} />
+    <AdminDateTimeField label="EXPIRY DATE / TIME" value={coupon.expiresAt} min={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, expiresAt: val }))} />
+    <div className="admin-product-field admin-product-wide"><span>APPLIES TO CATEGORIES (NONE = ALL)</span><div className="admin-coupon-checks">{["Oversized", "Polos", "Hoodies", "Sweatshirts"].map(cat => <label key={cat}><input type="checkbox" checked={coupon.categories.includes(cat)} onChange={e => toggleCategory(cat, e.target.checked)} />{cat}</label>)}</div></div>
+    <div className="admin-product-field admin-product-wide"><span>SPECIFIC PRODUCTS (NONE = ALL)</span><select multiple value={coupon.productIds.map(String)} onChange={e => setCoupon(c => ({ ...c, productIds: [...e.target.selectedOptions].map(o => Number(o.value)) }))}>{products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+    <label className="admin-coupon-active admin-product-wide"><input type="checkbox" checked={coupon.active} onChange={e => setCoupon(c => ({ ...c, active: e.target.checked }))} /> Coupon is active and can be used at checkout</label>
+  </div><div className="admin-editor-actions"><button className="btn primary" disabled={busy} onClick={save}>{busy ? "SAVING..." : editing ? "SAVE COUPON" : "CREATE COUPON"}</button>{editing && <button className="btn outline" onClick={() => { setEditing(null); setCoupon(empty) }}>CANCEL</button>}</div>{message && <div className="admin-save-message">{message}</div>}</section>
+    <div className="admin-product-list-head"><div><p className="eyebrow">CAMPAIGN LIBRARY</p><h2>{list.length} COUPONS</h2></div></div><div className="admin-table-wrap"><table><thead><tr>{["CODE", "CAMPAIGN", "OFFER", "USAGE", "VALID UNTIL", "STATUS", "ACTIONS"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{list.map(c => <tr key={c.id}><td><strong>{c.code}</strong></td><td>{c.title || "—"}</td><td>{c.discountType === "fixed" ? `₹${c.discountValue} off` : `${c.discountValue}% off`}{c.maxDiscount > 0 && c.discountType === "percentage" ? ` (max ₹${c.maxDiscount})` : ""}</td><td>{c.usageCount || 0}{c.usageLimit ? ` / ${c.usageLimit}` : " / ∞"}</td><td>{c.expiresAt ? new Date(c.expiresAt).toLocaleString("en-IN") : "No expiry"}</td><td>{c.active ? "ACTIVE" : "INACTIVE"}</td><td><div className="admin-actions"><button className="admin-icon-btn" title="Edit" onClick={() => edit(c)}><Pencil size={17} /></button><button className="admin-icon-btn admin-delete-icon" title="Delete" onClick={() => remove(c)}><Trash2 size={17} /></button></div></td></tr>)}</tbody></table>{!list.length && <p className="admin-order-muted">No coupons yet. Create your first campaign above.</p>}</div></div>
+}
+function AdminProducts({ products, reload }) {
+  const defaultSizes = ["S", "M", "L", "XL", "XXL"];
+  const defaultSizeStock = { S: 5, M: 5, L: 5, XL: 5, XXL: 0 };
+  const empty = {
+    name: "",
+    category: "Oversized",
+    price: 999,
+    oldPrice: 1199,
+    stock: 20,
+    badge: "NEW",
+    description: "",
+    configType: "multi",
+    colorVariants: [createEmptyVariant(0, 0)],
+    sizes: defaultSizes,
+    sizeStock: defaultSizeStock,
+  };
+
+  const [p, setP] = useState(empty);
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [isAddingNewCategory, setIsAddingNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [expandedProductIds, setExpandedProductIds] = useState({});
+  const [adminSearch, setAdminSearch] = useState("");
+  const [adminCategoryFilter, setAdminCategoryFilter] = useState("all");
+
+  const availableCategories = useMemo(() => {
+    const list = ["Oversized", "Polos", "Hoodies", "Sweatshirts", "Lowers"];
+    const set = new Set(list);
+    (products || []).forEach(prod => {
+      if (prod.category && typeof prod.category === "string" && prod.category.trim()) {
+        set.add(prod.category.trim());
+      }
+    });
+    if (p.category && typeof p.category === "string" && p.category.trim()) {
+      set.add(p.category.trim());
+    }
+    return Array.from(set);
+  }, [products, p.category]);
+
+  const toggleExpand = (productId) => {
+    const key = String(productId);
+    setExpandedProductIds(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
+
+  const startEdit = (product) => {
+    setEditing(product.id);
+    setIsAddingNewCategory(false);
+    setNewCategoryName("");
+    const normalized = normalizeProduct(product);
+    setP({
+      ...empty,
+      ...normalized
+    });
+    setMessage("");
+    window.scrollTo({ top: 300, behavior: "smooth" });
+  };
+
+  const cancel = () => {
+    setEditing(null);
+    setIsAddingNewCategory(false);
+    setNewCategoryName("");
+    setP({ ...empty });
+    setMessage("");
+  };
+
+  const trimmedCurrentName = (p.name || "").trim().toLowerCase();
+  const isDuplicateName = Boolean(
+    trimmedCurrentName &&
+    (products || []).some(
+      (prod) =>
+        (!editing || String(prod.id) !== String(editing)) &&
+        String(prod.name || "").trim().toLowerCase() === trimmedCurrentName
+    )
+  );
+
+  const save = async () => {
+    const trimmedName = p.name.trim();
+    if (!trimmedName) {
+      setMessage("Product name is required.");
+      return;
+    }
+
+    if (isDuplicateName) {
+      setMessage(`A product named "${trimmedName}" already exists. Product names must be unique.`);
+      return;
+    }
+
+    const finalCategory = (isAddingNewCategory && newCategoryName.trim())
+      ? newCategoryName.trim()
+      : (p.category || availableCategories[0] || "Oversized");
+
+    const normalized = normalizeProduct({
+      ...p,
+      name: trimmedName,
+      category: finalCategory,
+      price: Number(p.price),
+      oldPrice: Number(p.oldPrice || 0)
+    });
+
+    if (!normalized.colorVariants || normalized.colorVariants.length === 0) {
+      setMessage("At least one active color variant is required.");
+      return;
+    }
+    const invalidColor = normalized.colorVariants.find(v => !v.colorName || !v.colorHex);
+    if (invalidColor) {
+      setMessage("Every color variant must have a valid name and HEX color code.");
+      return;
+    }
+    const missingCover = normalized.colorVariants.find(v => !v.primaryImage && (!v.images || !v.images[0]));
+    if (missingCover) {
+      setMessage(`Color variant "${missingCover.colorName}" must have a primary cover photo.`);
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      if (editing) {
+        await api(`/admin/products/${editing}`, {
+          method: "PUT",
+          body: JSON.stringify(normalized),
+        });
+      } else {
+        await api("/admin/products", {
+          method: "POST",
+          body: JSON.stringify(normalized),
+        });
+      }
+
+      setMessage(editing ? "Product updated successfully." : "Product added successfully.");
+      setEditing(null);
+      setIsAddingNewCategory(false);
+      setNewCategoryName("");
+      setP({ ...empty });
+
+      await reload();
+    } catch (e) {
+      setMessage(e.message || "Could not save product.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (product) => {
+    if (
+      !window.confirm(
+        `Delete "${product.name}"?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await api(
+        `/admin/products/${product.id}`,
+        {
+          method: "DELETE",
+        }
       );
 
-      return (
-        <div className="admin-products">
+      await reload();
+    } catch (e) {
+      setMessage(
+        e.message ||
+        "Could not delete product."
+      );
+    }
+  };
 
-          {/* =========================
+  const field = (
+    key,
+    label,
+    type = "text"
+  ) => (
+    <label className="admin-product-field">
+      <span>{label}</span>
+
+      <input
+        type={type}
+        value={p[key] ?? ""}
+        onChange={(e) =>
+          setP({
+            ...p,
+            [key]: e.target.value,
+          })
+        }
+      />
+    </label>
+  );
+
+  return (
+    <div className="admin-products">
+
+      {/* =========================
           PRODUCT EDITOR
       ========================= */}
 
-          <div className="admin-product-editor">
+      <div className="admin-product-editor">
 
-            <div className="admin-editor-head">
-              <div>
-                <p className="eyebrow">
-                  {editing
-                    ? "EDIT PRODUCT"
-                    : "ADD PRODUCT"}
-                </p>
+        <div className="admin-editor-head">
+          <div>
+            <p className="eyebrow">
+              {editing
+                ? "EDIT PRODUCT"
+                : "ADD PRODUCT"}
+            </p>
 
-                <h2>
-                  {editing
-                    ? "Update product details"
-                    : "Create a new product"}
-                </h2>
-              </div>
-
-              {editing && (
-                <button
-                  className="admin-text-btn"
-                  onClick={cancel}
-                >
-                  CANCEL
-                </button>
-              )}
-            </div>
-
-            <div className="admin-product-form">
-
-              <label className="admin-product-field">
-                <span>PRODUCT NAME (MUST BE UNIQUE)</span>
-                <input
-                  type="text"
-                  placeholder="e.g. Essential Oversized Tee"
-                  value={p.name || ""}
-                  onChange={(e) => {
-                    setP({ ...p, name: e.target.value });
-                    if (message) setMessage("");
-                  }}
-                  style={{
-                    borderColor: isDuplicateName ? "#ef4444" : undefined,
-                    background: isDuplicateName ? "#201212" : undefined
-                  }}
-                />
-                {isDuplicateName && (
-                  <small style={{ color: "#f87171", fontSize: "10.5px", fontWeight: "600", marginTop: "4px" }}>
-                    ⚠️ A product with this name already exists. Product names must be unique.
-                  </small>
-                )}
-              </label>
-
-              <div className="admin-product-field">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                  <span>CATEGORY</span>
-                  <button
-                    type="button"
-                    className="admin-text-btn"
-                    style={{ fontSize: "10px", color: "#c8b69a", textDecoration: "underline", padding: 0 }}
-                    onClick={() => {
-                      setIsAddingNewCategory(prev => !prev);
-                      if (!isAddingNewCategory) {
-                        setNewCategoryName("");
-                      }
-                    }}
-                  >
-                    {isAddingNewCategory ? "← CHOOSE EXISTING CATEGORY" : "+ ADD NEW CATEGORY"}
-                  </button>
-                </div>
-
-                {isAddingNewCategory ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <input
-                      type="text"
-                      placeholder="Type new category name (e.g. Shirts, Cargo, Jackets)"
-                      value={newCategoryName}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setNewCategoryName(val);
-                        setP(curr => ({ ...curr, category: val }));
-                      }}
-                      autoFocus
-                      style={{
-                        width: "100%",
-                        boxSizing: "border-box",
-                        background: "#161616",
-                        border: "1px solid #c8b69a",
-                        color: "#f5f5f2",
-                        padding: "9px 12px",
-                        fontSize: "12px",
-                        fontWeight: "600"
-                      }}
-                    />
-                    <small style={{ color: "#aaa", fontSize: "10px" }}>
-                      Creating new category: <b>{newCategoryName.trim() || "(type above)"}</b>
-                    </small>
-                  </div>
-                ) : (
-                  <select
-                    value={p.category || availableCategories[0] || "Oversized"}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === "__ADD_NEW__") {
-                        setIsAddingNewCategory(true);
-                        setNewCategoryName("");
-                      } else {
-                        setP(curr => ({ ...curr, category: val }));
-                      }
-                    }}
-                  >
-                    {availableCategories.map(cat => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                    <option value="__ADD_NEW__">+ Add New Category...</option>
-                  </select>
-                )}
-              </div>
-
-              {field(
-                "price",
-                "SELLING PRICE",
-                "number"
-              )}
-
-              {field(
-                "oldPrice",
-                "MRP / OLD PRICE",
-                "number"
-              )}
-
-              {field(
-                "badge",
-                "BADGE"
-              )}
-
-              {/* COLOR VARIANT MANAGEMENT */}
-              <AdminColorVariants
-                product={p}
-                onChange={(updated) => setP(updated)}
-                onUploadImage={async (file) => {
-                  const form = new FormData();
-                  form.append("image", file);
-                  const result = await api("/admin/upload-image", { method: "POST", body: form });
-                  return result.url;
-                }}
-                onUploadVideo={async (file) => {
-                  const form = new FormData();
-                  form.append("video", file);
-                  const result = await api("/admin/upload-video", { method: "POST", body: form });
-                  return result.url;
-                }}
-              />
-
-              <label className="admin-product-field admin-product-wide">
-                <span>
-                  DESCRIPTION
-                </span>
-
-                <textarea
-                  rows="4"
-                  value={
-                    p.description || ""
-                  }
-                  onChange={(e) =>
-                    setP({
-                      ...p,
-                      description:
-                        e.target.value,
-                    })
-                  }
-                />
-              </label>
-
-            </div>
-
-            <div className="admin-editor-actions">
-
-              <button
-                className="btn primary"
-                disabled={busy}
-                onClick={save}
-              >
-                {busy
-                  ? "SAVING..."
-                  : editing
-                    ? "SAVE CHANGES"
-                    : "ADD PRODUCT"}
-              </button>
-
-              {editing && (
-                <button
-                  className="btn outline"
-                  onClick={cancel}
-                >
-                  CANCEL EDIT
-                </button>
-              )}
-
-            </div>
-
-            {message && (
-              <div className="admin-save-message">
-                {message}
-              </div>
-            )}
-
+            <h2>
+              {editing
+                ? "Update product details"
+                : "Create a new product"}
+            </h2>
           </div>
 
-          {/* =========================
+          {editing && (
+            <button
+              className="admin-text-btn"
+              onClick={cancel}
+            >
+              CANCEL
+            </button>
+          )}
+        </div>
+
+        <div className="admin-product-form">
+
+          <label className="admin-product-field">
+            <span>PRODUCT NAME (MUST BE UNIQUE)</span>
+            <input
+              type="text"
+              placeholder="e.g. Essential Oversized Tee"
+              value={p.name || ""}
+              onChange={(e) => {
+                setP({ ...p, name: e.target.value });
+                if (message) setMessage("");
+              }}
+              style={{
+                borderColor: isDuplicateName ? "#ef4444" : undefined,
+                background: isDuplicateName ? "#201212" : undefined
+              }}
+            />
+            {isDuplicateName && (
+              <small style={{ color: "#f87171", fontSize: "10.5px", fontWeight: "600", marginTop: "4px" }}>
+                ⚠️ A product with this name already exists. Product names must be unique.
+              </small>
+            )}
+          </label>
+
+          <div className="admin-product-field">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+              <span>CATEGORY</span>
+              <button
+                type="button"
+                className="admin-text-btn"
+                style={{ fontSize: "10px", color: "#c8b69a", textDecoration: "underline", padding: 0 }}
+                onClick={() => {
+                  setIsAddingNewCategory(prev => !prev);
+                  if (!isAddingNewCategory) {
+                    setNewCategoryName("");
+                  }
+                }}
+              >
+                {isAddingNewCategory ? "← CHOOSE EXISTING CATEGORY" : "+ ADD NEW CATEGORY"}
+              </button>
+            </div>
+
+            {isAddingNewCategory ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <input
+                  type="text"
+                  placeholder="Type new category name (e.g. Shirts, Cargo, Jackets)"
+                  value={newCategoryName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewCategoryName(val);
+                    setP(curr => ({ ...curr, category: val }));
+                  }}
+                  autoFocus
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    background: "#161616",
+                    border: "1px solid #c8b69a",
+                    color: "#f5f5f2",
+                    padding: "9px 12px",
+                    fontSize: "12px",
+                    fontWeight: "600"
+                  }}
+                />
+                <small style={{ color: "#aaa", fontSize: "10px" }}>
+                  Creating new category: <b>{newCategoryName.trim() || "(type above)"}</b>
+                </small>
+              </div>
+            ) : (
+              <select
+                value={p.category || availableCategories[0] || "Oversized"}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "__ADD_NEW__") {
+                    setIsAddingNewCategory(true);
+                    setNewCategoryName("");
+                  } else {
+                    setP(curr => ({ ...curr, category: val }));
+                  }
+                }}
+              >
+                {availableCategories.map(cat => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value="__ADD_NEW__">+ Add New Category...</option>
+              </select>
+            )}
+          </div>
+
+          {field(
+            "price",
+            "SELLING PRICE",
+            "number"
+          )}
+
+          {field(
+            "oldPrice",
+            "MRP / OLD PRICE",
+            "number"
+          )}
+
+          {field(
+            "badge",
+            "BADGE"
+          )}
+
+          {/* COLOR VARIANT MANAGEMENT */}
+          <AdminColorVariants
+            product={p}
+            onChange={(updated) => setP(updated)}
+            onUploadImage={async (file) => {
+              const form = new FormData();
+              form.append("image", file);
+              const result = await api("/admin/upload-image", { method: "POST", body: form });
+              return result.url;
+            }}
+            onUploadVideo={async (file) => {
+              const form = new FormData();
+              form.append("video", file);
+              const result = await api("/admin/upload-video", { method: "POST", body: form });
+              return result.url;
+            }}
+          />
+
+          <label className="admin-product-field admin-product-wide">
+            <span>
+              DESCRIPTION
+            </span>
+
+            <textarea
+              rows="4"
+              value={
+                p.description || ""
+              }
+              onChange={(e) =>
+                setP({
+                  ...p,
+                  description:
+                    e.target.value,
+                })
+              }
+            />
+          </label>
+
+        </div>
+
+        <div className="admin-editor-actions">
+
+          <button
+            className="btn primary"
+            disabled={busy}
+            onClick={save}
+          >
+            {busy
+              ? "SAVING..."
+              : editing
+                ? "SAVE CHANGES"
+                : "ADD PRODUCT"}
+          </button>
+
+          {editing && (
+            <button
+              className="btn outline"
+              onClick={cancel}
+            >
+              CANCEL EDIT
+            </button>
+          )}
+
+        </div>
+
+        {message && (
+          <div className="admin-save-message">
+            {message}
+          </div>
+        )}
+
+      </div>
+
+      {/* =========================
           PRODUCT LIST
       ========================= */}
 
-          <div className="admin-product-list-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "14px" }}>
-            <div>
-              <p className="eyebrow">
-                CATALOG &amp; VARIANTS
-              </p>
-              <h2>
-                {products.length} PRODUCTS
-              </h2>
-              <span style={{ fontSize: "11px", color: "#888" }}>
-                Click on any product's color badge to expand and inspect its individual color variants and size-wise stock.
-              </span>
-            </div>
+      <div className="admin-product-list-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "14px" }}>
+        <div>
+          <p className="eyebrow">
+            CATALOG &amp; VARIANTS
+          </p>
+          <h2>
+            {products.length} PRODUCTS
+          </h2>
+          <span style={{ fontSize: "11px", color: "#888" }}>
+            Click on any product's color badge to expand and inspect its individual color variants and size-wise stock.
+          </span>
+        </div>
 
-            {/* SEARCH & FILTERS */}
-            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-              <input
-                type="text"
-                placeholder="Search by name, SKU or color..."
-                value={adminSearch}
-                onChange={e => setAdminSearch(e.target.value)}
-                style={{
-                  background: "#161616",
-                  border: "1px solid #333",
-                  color: "#fff",
-                  padding: "7px 12px",
-                  fontSize: "12px",
-                  borderRadius: "2px",
-                  minWidth: "220px"
-                }}
-              />
+        {/* SEARCH & FILTERS */}
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <input
+            type="text"
+            placeholder="Search by name, SKU or color..."
+            value={adminSearch}
+            onChange={e => setAdminSearch(e.target.value)}
+            style={{
+              background: "#161616",
+              border: "1px solid #333",
+              color: "#fff",
+              padding: "7px 12px",
+              fontSize: "12px",
+              borderRadius: "2px",
+              minWidth: "220px"
+            }}
+          />
 
-              <select
-                value={adminCategoryFilter}
-                onChange={e => setAdminCategoryFilter(e.target.value)}
-                style={{
-                  background: "#161616",
-                  border: "1px solid #333",
-                  color: "#fff",
-                  padding: "7px 10px",
-                  fontSize: "12px",
-                  borderRadius: "2px"
-                }}
-              >
-                <option value="all">All Categories</option>
-                {availableCategories.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <select
+            value={adminCategoryFilter}
+            onChange={e => setAdminCategoryFilter(e.target.value)}
+            style={{
+              background: "#161616",
+              border: "1px solid #333",
+              color: "#fff",
+              padding: "7px 10px",
+              fontSize: "12px",
+              borderRadius: "2px"
+            }}
+          >
+            <option value="all">All Categories</option>
+            {availableCategories.map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-          <div className="admin-table-wrap admin-products-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>PRODUCT</th>
-                  <th>CATEGORY</th>
-                  <th>BASE PRICE</th>
-                  <th>VARIANTS</th>
-                  <th>TOTAL STOCK</th>
-                  <th>ACTION</th>
-                </tr>
-              </thead>
+      <div className="admin-table-wrap admin-products-table">
+        <table>
+          <thead>
+            <tr>
+              <th>PRODUCT</th>
+              <th>CATEGORY</th>
+              <th>BASE PRICE</th>
+              <th>VARIANTS</th>
+              <th>TOTAL STOCK</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
 
-              <tbody>
-                {products
-                  .filter(product => {
-                    if (adminCategoryFilter !== "all" && product.category !== adminCategoryFilter) return false;
-                    if (!adminSearch.trim()) return true;
-                    const q = adminSearch.toLowerCase().trim();
-                    const matchName = (product.name || "").toLowerCase().includes(q);
-                    const matchCategory = (product.category || "").toLowerCase().includes(q);
-                    const matchVariants = (product.colorVariants || []).some(v =>
-                      (v.colorName || "").toLowerCase().includes(q) ||
-                      (v.sku || "").toLowerCase().includes(q)
-                    );
-                    return matchName || matchCategory || matchVariants;
-                  })
-                  .map((product) => {
-                    const norm = normalizeProduct(product);
-                    const pVariants = norm.colorVariants || [];
-                    const prodKey = String(product.id ?? product._id);
-                    const isExpanded = Boolean(expandedProductIds[prodKey]);
-                    const discount = Number(product.oldPrice) > Number(product.price)
-                      ? Math.round((1 - Number(product.price) / Number(product.oldPrice)) * 100)
-                      : 0;
+          <tbody>
+            {products
+              .filter(product => {
+                if (adminCategoryFilter !== "all" && product.category !== adminCategoryFilter) return false;
+                if (!adminSearch.trim()) return true;
+                const q = adminSearch.toLowerCase().trim();
+                const matchName = (product.name || "").toLowerCase().includes(q);
+                const matchCategory = (product.category || "").toLowerCase().includes(q);
+                const matchVariants = (product.colorVariants || []).some(v =>
+                  (v.colorName || "").toLowerCase().includes(q) ||
+                  (v.sku || "").toLowerCase().includes(q)
+                );
+                return matchName || matchCategory || matchVariants;
+              })
+              .map((product) => {
+                const norm = normalizeProduct(product);
+                const pVariants = norm.colorVariants || [];
+                const prodKey = String(product.id ?? product._id);
+                const isExpanded = Boolean(expandedProductIds[prodKey]);
+                const discount = Number(product.oldPrice) > Number(product.price)
+                  ? Math.round((1 - Number(product.price) / Number(product.oldPrice)) * 100)
+                  : 0;
 
-                    return (
-                      <React.Fragment key={product.id}>
-                        {/* PARENT PRODUCT ROW */}
-                        <tr style={{ background: isExpanded ? "#161616" : undefined, borderBottom: isExpanded ? "none" : undefined }}>
-                          {/* PRODUCT */}
-                          <td>
-                            <div className="admin-product-cell">
-                              {product.image ? (
-                                <img
-                                  src={normalizeImageUrl(product.image)}
-                                  alt={product.name}
-                                  referrerPolicy="no-referrer"
-                                  onError={(e) => {
-                                    const src = e.currentTarget.src;
-                                    if (src.includes("googleusercontent.com/d/")) {
-                                      const id = src.split("/d/")[1]?.split("=")[0];
-                                      if (id && !e.currentTarget.dataset.retried) {
-                                        e.currentTarget.dataset.retried = "1";
-                                        e.currentTarget.src = `https://drive.google.com/thumbnail?id=${id}&sz=w600`;
-                                      }
-                                    }
+                return (
+                  <React.Fragment key={product.id}>
+                    {/* PARENT PRODUCT ROW */}
+                    <tr style={{ background: isExpanded ? "#161616" : undefined, borderBottom: isExpanded ? "none" : undefined }}>
+                      {/* PRODUCT */}
+                      <td>
+                        <div className="admin-product-cell">
+                          {product.image ? (
+                            <img
+                              src={normalizeImageUrl(product.image)}
+                              alt={product.name}
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                const src = e.currentTarget.src;
+                                if (src.includes("googleusercontent.com/d/")) {
+                                  const id = src.split("/d/")[1]?.split("=")[0];
+                                  if (id && !e.currentTarget.dataset.retried) {
+                                    e.currentTarget.dataset.retried = "1";
+                                    e.currentTarget.src = `https://drive.google.com/thumbnail?id=${id}&sz=w600`;
+                                  }
+                                }
+                              }}
+                            />
+                          ) : (
+                            <div className="admin-product-placeholder">
+                              <BrandLogo />
+                            </div>
+                          )}
+
+                          <div>
+                            <strong style={{ fontSize: "13px", color: "#f5f5f2", display: "block" }}>
+                              {product.name}
+                            </strong>
+                            <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "4px" }}>
+                              {pVariants.slice(0, 4).map(v => (
+                                <span
+                                  key={v.id}
+                                  title={v.colorName}
+                                  style={{
+                                    width: "10px",
+                                    height: "10px",
+                                    borderRadius: "50%",
+                                    backgroundColor: v.colorHex || "#141414",
+                                    border: "1px solid rgba(255,255,255,0.3)",
+                                    display: "inline-block"
                                   }}
                                 />
-                              ) : (
-                                <div className="admin-product-placeholder">
-                                  <BrandLogo />
-                                </div>
+                              ))}
+                              {pVariants.length > 4 && (
+                                <span style={{ fontSize: "9px", color: "#888" }}>+{pVariants.length - 4}</span>
                               )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
 
-                              <div>
-                                <strong style={{ fontSize: "13px", color: "#f5f5f2", display: "block" }}>
-                                  {product.name}
-                                </strong>
-                                <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "4px" }}>
-                                  {pVariants.slice(0, 4).map(v => (
+                      {/* CATEGORY */}
+                      <td>{product.category}</td>
+
+                      {/* BASE PRICE */}
+                      <td>
+                        <strong>₹{Number(product.price).toLocaleString("en-IN")}</strong>
+                        {discount > 0 && (
+                          <span style={{ fontSize: "10px", color: "#c5b398", display: "block" }}>
+                            {discount}% OFF (MRP ₹{Number(product.oldPrice).toLocaleString("en-IN")})
+                          </span>
+                        )}
+                      </td>
+
+                      {/* VARIANTS ACCORDION BUTTON */}
+                      <td
+                        onClick={() => toggleExpand(prodKey)}
+                        style={{ cursor: "pointer", userSelect: "none" }}
+                        title="Click to expand/collapse color variants"
+                      >
+                        <button
+                          type="button"
+                          className="icon-btn admin-variant-pill-btn"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleExpand(prodKey);
+                          }}
+                          style={{
+                            padding: "5px 12px",
+                            fontSize: "11px",
+                            fontWeight: "800",
+                            background: isExpanded ? "#c5b398 !important" : "#1e1e1e !important",
+                            color: isExpanded ? "#000000 !important" : "#c5b398 !important",
+                            border: isExpanded ? "1px solid #c5b398 !important" : "1px solid #444 !important",
+                            borderRadius: "3px",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            letterSpacing: ".06em",
+                            transition: "all 0.15s ease"
+                          }}
+                        >
+                          <span style={{ color: "inherit", fontWeight: "inherit" }}>
+                            {pVariants.length} {pVariants.length === 1 ? "COLOR" : "COLORS"}
+                          </span>
+                          <span style={{ color: "inherit", fontWeight: "bold" }}>
+                            {isExpanded ? "▲" : "▼"}
+                          </span>
+                        </button>
+                      </td>
+
+                      {/* TOTAL STOCK */}
+                      <td>
+                        <strong style={{ fontSize: "12px", color: product.stock > 0 ? "#4ade80" : "#f87171" }}>
+                          {product.stock} {product.stock === 1 ? "unit" : "units"}
+                        </strong>
+                      </td>
+
+                      {/* ACTIONS */}
+                      <td>
+                        <div className="admin-actions">
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-edit-icon"
+                            onClick={() => startEdit(product)}
+                            title={`Edit ${product.name}`}
+                            aria-label={`Edit ${product.name}`}
+                          >
+                            <Pencil size={17} strokeWidth={1.8} />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-delete-icon"
+                            onClick={() => remove(product)}
+                            title={`Delete ${product.name}`}
+                            aria-label={`Delete ${product.name}`}
+                          >
+                            <Trash2 size={17} strokeWidth={1.8} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* EXPANDABLE COLOR VARIANT SUB-ROWS */}
+                    {isExpanded && (
+                      <tr className="admin-variants-subrow" style={{ background: "#0d0d0d" }}>
+                        <td colSpan="6" style={{ padding: "12px 18px", borderTop: "none" }}>
+                          <div style={{ background: "#111", border: "1px solid #282828", borderRadius: "2px", padding: "12px 14px" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                              <span style={{ fontSize: "11px", fontWeight: "800", color: "#c5b398", letterSpacing: ".08em" }}>
+                                COLOR VARIANTS OF {product.name.toUpperCase()}
+                              </span>
+                              <button
+                                type="button"
+                                className="admin-text-btn"
+                                style={{ fontSize: "10px", color: "#aaa" }}
+                                onClick={() => startEdit(product)}
+                              >
+                                + Add or Edit Colors in Editor
+                              </button>
+                            </div>
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                              {pVariants.map((v, vIdx) => (
+                                <div
+                                  key={v.id || vIdx}
+                                  style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "180px 140px 100px 1fr 90px 110px 80px",
+                                    alignItems: "center",
+                                    gap: "10px",
+                                    padding: "8px 12px",
+                                    background: "#161616",
+                                    border: "1px solid #222",
+                                    fontSize: "11px"
+                                  }}
+                                >
+                                  {/* COLOR INFO */}
+                                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                     <span
-                                      key={v.id}
-                                      title={v.colorName}
                                       style={{
-                                        width: "10px",
-                                        height: "10px",
+                                        width: "14px",
+                                        height: "14px",
                                         borderRadius: "50%",
                                         backgroundColor: v.colorHex || "#141414",
-                                        border: "1px solid rgba(255,255,255,0.3)",
-                                        display: "inline-block"
+                                        border: "1px solid rgba(255,255,255,0.4)",
+                                        flexShrink: 0
                                       }}
                                     />
-                                  ))}
-                                  {pVariants.length > 4 && (
-                                    <span style={{ fontSize: "9px", color: "#888" }}>+{pVariants.length - 4}</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
+                                    {v.primaryImage ? (
+                                      <img
+                                        src={normalizeImageUrl(v.primaryImage)}
+                                        alt={v.colorName}
+                                        style={{ width: "22px", height: "26px", objectFit: "contain", background: "#111", borderRadius: "1px" }}
+                                      />
+                                    ) : null}
+                                    <strong style={{ color: "#fff" }}>{v.colorName}</strong>
+                                    {v.isDefault && (
+                                      <span style={{ fontSize: "8px", background: "#c5b398", color: "#000", padding: "1px 4px", fontWeight: "800", borderRadius: "1px" }}>
+                                        DEF
+                                      </span>
+                                    )}
+                                  </div>
 
-                          {/* CATEGORY */}
-                          <td>{product.category}</td>
+                                  {/* SKU */}
+                                  <div>
+                                    <code style={{ fontSize: "10px", color: "#aaa" }}>{v.sku || "—"}</code>
+                                  </div>
 
-                          {/* BASE PRICE */}
-                          <td>
-                            <strong>₹{Number(product.price).toLocaleString("en-IN")}</strong>
-                            {discount > 0 && (
-                              <span style={{ fontSize: "10px", color: "#c5b398", display: "block" }}>
-                                {discount}% OFF (MRP ₹{Number(product.oldPrice).toLocaleString("en-IN")})
-                              </span>
-                            )}
-                          </td>
+                                  {/* PRICE */}
+                                  <div>
+                                    <span style={{ color: v.priceOverride ? "#c5b398" : "#fff", fontWeight: "700" }}>
+                                      ₹{v.priceOverride ? Number(v.priceOverride).toLocaleString("en-IN") : Number(product.price).toLocaleString("en-IN")}
+                                    </span>
+                                  </div>
 
-                          {/* VARIANTS ACCORDION BUTTON */}
-                          <td
-                            onClick={() => toggleExpand(prodKey)}
-                            style={{ cursor: "pointer", userSelect: "none" }}
-                            title="Click to expand/collapse color variants"
-                          >
-                            <button
-                              type="button"
-                              className="icon-btn admin-variant-pill-btn"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                toggleExpand(prodKey);
-                              }}
-                              style={{
-                                padding: "5px 12px",
-                                fontSize: "11px",
-                                fontWeight: "800",
-                                background: isExpanded ? "#c5b398 !important" : "#1e1e1e !important",
-                                color: isExpanded ? "#000000 !important" : "#c5b398 !important",
-                                border: isExpanded ? "1px solid #c5b398 !important" : "1px solid #444 !important",
-                                borderRadius: "3px",
-                                cursor: "pointer",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "6px",
-                                letterSpacing: ".06em",
-                                transition: "all 0.15s ease"
-                              }}
-                            >
-                              <span style={{ color: "inherit", fontWeight: "inherit" }}>
-                                {pVariants.length} {pVariants.length === 1 ? "COLOR" : "COLORS"}
-                              </span>
-                              <span style={{ color: "inherit", fontWeight: "bold" }}>
-                                {isExpanded ? "▲" : "▼"}
-                              </span>
-                            </button>
-                          </td>
-
-                          {/* TOTAL STOCK */}
-                          <td>
-                            <strong style={{ fontSize: "12px", color: product.stock > 0 ? "#4ade80" : "#f87171" }}>
-                              {product.stock} {product.stock === 1 ? "unit" : "units"}
-                            </strong>
-                          </td>
-
-                          {/* ACTIONS */}
-                          <td>
-                            <div className="admin-actions">
-                              <button
-                                type="button"
-                                className="admin-icon-btn admin-edit-icon"
-                                onClick={() => startEdit(product)}
-                                title={`Edit ${product.name}`}
-                                aria-label={`Edit ${product.name}`}
-                              >
-                                <Pencil size={17} strokeWidth={1.8} />
-                              </button>
-
-                              <button
-                                type="button"
-                                className="admin-icon-btn admin-delete-icon"
-                                onClick={() => remove(product)}
-                                title={`Delete ${product.name}`}
-                                aria-label={`Delete ${product.name}`}
-                              >
-                                <Trash2 size={17} strokeWidth={1.8} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-
-                        {/* EXPANDABLE COLOR VARIANT SUB-ROWS */}
-                        {isExpanded && (
-                          <tr className="admin-variants-subrow" style={{ background: "#0d0d0d" }}>
-                            <td colSpan="6" style={{ padding: "12px 18px", borderTop: "none" }}>
-                              <div style={{ background: "#111", border: "1px solid #282828", borderRadius: "2px", padding: "12px 14px" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                                  <span style={{ fontSize: "11px", fontWeight: "800", color: "#c5b398", letterSpacing: ".08em" }}>
-                                    COLOR VARIANTS OF {product.name.toUpperCase()}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    className="admin-text-btn"
-                                    style={{ fontSize: "10px", color: "#aaa" }}
-                                    onClick={() => startEdit(product)}
-                                  >
-                                    + Add or Edit Colors in Editor
-                                  </button>
-                                </div>
-
-                                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                                  {pVariants.map((v, vIdx) => (
-                                    <div
-                                      key={v.id || vIdx}
-                                      style={{
-                                        display: "grid",
-                                        gridTemplateColumns: "180px 140px 100px 1fr 90px 110px 80px",
-                                        alignItems: "center",
-                                        gap: "10px",
-                                        padding: "8px 12px",
-                                        background: "#161616",
-                                        border: "1px solid #222",
-                                        fontSize: "11px"
-                                      }}
-                                    >
-                                      {/* COLOR INFO */}
-                                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                  {/* SIZE-WISE STOCK */}
+                                  <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                                    {(DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).map(s => {
+                                      const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).includes(s);
+                                      const qty = v.sizeStock?.[s] || 0;
+                                      if (!isEnabled) return null;
+                                      return (
                                         <span
+                                          key={s}
                                           style={{
-                                            width: "14px",
-                                            height: "14px",
-                                            borderRadius: "50%",
-                                            backgroundColor: v.colorHex || "#141414",
-                                            border: "1px solid rgba(255,255,255,0.4)",
-                                            flexShrink: 0
+                                            fontSize: "9px",
+                                            background: qty > 0 ? "#1e1e1e" : "#2a1515",
+                                            color: qty > 0 ? "#ccc" : "#f87171",
+                                            border: `1px solid ${qty > 0 ? "#333" : "#552020"}`,
+                                            padding: "1px 4px",
+                                            borderRadius: "2px",
+                                            fontWeight: "700"
                                           }}
-                                        />
-                                        {v.primaryImage ? (
-                                          <img
-                                            src={normalizeImageUrl(v.primaryImage)}
-                                            alt={v.colorName}
-                                            style={{ width: "22px", height: "26px", objectFit: "contain", background: "#111", borderRadius: "1px" }}
-                                          />
-                                        ) : null}
-                                        <strong style={{ color: "#fff" }}>{v.colorName}</strong>
-                                        {v.isDefault && (
-                                          <span style={{ fontSize: "8px", background: "#c5b398", color: "#000", padding: "1px 4px", fontWeight: "800", borderRadius: "1px" }}>
-                                            DEF
-                                          </span>
-                                        )}
-                                      </div>
-
-                                      {/* SKU */}
-                                      <div>
-                                        <code style={{ fontSize: "10px", color: "#aaa" }}>{v.sku || "—"}</code>
-                                      </div>
-
-                                      {/* PRICE */}
-                                      <div>
-                                        <span style={{ color: v.priceOverride ? "#c5b398" : "#fff", fontWeight: "700" }}>
-                                          ₹{v.priceOverride ? Number(v.priceOverride).toLocaleString("en-IN") : Number(product.price).toLocaleString("en-IN")}
+                                        >
+                                          {s}:{qty}
                                         </span>
-                                      </div>
+                                      );
+                                    })}
+                                  </div>
 
-                                      {/* SIZE-WISE STOCK */}
-                                      <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                                        {(DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).map(s => {
-                                          const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).includes(s);
-                                          const qty = v.sizeStock?.[s] || 0;
-                                          if (!isEnabled) return null;
-                                          return (
-                                            <span
-                                              key={s}
-                                              style={{
-                                                fontSize: "9px",
-                                                background: qty > 0 ? "#1e1e1e" : "#2a1515",
-                                                color: qty > 0 ? "#ccc" : "#f87171",
-                                                border: `1px solid ${qty > 0 ? "#333" : "#552020"}`,
-                                                padding: "1px 4px",
-                                                borderRadius: "2px",
-                                                fontWeight: "700"
-                                              }}
-                                            >
-                                              {s}:{qty}
-                                            </span>
-                                          );
-                                        })}
-                                      </div>
+                                  {/* TOTAL VARIANT STOCK */}
+                                  <div>
+                                    <strong style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>
+                                      {v.stock || 0} units
+                                    </strong>
+                                  </div>
 
-                                      {/* TOTAL VARIANT STOCK */}
-                                      <div>
-                                        <strong style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>
-                                          {v.stock || 0} units
-                                        </strong>
-                                      </div>
+                                  {/* STORE CARD TOGGLE STATUS */}
+                                  <div>
+                                    <span style={{
+                                      fontSize: "9px",
+                                      fontWeight: "700",
+                                      padding: "2px 6px",
+                                      borderRadius: "2px",
+                                      background: v.showIndividually ? "#152416" : "#202020",
+                                      color: v.showIndividually ? "#4ade80" : "#777"
+                                    }}>
+                                      {v.showIndividually ? "Card: ON" : "Card: OFF"}
+                                    </span>
+                                  </div>
 
-                                      {/* STORE CARD TOGGLE STATUS */}
-                                      <div>
-                                        <span style={{
-                                          fontSize: "9px",
-                                          fontWeight: "700",
-                                          padding: "2px 6px",
-                                          borderRadius: "2px",
-                                          background: v.showIndividually ? "#152416" : "#202020",
-                                          color: v.showIndividually ? "#4ade80" : "#777"
-                                        }}>
-                                          {v.showIndividually ? "Card: ON" : "Card: OFF"}
-                                        </span>
-                                      </div>
-
-                                      {/* ACTIVE STATUS */}
-                                      <div>
-                                        <span style={{
-                                          fontSize: "9px",
-                                          fontWeight: "700",
-                                          color: v.isActive !== false ? "#4ade80" : "#f87171"
-                                        }}>
-                                          {v.isActive !== false ? "Active" : "Inactive"}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  ))}
+                                  {/* ACTIVE STATUS */}
+                                  <div>
+                                    <span style={{
+                                      fontSize: "9px",
+                                      fontWeight: "700",
+                                      color: v.isActive !== false ? "#4ade80" : "#f87171"
+                                    }}>
+                                      {v.isActive !== false ? "Active" : "Inactive"}
+                                    </span>
+                                  </div>
                                 </div>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  }
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      );
-    }
+                              ))}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              }
+              )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
-    function AdminSettings() { const [s, setS] = useState({ shippingFreeAbove: 0, shippingCharge: 0 }); useEffect(() => { api("/admin/settings").then(setS) }, []); return <div className="admin-settings"><h2>STORE SETTINGS</h2><label>Shipping Policy <input value="Free shipping on all orders (₹0 minimum)" disabled style={{ opacity: 0.8, cursor: "not-allowed" }} /></label><label>Standard shipping charge (₹) <input value={s.shippingCharge || "0"} onChange={e => setS({ ...s, shippingCharge: Number(e.target.value) || 0, shippingFreeAbove: 0 })} /></label><button className="btn primary" onClick={async () => { await api("/admin/settings", { method: "PUT", body: JSON.stringify({ ...s, shippingFreeAbove: 0, shippingCharge: 0 }) }); alert("Settings saved") }}>SAVE SETTINGS</button><p className="muted">Payment credentials, SMTP and WhatsApp credentials belong in the server .env file, not the browser.</p></div> }
-    function BrandIntro() {
-      const [visible, setVisible] = useState(true);
-      useEffect(() => {
-        const timer = window.setTimeout(() => setVisible(false), 3900);
-        return () => window.clearTimeout(timer);
-      }, []);
-      if (!visible) return null;
-      return (
-        <div className="enytm-intro" role="status" aria-label="ENYTM introduction">
-          <style>{`
+function AdminSettings() { const [s, setS] = useState({ shippingFreeAbove: 0, shippingCharge: 0 }); useEffect(() => { api("/admin/settings").then(setS) }, []); return <div className="admin-settings"><h2>STORE SETTINGS</h2><label>Shipping Policy <input value="Free shipping on all orders (₹0 minimum)" disabled style={{ opacity: 0.8, cursor: "not-allowed" }} /></label><label>Standard shipping charge (₹) <input value={s.shippingCharge || "0"} onChange={e => setS({ ...s, shippingCharge: Number(e.target.value) || 0, shippingFreeAbove: 0 })} /></label><button className="btn primary" onClick={async () => { await api("/admin/settings", { method: "PUT", body: JSON.stringify({ ...s, shippingFreeAbove: 0, shippingCharge: 0 }) }); alert("Settings saved") }}>SAVE SETTINGS</button><p className="muted">Payment credentials, SMTP and WhatsApp credentials belong in the server .env file, not the browser.</p></div> }
+function BrandIntro() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 3900);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return (
+    <div className="enytm-intro" role="status" aria-label="ENYTM introduction">
+      <style>{`
             .enytm-intro{position:fixed;inset:0;z-index:2147483647;background:#080808;color:#f5f0e8;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:enytmIntroOut .85s ease 3.05s forwards;overflow:hidden}
             .enytm-intro::before{content:"";position:absolute;width:min(54vw,380px);height:min(54vw,380px);border:1px solid rgba(245,240,232,.12);border-radius:50%;animation:enytmRing 2.8s ease-out both}
             .enytm-intro-logo{position:relative;font-family:Arial,Helvetica,sans-serif;font-size:clamp(30px,6.5vw,56px);font-weight:800;letter-spacing:.16em;margin-left:.16em;opacity:0;animation:enytmLogoIn .9s cubic-bezier(.2,.75,.25,1) .25s forwards}
@@ -11181,14 +11318,14 @@ Can't wait to wear my ENYTM!
             @keyframes enytmIntroOut{to{opacity:0;visibility:hidden;pointer-events:none}}
             @media(prefers-reduced-motion:reduce){.enytm-intro,.enytm-intro::before,.enytm-intro-logo,.enytm-intro-line,.enytm-intro-tag{animation-duration:.01ms!important;animation-delay:0ms!important}.enytm-intro{animation-delay:1.5s!important}}
           `}</style>
-          <div className="enytm-intro-logo"><BrandLogo /></div>
-          <div className="enytm-intro-line" />
-          <p className="enytm-intro-tag">MORE THAN A MOMENT</p>
-        </div>
-      );
-    }
+      <div className="enytm-intro-logo"><BrandLogo /></div>
+      <div className="enytm-intro-line" />
+      <p className="enytm-intro-tag">MORE THAN A MOMENT</p>
+    </div>
+  );
+}
 
-    const enytmInventoryAndDeliveryStyles = `
+const enytmInventoryAndDeliveryStyles = `
       .product-stock-badge{position:absolute;z-index:3;top:12px;left:12px;padding:7px 9px;font-size:9px;letter-spacing:.12em;font-weight:800;background:#111;color:#fff}
       .product-stock-badge.low{background:#efe4cf;color:#241d12}.product-stock-badge.out{background:#eee;color:#555}
       .product-stock-message{font-size:11px;letter-spacing:.12em;font-weight:700;margin:10px 0 14px}.product-stock-message.low{color:#a77936}.product-stock-message.out{color:#a33}
@@ -11197,84 +11334,84 @@ Can't wait to wear my ENYTM!
       @media(max-width:650px){.admin-delivery-form{grid-template-columns:1fr}}
     `;
 
-    class ErrorBoundary extends React.Component {
-      constructor(props) {
-        super(props);
-        this.state = { hasError: false, error: null };
-      }
-      static getDerivedStateFromError(error) {
-        return { hasError: true, error };
-      }
-      componentDidCatch(error, errorInfo) {
-        console.error("ErrorBoundary caught an error:", error, errorInfo);
-      }
-      render() {
-        if (this.state.hasError) {
-          return (
-            <main className="empty" style={{ minHeight: "60vh", display: "grid", placeItems: "center", textAlign: "center", padding: "80px 20px" }}>
-              <div>
-                <p className="eyebrow">SOMETHING WENT WRONG</p>
-                <h1 style={{ fontSize: "clamp(28px,4vw,48px)", margin: "15px 0" }}>PAGE COULD NOT LOAD</h1>
-                <p style={{ color: "#888", maxWidth: 440, margin: "0 auto 25px" }}>{this.state.error?.message || "An unexpected error occurred while rendering this page."}</p>
-                <a className="btn primary" href="/" onClick={() => this.setState({ hasError: false })}>RETURN HOME</a>
-              </div>
-            </main>
-          );
-        }
-        return this.props.children;
-      }
-    }
-
-    function ScrollToTopOnRouteChange() { const route = useLocation(); useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, [route.pathname, route.search]); return null; }
-    function App() {
-      const [search, setSearch] = useState(false);
-      const route = useLocation();
-      const immersive = route.pathname === "/launch";
-
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, errorInfo) {
+    console.error("ErrorBoundary caught an error:", error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
       return (
-        <>
-          <style>{enytmInventoryAndDeliveryStyles}</style>
-          <BrandIntro />
-          <ScrollToTopOnRouteChange />
-          {!immersive && !route.pathname.startsWith("/admin") && (
-            <Navbar onSearch={() => setSearch(true)} />
-          )}
-          <ErrorBoundary key={route.pathname}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/home" element={<Home />} />
-              <Route path="/collection" element={<Home />} />
-              <Route path="/launch" element={<LaunchCountdown />} />
-              <Route path="/shop" element={<Shop />} />
-              <Route path="/customize" element={<CustomizeTeePage />} />
-              <Route path="/customise" element={<CustomizeTeePage />} />
-              <Route path="/product/:id" element={<ProductPage />} />
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/order/:id" element={<OrderDetails />} />
-              <Route path="/order-success/:id" element={<OrderSuccess />} />
-              <Route path="/wishlist" element={<Wishlist />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/login" element={<Auth />} />
-              <Route path="/register" element={<Auth register />} />
-              <Route path="/account" element={<Account />} />
-              <Route path="/orders" element={<Account />} />
-              <Route path="/wallet" element={<WalletPage />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-              <Route path="/shipping-policy" element={<ShippingReturnsPage />} />
-              <Route path="/refund-policy" element={<RefundPolicyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/track" element={<TrackOrderPage />} />
-              <Route path="/size-guide" element={<SizeGuidePage />} />
-              <Route path="/faq" element={<FaqPage />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="*" element={<Home />} />
-            </Routes>
-          </ErrorBoundary>
-          {!immersive && !route.pathname.startsWith("/admin") && <Footer />}
-          {search && <SearchOverlay close={() => setSearch(false)} />}
-        </>
+        <main className="empty" style={{ minHeight: "60vh", display: "grid", placeItems: "center", textAlign: "center", padding: "80px 20px" }}>
+          <div>
+            <p className="eyebrow">SOMETHING WENT WRONG</p>
+            <h1 style={{ fontSize: "clamp(28px,4vw,48px)", margin: "15px 0" }}>PAGE COULD NOT LOAD</h1>
+            <p style={{ color: "#888", maxWidth: 440, margin: "0 auto 25px" }}>{this.state.error?.message || "An unexpected error occurred while rendering this page."}</p>
+            <a className="btn primary" href="/" onClick={() => this.setState({ hasError: false })}>RETURN HOME</a>
+          </div>
+        </main>
       );
     }
+    return this.props.children;
+  }
+}
 
-    export default App;
+function ScrollToTopOnRouteChange() { const route = useLocation(); useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, [route.pathname, route.search]); return null; }
+function App() {
+  const [search, setSearch] = useState(false);
+  const route = useLocation();
+  const immersive = route.pathname === "/launch";
+
+  return (
+    <>
+      <style>{enytmInventoryAndDeliveryStyles}</style>
+      <BrandIntro />
+      <ScrollToTopOnRouteChange />
+      {!immersive && !route.pathname.startsWith("/admin") && (
+        <Navbar onSearch={() => setSearch(true)} />
+      )}
+      <ErrorBoundary key={route.pathname}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/collection" element={<Home />} />
+          <Route path="/launch" element={<LaunchCountdown />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/customize" element={<CustomizeTeePage />} />
+          <Route path="/customise" element={<CustomizeTeePage />} />
+          <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order/:id" element={<OrderDetails />} />
+          <Route path="/order-success/:id" element={<OrderSuccess />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/login" element={<Auth />} />
+          <Route path="/register" element={<Auth register />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="/orders" element={<Account />} />
+          <Route path="/wallet" element={<WalletPage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/shipping-policy" element={<ShippingReturnsPage />} />
+          <Route path="/refund-policy" element={<RefundPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/track" element={<TrackOrderPage />} />
+          <Route path="/size-guide" element={<SizeGuidePage />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </ErrorBoundary>
+      {!immersive && !route.pathname.startsWith("/admin") && <Footer />}
+      {search && <SearchOverlay close={() => setSearch(false)} />}
+    </>
+  );
+}
+
+export default App;

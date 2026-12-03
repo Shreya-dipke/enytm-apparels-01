@@ -2522,6 +2522,7 @@ app.post("/api/custom-designs", async (req, res) => {
       frontCanvas = null,
       backCanvas = null,
       customerNotes = "",
+      customer = null,
       pricing = null,
     } = req.body || {};
 
@@ -2584,6 +2585,13 @@ app.post("/api/custom-designs", async (req, res) => {
       frontCanvas: mockupUrls.front || null,
       backCanvas: mockupUrls.back || null,
       customerNotes,
+      customer: customer && typeof customer === "object"
+        ? {
+            name: String(customer.name || "").trim(),
+            email: String(customer.email || "").trim().toLowerCase(),
+            phone: String(customer.phone || "").replace(/\D/g, "").slice(-10),
+          }
+        : null,
       pricing: pricing || {
         basePricePerTee,
         total: calculatedTotal,

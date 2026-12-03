@@ -868,7 +868,12 @@
 }
 
 .confirm-complete-grid {
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 190px)) !important;
+  justify-content: center !important;
+}
+
+.confirm-complete-grid .mini-tee-frame {
+  max-height: 190px !important;
 }
 
 .confirm-complete-grid .mini-tee-frame img {
