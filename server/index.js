@@ -474,11 +474,234 @@ async function sendWhatsAppTemplate(phone, templateName, languageCode, parameter
   return data;
 }
 
-function buildOrderNotificationContent(order, type, recipientName) {
+function isLocalOrigin(url) {
+  return !url || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::\d+)?(\/|$)/i.test(String(url).trim());
+}
+
+function getRequestOrigin(req) {
+  if (!req) return "";
+  const origin = String(req.headers?.origin || "").trim().replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(origin)) return origin;
+  const referer = String(req.headers?.referer || "").trim();
+  if (/^https?:\/\//i.test(referer)) {
+    try { return new URL(referer).origin; } catch {}
+  }
+  const forwardedHost = String(req.headers?.["x-forwarded-host"] || req.get?.("host") || "").split(",")[0].trim();
+  if (forwardedHost) {
+    const proto = String(req.headers?.["x-forwarded-proto"] || (isLocalOrigin(`http://${forwardedHost}`) ? "http" : "https")).split(",")[0].trim();
+    return `${proto}://${forwardedHost}`;
+  }
+  return "";
+}
+
+function resolveAppUrl(req = null) {
+  const reqOrigin = getRequestOrigin(req);
+  if (reqOrigin && !isLocalOrigin(reqOrigin)) return reqOrigin;
+
+  const envAppUrl = String(process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  if (envAppUrl && !isLocalOrigin(envAppUrl)) return envAppUrl;
+
+  const vercelProd = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  if (vercelProd) return `https://${vercelProd}`;
+
+  const vercelUrl = String(process.env.VERCEL_URL || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  if (vercelUrl) return `https://${vercelUrl}`;
+
+  if (reqOrigin) return reqOrigin;
+  if (envAppUrl) return envAppUrl;
+  return "https://enytm.co.in";
+}
+
+function createOrderTrackToken(orderId) {
+  return crypto
+    .createHmac("sha256", process.env.JWT_SECRET || "dev-secret")
+    .update(`track:${String(orderId)}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function verifyOrderTrackToken(orderId, token) {
+  const expected = createOrderTrackToken(orderId);
+  const actual = String(token || "").trim();
+  if (actual.length !== expected.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+  } catch {
+    return false;
+  }
+}
+
+function renderEnytmEmail({
+  preheader = "",
+  badge = "ENYTM APPARELS",
+  title = "",
+  subtitle = "",
+  bodyHtml = "",
+  ctaLabel = "",
+  ctaUrl = "",
+  footerNote = "Thank you for choosing ENYTM APPARELS.",
+  appUrl = "",
+}) {
+  const resolvedAppUrl = (appUrl || resolveAppUrl()).replace(/\/+$/, "");
+  const displayDomain = resolvedAppUrl.replace(/^https?:\/\//i, "");
+  const year = new Date().getFullYear();
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>${escapeHtml(title || "ENYTM APPARELS")}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#070707;color:#f5f2ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>` : ""}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#070707;padding:28px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:580px;background-color:#11100f;border:1px solid #2b2620;border-radius:14px;overflow:hidden;">
+          <tr>
+            <td style="height:3px;background:linear-gradient(90deg,#8c7355 0%,#e6c69c 50%,#8c7355 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 20px;border-bottom:1px solid #24201b;text-align:center;background-color:#131210;">
+              <div style="font-size:11px;letter-spacing:0.32em;color:#e6c69c;font-weight:800;margin-bottom:10px;text-transform:uppercase;">ENYTM APPARELS</div>
+              <div style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:#1d1a16;border:1px solid #352d22;font-size:10px;letter-spacing:0.18em;color:#d8be9b;font-weight:700;text-transform:uppercase;margin-bottom:14px;">
+                ${escapeHtml(badge)}
+              </div>
+              ${title ? `<h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;letter-spacing:-0.01em;">${escapeHtml(title)}</h1>` : ""}
+              ${subtitle ? `<p style="margin:0;font-size:13.5px;line-height:1.55;color:#b8b1a6;">${subtitle}</p>` : ""}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 28px 26px;">
+              ${bodyHtml}
+              ${ctaLabel && ctaUrl ? `
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:22px;">
+                <tr>
+                  <td align="center">
+                    <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background-color:#e6c69c;color:#0a0a0a;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;padding:13px 28px;border-radius:999px;">
+                      ${escapeHtml(ctaLabel)}
+                    </a>
+                  </td>
+                </tr>
+              </table>` : ""}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 28px 22px;background-color:#0d0c0b;border-top:1px solid #221e19;text-align:center;">
+              <p style="margin:0 0 8px;font-size:11.5px;line-height:1.55;color:#8e877d;">
+                ${escapeHtml(footerNote)}
+              </p>
+              <p style="margin:0;font-size:10.5px;letter-spacing:0.14em;color:#6c665e;text-transform:uppercase;">
+                &copy; ${year} ENYTM APPARELS &middot; <a href="${escapeHtml(resolvedAppUrl)}" style="color:#b99f7c;text-decoration:none;">${escapeHtml(displayDomain)}</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildOtpEmailHtml({ badge, title, greetingName, introText, code, expiryMinutes = 10, ignoreNote }) {
+  const safeName = greetingName ? escapeHtml(greetingName) : "there";
+  const bodyHtml = `
+    <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#d6cfc4;">
+      Hi <strong style="color:#ffffff;">${safeName}</strong>, ${escapeHtml(introText)}
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background-color:#181613;border:1px solid #3c3326;border-radius:12px;">
+      <tr>
+        <td align="center" style="padding:24px 16px 20px;">
+          <div style="font-size:10px;letter-spacing:0.22em;color:#a9a296;font-weight:700;text-transform:uppercase;margin-bottom:10px;">
+            ONE-TIME VERIFICATION CODE
+          </div>
+          <div style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;line-height:1.2;font-weight:800;letter-spacing:10px;color:#f5e2c4;padding-left:10px;">
+            ${escapeHtml(code)}
+          </div>
+          <div style="display:inline-block;margin-top:14px;padding:4px 12px;border-radius:999px;background-color:#231f19;border:1px solid #362e23;font-size:11px;color:#d8be9b;font-weight:600;">
+            Valid for ${expiryMinutes} minutes
+          </div>
+        </td>
+      </tr>
+    </table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#141311;border:1px solid #26221d;border-radius:8px;">
+      <tr>
+        <td style="padding:12px 14px;font-size:12px;line-height:1.55;color:#9d968b;">
+          <strong style="color:#d8be9b;">Security Tip:</strong> Never share this code with anyone. ENYTM support will never ask for your verification code.
+        </td>
+      </tr>
+    </table>`;
+
+  return renderEnytmEmail({
+    preheader: `${code} is your ENYTM APPARELS verification code (expires in ${expiryMinutes} minutes).`,
+    badge,
+    title,
+    subtitle: "Quiet Luxury Streetwear &middot; Account Security",
+    bodyHtml,
+    footerNote: ignoreNote || "If you did not request this, you can safely ignore this email.",
+  });
+}
+
+function normalizeMediaUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  const gDriveMatch = trimmed.match(/drive\.(?:google|usercontent\.google)\.com\/(?:file\/d\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+)|(?:uc|download)\?(?:.*&)?id=([a-zA-Z0-9_-]+))/i);
+  if (gDriveMatch) {
+    const fileId = gDriveMatch[1] || gDriveMatch[2] || gDriveMatch[3];
+    if (fileId) return `https://lh3.googleusercontent.com/d/${fileId}`;
+  }
+  if (trimmed.includes("dropbox.com") && trimmed.includes("dl=0")) {
+    return trimmed.replace("dl=0", "raw=1");
+  }
+  return trimmed;
+}
+
+function resolveOrderItemImage(item, product = null, variant = null) {
+  const candidates = [
+    variant?.primaryImage,
+    variant?.image,
+    Array.isArray(variant?.images) ? variant.images[0] : "",
+    item?.image,
+    product?.image,
+    Array.isArray(product?.images) ? product.images[0] : "",
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizeMediaUrl(candidate);
+    if (normalized) return normalized;
+  }
+  return "";
+}
+
+function enrichOrderImages(order) {
+  if (!order || !Array.isArray(order.items)) return order;
+  const products = Array.isArray(db.data?.products) ? db.data.products : [];
+  let changed = false;
+  const enrichedItems = order.items.map((item) => {
+    const product = products.find((p) => Number(p.id) === Number(item.productId || item.id));
+    const variants = Array.isArray(product?.colorVariants) ? product.colorVariants : [];
+    const variant = variants.find((v) =>
+      (item.variantId && String(v.id) === String(item.variantId)) ||
+      (item.variantSku && String(v.sku) === String(item.variantSku)) ||
+      (item.colorName && String(v.colorName || "").toLowerCase() === String(item.colorName).toLowerCase())
+    ) || null;
+    const resolved = resolveOrderItemImage(item, product, variant);
+    if (resolved && resolved !== item.image) {
+      changed = true;
+      return { ...item, image: resolved };
+    }
+    return item;
+  });
+  return changed ? { ...order, items: enrichedItems } : order;
+}
+
+function buildOrderNotificationContent(order, type, recipientName, appUrlOverride = "") {
   const isPlaced = type === "placed";
   const orderRef = order.receipt || order.id;
-  const appUrl = (process.env.APP_URL || "https://enytm.co.in").replace(/\/+$/, "");
-  const trackUrl = `${appUrl}/order/${order.id}`;
+  const appUrl = (appUrlOverride || resolveAppUrl()).replace(/\/+$/, "");
+  const trackToken = createOrderTrackToken(order.id);
+  const trackUrl = `${appUrl}/order/${order.id}?t=${trackToken}`;
   const items = Array.isArray(order.items) ? order.items : [];
   const customer = order.customer || {};
   const subtotal = Number(order.subtotal || 0);
@@ -536,71 +759,69 @@ function buildOrderNotificationContent(order, type, recipientName) {
     customer.pincode ? `PIN ${customer.pincode}` : ""
   ].filter(Boolean).join(" · ");
 
-  const html = `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#0a0a0a;color:#f5f2ed;padding:28px 16px;">
-    <div style="max-width:600px;margin:0 auto;background:#121110;border:1px solid #2b2722;border-radius:10px;overflow:hidden;">
-      <div style="padding:24px 24px 18px;border-bottom:1px solid #262421;text-align:center;">
-        <div style="font-size:11px;letter-spacing:0.25em;color:#d8be9b;font-weight:700;margin-bottom:8px;">ENYTM APPARELS</div>
-        <h2 style="margin:0 0 8px;font-size:22px;color:#ffffff;">${escapeHtml(heading)}</h2>
-        <p style="margin:0;color:#b8b1a6;font-size:13px;">Hi ${escapeHtml(recipientName)}, thank you for shopping with us.</p>
-      </div>
-      <div style="padding:20px 24px;">
-        <div style="background:#191714;border:1px solid #2f2a23;border-radius:8px;padding:12px 14px;margin-bottom:18px;">
-          <table style="width:100%;border-collapse:collapse;font-size:12px;color:#cfc9bf;">
-            <tr>
-              <td style="padding:2px 0;">
-                <div style="font-size:10px;color:#a9a296;letter-spacing:0.12em;">ORDER ID</div>
-                <div style="font-size:15px;font-weight:800;color:#e6c69c;margin-top:2px;">${escapeHtml(orderRef)}</div>
-              </td>
-              <td style="padding:2px 0;text-align:right;">
-                <div style="font-size:10px;color:#a9a296;letter-spacing:0.12em;">STATUS</div>
-                <div style="font-size:13px;font-weight:700;color:#86efac;margin-top:2px;text-transform:uppercase;">${escapeHtml(orderStatusLabel)}</div>
-              </td>
-            </tr>
-            <tr>
-              <td colspan="2" style="padding-top:8px;font-size:11.5px;color:#a9a296;">
-                Placed on: <span style="color:#eae5dc;">${escapeHtml(orderDate)} IST</span>${order.paymentId ? ` &middot; Payment ID: <span style="color:#eae5dc;">${escapeHtml(order.paymentId)}</span>` : ""}
-              </td>
-            </tr>
-          </table>
-        </div>
-        ${items.length ? `
-        <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
-          <thead>
-            <tr>
-              <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">ITEM DETAILS</th>
-              <th style="text-align:right;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:11px;letter-spacing:0.1em;">AMOUNT</th>
-            </tr>
-          </thead>
-          <tbody>${itemRowsHtml}</tbody>
-        </table>` : ""}
-        <table style="width:100%;border-collapse:collapse;font-size:13px;color:#cfc9bf;margin-bottom:18px;">
-          <tr><td style="padding:4px 0;">Subtotal</td><td style="text-align:right;padding:4px 0;">₹${subtotal.toLocaleString("en-IN")}</td></tr>
-          ${promoDiscount > 0 ? `<tr><td style="padding:4px 0;">Volume Discount</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${promoDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
-          ${couponDiscountVal > 0 && !promoDiscount ? `<tr><td style="padding:4px 0;">Coupon (${escapeHtml(order.couponCode || "")})</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${couponDiscountVal.toLocaleString("en-IN")}</td></tr>` : ""}
-          ${prepaidDiscount > 0 ? `<tr><td style="padding:4px 0;">Online Payment (5% Off)</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${prepaidDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
-          <tr><td style="padding:4px 0;">Shipping</td><td style="text-align:right;padding:4px 0;color:#86efac;">FREE</td></tr>
-          <tr><td style="padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#fff;">Total</td><td style="text-align:right;padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#e6c69c;">₹${total.toLocaleString("en-IN")}</td></tr>
-        </table>
-        <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:11px 14px;font-size:12px;color:#d6cfc4;margin-bottom:14px;">
-          <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">PAYMENT DETAILS</div>
-          ${escapeHtml(paymentSummaryText)}
-        </div>
-        ${customer.name || addressLine ? `
-        <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:12px 14px;margin-bottom:20px;font-size:12.5px;line-height:1.55;color:#cfc9bf;">
-          <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">DELIVERY DETAILS</div>
-          <b style="color:#fff;">${escapeHtml(customer.name || recipientName)}</b><br/>
-          ${addressLine ? `${escapeHtml(addressLine)}<br/>` : ""}
-          ${customer.phone ? `Phone: ${escapeHtml(customer.phone)}` : ""}${customer.phone && customer.email ? " &middot; " : ""}${customer.email ? `Email: ${escapeHtml(customer.email)}` : ""}
-        </div>` : ""}
-        <div style="text-align:center;">
-          <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background:#d8be9b;color:#0a0a0a;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:0.12em;padding:12px 24px;border-radius:999px;">
-            TRACK &amp; VIEW ORDER
-          </a>
-        </div>
-      </div>
+  const bodyHtml = `
+    <div style="background:#191714;border:1px solid #2f2a23;border-radius:10px;padding:14px 16px;margin-bottom:18px;">
+      <table role="presentation" style="width:100%;border-collapse:collapse;font-size:12px;color:#cfc9bf;">
+        <tr>
+          <td style="padding:2px 0;">
+            <div style="font-size:10px;color:#a9a296;letter-spacing:0.14em;">ORDER ID</div>
+            <div style="font-size:15px;font-weight:800;color:#e6c69c;margin-top:3px;">${escapeHtml(orderRef)}</div>
+          </td>
+          <td style="padding:2px 0;text-align:right;">
+            <div style="font-size:10px;color:#a9a296;letter-spacing:0.14em;">STATUS</div>
+            <div style="display:inline-block;margin-top:3px;padding:3px 10px;border-radius:999px;background:#132419;border:1px solid #23472f;font-size:11px;font-weight:700;color:#86efac;text-transform:uppercase;letter-spacing:0.08em;">${escapeHtml(orderStatusLabel)}</div>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" style="padding-top:10px;border-top:1px solid #26221c;font-size:11.5px;color:#a9a296;">
+            Placed on: <span style="color:#eae5dc;">${escapeHtml(orderDate)} IST</span>${order.paymentId ? ` &middot; Payment ID: <span style="color:#eae5dc;">${escapeHtml(order.paymentId)}</span>` : ""}
+          </td>
+        </tr>
+      </table>
     </div>
-  </div>`;
+    ${items.length ? `
+    <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+      <thead>
+        <tr>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:10.5px;letter-spacing:0.12em;">ITEM DETAILS</th>
+          <th style="text-align:right;padding:6px 8px;border-bottom:1px solid #35302a;color:#a9a296;font-size:10.5px;letter-spacing:0.12em;">AMOUNT</th>
+        </tr>
+      </thead>
+      <tbody>${itemRowsHtml}</tbody>
+    </table>` : ""}
+    <table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;color:#cfc9bf;margin-bottom:18px;">
+      <tr><td style="padding:4px 0;">Subtotal</td><td style="text-align:right;padding:4px 0;">₹${subtotal.toLocaleString("en-IN")}</td></tr>
+      ${promoDiscount > 0 ? `<tr><td style="padding:4px 0;">Volume Discount</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${promoDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
+      ${couponDiscountVal > 0 && !promoDiscount ? `<tr><td style="padding:4px 0;">Coupon (${escapeHtml(order.couponCode || "")})</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${couponDiscountVal.toLocaleString("en-IN")}</td></tr>` : ""}
+      ${prepaidDiscount > 0 ? `<tr><td style="padding:4px 0;">Online Payment (5% Off)</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${prepaidDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
+      <tr><td style="padding:4px 0;">Shipping</td><td style="text-align:right;padding:4px 0;color:#86efac;">FREE</td></tr>
+      <tr><td style="padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#fff;">Total</td><td style="text-align:right;padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#e6c69c;">₹${total.toLocaleString("en-IN")}</td></tr>
+    </table>
+    <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.5;color:#d6cfc4;margin-bottom:12px;">
+      <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">PAYMENT DETAILS</div>
+      ${escapeHtml(paymentSummaryText)}
+    </div>
+    ${customer.name || addressLine ? `
+    <div style="background:#171512;border:1px solid #292520;border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.55;color:#cfc9bf;">
+      <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">DELIVERY DETAILS</div>
+      <b style="color:#fff;">${escapeHtml(customer.name || recipientName)}</b><br/>
+      ${addressLine ? `${escapeHtml(addressLine)}<br/>` : ""}
+      ${customer.phone ? `Phone: ${escapeHtml(customer.phone)}` : ""}${customer.phone && customer.email ? " &middot; " : ""}${customer.email ? `Email: ${escapeHtml(customer.email)}` : ""}
+    </div>` : ""}`;
+
+  const html = renderEnytmEmail({
+    preheader: `${isPlaced ? "Order confirmed" : "Order delivered"} (${orderRef}) — Total ₹${total.toLocaleString("en-IN")}.`,
+    badge: isPlaced ? "ORDER CONFIRMED" : "ORDER DELIVERED",
+    title: heading,
+    subtitle: `Hi ${escapeHtml(recipientName)}, thank you for shopping with ENYTM APPARELS.`,
+    bodyHtml,
+    ctaLabel: "TRACK & VIEW ORDER",
+    ctaUrl: trackUrl,
+    footerNote: isPlaced
+      ? "We are preparing your garments with care. You can track live updates anytime from the button above."
+      : "We hope you love wearing ENYTM. Need help with anything? Visit your order page.",
+    appUrl,
+  });
 
   const itemsTextLines = items.map(item => {
     const lineTotal = Number(item.price || 0) * Number(item.qty || 1);
@@ -628,7 +849,7 @@ function buildOrderNotificationContent(order, type, recipientName) {
   return { subject, html, whatsappText, itemsBrief, orderRef, total };
 }
 
-async function notifyOrder(order, type) {
+async function notifyOrder(order, type, req = null) {
   let user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
   if (!user && order.userId) {
     try {
@@ -641,8 +862,9 @@ async function notifyOrder(order, type) {
   const recipientEmail = order.customer?.email || user?.email;
   const recipientPhone = order.customer?.phone || user?.phone;
   const recipientName = order.customer?.name || user?.name || "Customer";
+  const appUrl = resolveAppUrl(req);
 
-  const { subject, html, whatsappText, itemsBrief, orderRef, total } = buildOrderNotificationContent(order, type, recipientName);
+  const { subject, html, whatsappText, itemsBrief, orderRef, total } = buildOrderNotificationContent(order, type, recipientName, appUrl);
 
   // Order confirmation emails are transactional receipts, so always send on "placed" when an email exists.
   const canSendEmail = Boolean(recipientEmail) && !order.notifications[`${type}EmailAt`] && (isPlaced || user?.emailOptIn !== false);
@@ -681,13 +903,49 @@ async function notifyOrder(order, type) {
   order.updatedAt = Date.now();
   await db.write("orders");
 }
-async function notifyOrderStatus(order) {
+async function notifyOrderStatus(order, req = null) {
   const user = db.data.users.find(u => String(u.id) === String(order.userId));
   if (!user) return;
   const labels = { payment_pending: "Payment pending", confirmed: "Order confirmed", processing: "Processing", packed: "Packed", shipped: "Shipped", out_for_delivery: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled" };
   const label = labels[order.status] || String(order.status || "").replace(/_/g, " ");
   const tracking = order.tracking || {};
-  const html = `<div style="font-family:Arial,sans-serif;color:#111"><h2>ENYTM order update</h2><p>Your order <b>${order.receipt || order.id}</b> is now: <b>${label}</b>.</p>${tracking.courier ? `<p>Courier: ${tracking.courier}</p>` : ""}${tracking.trackingNumber ? `<p>Tracking/AWB: ${tracking.trackingNumber}</p>` : ""}${tracking.trackingUrl ? `<p><a href="${tracking.trackingUrl}">Track your shipment</a></p>` : ""}<p>Thank you for shopping with ENYTM APPARELS.</p></div>`;
+  const appUrl = resolveAppUrl(req);
+  const trackToken = createOrderTrackToken(order.id);
+  const orderUrl = tracking.trackingUrl || `${appUrl}/order/${order.id}?t=${trackToken}`;
+  const orderRef = order.receipt || order.id;
+  const statusBodyHtml = `
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#d6cfc4;">
+      Hi <strong style="color:#ffffff;">${escapeHtml(user.name || "Customer")}</strong>, there is a new update on your order.
+    </p>
+    <div style="background:#181613;border:1px solid #352e24;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+        <tr>
+          <td style="padding:4px 0;color:#a9a296;">Order Reference</td>
+          <td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Current Status</td>
+          <td style="padding:6px 0 0;text-align:right;">
+            <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#221e17;border:1px solid #443828;color:#e6c69c;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">
+              ${escapeHtml(label)}
+            </span>
+          </td>
+        </tr>
+        ${tracking.courier ? `<tr><td style="padding:8px 0 0;color:#a9a296;">Courier Partner</td><td style="padding:8px 0 0;text-align:right;color:#f5f2ed;font-weight:600;">${escapeHtml(tracking.courier)}</td></tr>` : ""}
+        ${tracking.trackingNumber ? `<tr><td style="padding:6px 0 0;color:#a9a296;">Tracking / AWB</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;font-family:monospace;font-weight:700;">${escapeHtml(tracking.trackingNumber)}</td></tr>` : ""}
+      </table>
+    </div>`;
+  const html = renderEnytmEmail({
+    preheader: `Order ${orderRef} is now: ${label}.`,
+    badge: "ORDER UPDATE",
+    title: `Status: ${label}`,
+    subtitle: `Order ${escapeHtml(orderRef)}`,
+    bodyHtml: statusBodyHtml,
+    ctaLabel: tracking.trackingUrl ? "TRACK SHIPMENT" : "VIEW ORDER DETAILS",
+    ctaUrl: orderUrl,
+    footerNote: "Thank you for shopping with ENYTM APPARELS.",
+    appUrl,
+  });
   if (user.emailOptIn !== false && user.email) {
     try { await sendEmail(user.email, `ENYTM order update — ${order.receipt || order.id}: ${label}`, html); } catch (e) { console.error("[ENYTM STATUS EMAIL]", e.message); }
   }
@@ -816,7 +1074,7 @@ app.post("/api/webhooks/razorpay", express.raw({ type: "application/json" }), as
           order.status = "confirmed";
           order.updatedAt = Date.now();
           await db.write();
-          if (stage === "advance" || stage === "full") await notifyOrder(order, "placed");
+          if (stage === "advance" || stage === "full") await notifyOrder(order, "placed", req);
         }
       }
     }
@@ -991,13 +1249,15 @@ app.post("/api/auth/register/send-otp", async (req, res) => {
     const emailResult = await sendEmail(
       normalizedEmail,
       "Your ENYTM verification code",
-      `<div style="font-family:Arial,sans-serif">
-        <h2>ENYTM APPARELS</h2>
-        <p>Your email verification code is:</p>
-        <p style="font-size:30px;font-weight:700;letter-spacing:8px">${emailOtp}</p>
-        <p>This code expires in 10 minutes.</p>
-        <p>If you did not request an ENYTM account, you can ignore this email.</p>
-      </div>`
+      buildOtpEmailHtml({
+        badge: "EMAIL VERIFICATION",
+        title: "Verify your email address",
+        greetingName: challenge.name,
+        introText: "welcome to ENYTM APPARELS. Enter the 6-digit code below to verify your email and complete your account setup:",
+        code: emailOtp,
+        expiryMinutes: 10,
+        ignoreNote: "If you did not create an ENYTM APPARELS account, you can safely ignore this email.",
+      })
     );
 
     if (emailResult.skipped && process.env.OTP_DEV_MODE !== "true") {
@@ -1196,7 +1456,19 @@ app.post("/api/auth/password-reset/send-otp", async (req, res) => {
   const code = generateOtp();
   const challengeId = crypto.randomUUID();
   try {
-    const result = await sendEmail(email, "Reset your ENYTM password", `<div style="font-family:Arial,sans-serif"><h2>ENYTM APPARELS</h2><p>Your password reset code is:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">${code}</p><p>This code expires in 10 minutes. If you did not request this, ignore this email.</p></div>`);
+    const result = await sendEmail(
+      email,
+      "Reset your ENYTM password",
+      buildOtpEmailHtml({
+        badge: "PASSWORD RESET",
+        title: "Reset your password",
+        greetingName: user.name || "there",
+        introText: "we received a request to reset the password for your ENYTM APPARELS account. Use the verification code below to proceed:",
+        code,
+        expiryMinutes: 10,
+        ignoreNote: "If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.",
+      })
+    );
     if (result.skipped && String(process.env.OTP_DEV_MODE) !== "true") throw new Error("Password reset email is not configured.");
     db.data.passwordResetOtps = db.data.passwordResetOtps.filter(x => x.email !== email);
     db.data.passwordResetOtps.push({ id: challengeId, email, codeHash: otpHash(code), attempts: 0, createdAt: now, expiresAt: now + 10 * 60 * 1000 });
@@ -1633,11 +1905,12 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     if (qty > availableStock) return res.status(409).json({ message: `${product.name}${colorDesc}${sizeDesc} has only ${availableStock} item${availableStock === 1 ? "" : "s"} left.` });
 
     const effectivePrice = targetVariant?.priceOverride ? Number(targetVariant.priceOverride) : Number(product.price);
-    const itemImg = targetVariant?.primaryImage || (targetVariant?.images && targetVariant.images[0]) || product.image;
+    const itemImg = resolveOrderItemImage(i, product, targetVariant);
 
     safeItems.push({
       productId: product.id,
       variantId: targetVariant?.id || null,
+      variantSlug: targetVariant?.slug || null,
       variantSku: targetVariant?.sku || null,
       name: targetVariant?.titleOverride || (targetVariant ? `${product.name} — ${targetVariant.colorName}` : product.name),
       baseName: product.name,
@@ -1825,7 +2098,7 @@ app.post("/api/checkout/verify", auth, async (req, res) => {
 
   if (stage === "advance" || stage === "full") {
     try {
-      await notifyOrder(order, "placed");
+      await notifyOrder(order, "placed", req);
     } catch (e) {
       console.error("[notifyOrder error]", e);
     }
@@ -1871,7 +2144,7 @@ app.post("/api/orders/:id/balance/order", auth, async (req, res) => {
 });
 
 app.get("/api/orders/my", auth, async (req, res) => {
-  try { await db.read("orders"); } catch (e) { }
+  try { await db.read(["orders", "products"]); } catch (e) { }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   // Include placed orders and failed checkout attempts (exclude only temporary in-flight payment_pending drafts with 0 advance)
   const userOrders = (db.data.orders || [])
@@ -1882,16 +2155,35 @@ app.get("/api/orders/my", auth, async (req, res) => {
       }
       return true;
     })
-    .sort((a, b) => b.createdAt - a.createdAt);
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map(enrichOrderImages);
   res.json(userOrders);
 });
-// GET SINGLE CUSTOMER ORDER
-app.get("/api/orders/:id", auth, async (req, res) => {
-  try { await db.read("orders"); } catch (e) { }
-  const order = db.data.orders.find(
-    o => String(o.id) === String(req.params.id) &&
-      String(o.userId) === String(req.user.id)
-  );
+// GET SINGLE CUSTOMER ORDER (supports logged-in owner OR signed email tracking token ?t=...)
+app.get("/api/orders/:id", async (req, res) => {
+  const trackToken = String(req.query?.t || "").trim();
+  let authUserId = null;
+
+  const bearerToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
+  if (bearerToken) {
+    try {
+      const payload = jwt.verify(bearerToken, process.env.JWT_SECRET || "dev-secret");
+      authUserId = payload.id || payload._id || null;
+    } catch {}
+  }
+
+  const hasValidTrackToken = trackToken ? verifyOrderTrackToken(req.params.id, trackToken) : false;
+  if (!authUserId && !hasValidTrackToken) {
+    return res.status(401).json({ message: "Please login to continue." });
+  }
+
+  try { await db.read(["orders", "products"]); } catch (e) { }
+  const order = (db.data.orders || []).find(o => {
+    const idMatches = String(o.id) === String(req.params.id) || String(o.receipt || "") === String(req.params.id);
+    if (!idMatches) return false;
+    if (hasValidTrackToken && verifyOrderTrackToken(o.id, trackToken)) return true;
+    return Boolean(authUserId) && String(o.userId) === String(authUserId);
+  });
 
   if (!order) {
     return res.status(404).json({
@@ -1900,7 +2192,7 @@ app.get("/api/orders/:id", auth, async (req, res) => {
   }
 
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.json(order);
+  res.json(enrichOrderImages(order));
 });
 
 
@@ -2452,9 +2744,9 @@ app.get("/api/admin/dashboard", adminAuth, async (req, res) => {
   });
 });
 app.get("/api/admin/orders", adminAuth, async (req, res) => {
-  try { await db.read("orders"); } catch (e) { }
+  try { await db.read(["orders", "products"]); } catch (e) { }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.json(db.data.orders.sort((a, b) => b.createdAt - a.createdAt));
+  res.json(db.data.orders.sort((a, b) => b.createdAt - a.createdAt).map(enrichOrderImages));
 });
 app.get("/api/admin/customers", adminAuth, async (req, res) => {
   try { await db.read("users"); } catch (e) { }
@@ -2697,14 +2989,27 @@ app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
   order.updatedAt = Date.now();
   await db.write("orders");
   if (previousStatus !== status) {
-    try { await notifyOrderStatus(order); } catch (e) { console.error("[ENYTM STATUS NOTIFICATION]", e.message); }
+    try { await notifyOrderStatus(order, req); } catch (e) { console.error("[ENYTM STATUS NOTIFICATION]", e.message); }
   }
-  if (status === "delivered" && previousStatus !== "delivered") await notifyOrder(order, "delivered");
+  if (status === "delivered" && previousStatus !== "delivered") await notifyOrder(order, "delivered", req);
   res.json(order);
 });
 
 app.post("/api/admin/test-email", adminAuth, async (req, res) => {
-  try { await sendEmail(req.body.to, "ENYTM Test Email", "<h2>ENYTM notification system is working.</h2>"); res.json({ ok: true }); }
+  try {
+    const html = renderEnytmEmail({
+      preheader: "ENYTM APPARELS email system test succeeded.",
+      badge: "SYSTEM CHECK",
+      title: "Email Delivery Active",
+      subtitle: "Your ENYTM APPARELS transactional email system is connected and ready.",
+      bodyHtml: `<p style="margin:0;font-size:13.5px;line-height:1.6;color:#d6cfc4;">All verification codes, order confirmations, and shipment updates will be delivered in this luxury brand format.</p>`,
+      ctaLabel: "VISIT ENYTM STORE",
+      ctaUrl: resolveAppUrl(req),
+      appUrl: resolveAppUrl(req),
+    });
+    await sendEmail(req.body.to, "ENYTM Test Email", html);
+    res.json({ ok: true });
+  }
   catch (e) { res.status(500).json({ message: e.message }); }
 });
 app.post("/api/admin/test-whatsapp", adminAuth, async (req, res) => {
@@ -2719,8 +3024,18 @@ async function runReminderJob() {
     if (!cart.items?.length || cart.updatedAt > cutoff || cart.remindedAt > cart.updatedAt) continue;
     const user = db.data.users.find(u => u.id === cart.userId);
     if (!user) continue;
-    const text = `Hey ${user.name}, your ENYTM APPARELS selection is still waiting for you. Complete your order at ${process.env.APP_URL || "https://enytm.co.in"}.`;
-    if (user.emailOptIn) await sendEmail(user.email, "Your ENYTM selection is waiting", `<p>${text}</p>`).catch(() => { });
+    const storeUrl = (process.env.APP_URL || "https://enytm.co.in").replace(/\/+$/, "");
+    const text = `Hey ${user.name}, your ENYTM APPARELS selection is still waiting for you. Complete your order at ${storeUrl}.`;
+    const cartHtml = renderEnytmEmail({
+      preheader: "Your curated ENYTM pieces are still waiting in your bag.",
+      badge: "IN YOUR BAG",
+      title: "Your ENYTM selection is waiting",
+      subtitle: `Hi ${escapeHtml(user.name || "there")}, complete your look before sizes run out.`,
+      bodyHtml: `<p style="margin:0;font-size:14px;line-height:1.6;color:#d6cfc4;">You left items in your ENYTM APPARELS bag. Return anytime to finish your order with complimentary shipping across India.</p>`,
+      ctaLabel: "RETURN TO YOUR BAG",
+      ctaUrl: storeUrl,
+    });
+    if (user.emailOptIn) await sendEmail(user.email, "Your ENYTM selection is waiting", cartHtml).catch(() => { });
     if (user.whatsappOptIn) await sendWhatsApp(user.phone, text).catch(() => { });
     cart.remindedAt = Date.now();
   }
@@ -2728,8 +3043,18 @@ async function runReminderJob() {
     if (!list.items?.length || list.updatedAt > cutoff || list.remindedAt > list.updatedAt) continue;
     const user = db.data.users.find(u => u.id === list.userId);
     if (!user) continue;
-    const text = `You saved something from ENYTM APPARELS. Your wishlist is still waiting at ${process.env.APP_URL || "https://enytm.co.in"}.`;
-    if (user.emailOptIn) await sendEmail(user.email, "Your ENYTM wishlist is waiting", `<p>${text}</p>`).catch(() => { });
+    const storeUrl = (process.env.APP_URL || "https://enytm.co.in").replace(/\/+$/, "");
+    const text = `You saved something from ENYTM APPARELS. Your wishlist is still waiting at ${storeUrl}.`;
+    const wishHtml = renderEnytmEmail({
+      preheader: "Your saved ENYTM APPARELS pieces are ready whenever you are.",
+      badge: "SAVED WISHLIST",
+      title: "Your wishlist is still waiting",
+      subtitle: `Hi ${escapeHtml(user.name || "there")}, revisit the pieces you loved.`,
+      bodyHtml: `<p style="margin:0;font-size:14px;line-height:1.6;color:#d6cfc4;">Your saved ENYTM APPARELS favorites are waiting for you. Tap below to inspect sizing, customize, or check out.</p>`,
+      ctaLabel: "VIEW WISHLIST",
+      ctaUrl: storeUrl,
+    });
+    if (user.emailOptIn) await sendEmail(user.email, "Your ENYTM wishlist is waiting", wishHtml).catch(() => { });
     if (user.whatsappOptIn) await sendWhatsApp(user.phone, text).catch(() => { });
     list.remindedAt = Date.now();
   }

@@ -62,15 +62,12 @@ export function getStageTeeImage(side = 'front', colorId = 'offwhite') {
   const cleanSide = ['front', 'back', 'left', 'right'].includes(side) ? side : 'front';
   const cleanColor = normalizeColorId(colorId);
 
-  if (cleanSide === 'front') {
-    if (cleanColor === 'charcoal-olive') return `/customize/tee-front-charcoal-olive.jpg?v=12`;
-    if (cleanColor === 'carob-brown') return `/customize/tee-front-carob-brown.jpg?v=12`;
-    if (cleanColor === 'black') return `/customize/tee-front-black.jpg?v=12`;
-    if (cleanColor === 'sand-beige') return `/customize/tee-front-sand-beige.jpg?v=12`;
-    return `/customize/tee-front-offwhite.jpg?v=12`;
-  }
-
-  return `/customize/tee-${cleanSide}.jpg?v=12`;
+  if (cleanColor === 'charcoal-olive') return `/customize/tee-${cleanSide}-charcoal-olive.jpg?v=17`;
+  if (cleanColor === 'carob-brown') return `/customize/tee-${cleanSide}-carob-brown.jpg?v=17`;
+  if (cleanColor === 'black') return `/customize/tee-${cleanSide}-black.jpg?v=18`;
+  if (cleanColor === 'sand-beige') return `/customize/tee-${cleanSide}-sand-beige.jpg?v=18`;
+  if (cleanSide === 'front') return `/customize/tee-front-offwhite.jpg?v=16`;
+  return `/customize/tee-${cleanSide}.jpg?v=16`;
 }
 
 // In-memory cache for dynamic colorization
@@ -169,9 +166,10 @@ function createColorLUT(colorId, customHex) {
 export async function getDynamicGarmentImage(imageSrc, colorId, customHex) {
   const cleanColor = normalizeColorId(colorId);
 
-  // If front view, return authentic photographic asset directly
-  if (imageSrc && imageSrc.includes('tee-front')) {
-    return getStageTeeImage('front', cleanColor);
+  // Return authentic/static colorway asset directly when available
+  const sideMatch = imageSrc && imageSrc.match(/tee-(front|back|left|right)/);
+  if (sideMatch && ['offwhite', 'charcoal-olive', 'carob-brown', 'black', 'sand-beige'].includes(cleanColor)) {
+    return getStageTeeImage(sideMatch[1], cleanColor);
   }
 
   if (!colorId || cleanColor === 'offwhite') return imageSrc;
