@@ -26498,3 +26498,96 @@ a.btn.outline {
 .refund-st-failed {
   color: #fbbf24 !important;
 }
+
+/* ================= ENYTM PAYMENT LOADING WINDOW ================= */
+.enytm-payment-loader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(6, 6, 6, 0.78);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.enytm-payment-loader-window {
+  width: 100%;
+  max-width: 340px;
+  padding: 26px 22px;
+  background: #11100f;
+  border: 1px solid #352f27;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  color: #f5f2ed;
+}
+
+.enytm-payment-loader-ring {
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(216, 190, 155, 0.22);
+  border-top-color: #d8be9b;
+  animation: enytmSpin 0.65s linear infinite;
+}
+
+@keyframes enytmSpin {
+  to { transform: rotate(360deg); }
+}
+
+.enytm-payment-loader-window .eyebrow {
+  color: #d8be9b;
+  margin-bottom: 6px;
+}
+
+.enytm-payment-loader-window h2 {
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  margin: 0 0 6px;
+  color: #ffffff;
+}
+
+.enytm-payment-loader-copy {
+  margin: 0 auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a9a296;
+}
+
+.enytm-payment-loader-amount {
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: #171512;
+  border: 1px solid #2c2721;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.enytm-payment-loader-amount span {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: #9e978c;
+}
+
+.enytm-payment-loader-amount strong {
+  font-size: 16px;
+  color: #e6c69c;
+}
+
+.enytm-payment-loader-cancel {
+  margin-top: 14px;
+  padding: 7px 14px;
+  background: transparent;
+  color: #a9a296;
+  border: 1px solid #353028;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.enytm-payment-loader-cancel:hover {
+  color: #e6c69c;
+  border-color: #d8be9b;
+}

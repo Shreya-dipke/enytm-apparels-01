@@ -198,6 +198,40 @@ class MongoDatabase {
     return this.data;
   }
 
+  async saveDoc(name, doc) {
+    if (!name || !doc) return;
+    try {
+      const currentDb = await this.connect();
+      const col = currentDb.collection(name);
+      const { _id, ...rest } = doc;
+      const cleanDoc = { ...rest, id: rest.id ?? (_id ? String(_id) : undefined) };
+      let filter;
+      if ((name === "carts" || name === "wishlists") && cleanDoc.userId) {
+        filter = {
+          $or: [
+            { userId: String(cleanDoc.userId) },
+            ...(typeof cleanDoc.userId === "string" && !isNaN(Number(cleanDoc.userId)) ? [{ userId: Number(cleanDoc.userId) }] : []),
+            ...(typeof cleanDoc.userId === "number" ? [{ userId: cleanDoc.userId }] : [])
+          ]
+        };
+      } else {
+        filter = {
+          $or: [
+            { id: cleanDoc.id },
+            ...(typeof cleanDoc.id === "string" && !isNaN(Number(cleanDoc.id)) ? [{ id: Number(cleanDoc.id) }] : []),
+            ...(typeof cleanDoc.id === "number" ? [{ id: String(cleanDoc.id) }] : []),
+            ...(_id && ObjectId.isValid(String(_id)) ? [{ _id: new ObjectId(String(_id)) }, { _id: String(_id) }] : (_id ? [{ _id }] : []))
+          ]
+        };
+      }
+      await col.replaceOne(filter, cleanDoc, { upsert: true });
+      this.cacheTimestamps[name] = Date.now();
+    } catch (e) {
+      this.handleDisconnect(e);
+      console.warn(`[MongoDB] Error saving doc in ${name}:`, e.message);
+    }
+  }
+
   async write(target = null) {
     const cols = target
       ? (Array.isArray(target) ? target : [target]).filter(n => COLLECTIONS.includes(n))

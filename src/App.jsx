@@ -3585,6 +3585,40 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
   </>
 }
 
+function PaymentLoadingOverlay({ phase, amount, onCancel }) {
+  if (!phase) return null;
+  const isVerifying = phase === "verifying";
+  return (
+    <div className="enytm-payment-loader-backdrop" role="dialog" aria-modal="true" aria-live="polite" aria-label="Payment loading">
+      <div className="enytm-payment-loader-window">
+        <div className="enytm-payment-loader-ring" aria-hidden="true" />
+        <p className="eyebrow">
+          {isVerifying ? "PAYMENT RECEIVED" : "SECURE CHECKOUT"}
+        </p>
+        <h2>
+          {isVerifying ? "PLACING ORDER..." : "OPENING PAYMENT..."}
+        </h2>
+        <p className="enytm-payment-loader-copy">
+          {isVerifying
+            ? "Confirming your order details..."
+            : "Please wait a moment."}
+        </p>
+        {Number(amount || 0) > 0 && (
+          <div className="enytm-payment-loader-amount">
+            <span>{isVerifying ? "PAID" : "AMOUNT"}</span>
+            <strong>₹{Number(amount).toLocaleString("en-IN")}</strong>
+          </div>
+        )}
+        {!isVerifying && onCancel && (
+          <button type="button" className="enytm-payment-loader-cancel" onClick={onCancel}>
+            CANCEL
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Checkout() {
   const { cart, updateQty, updateSize, removeFromCart, addToWishlist } = useCart();
   const products = useProducts();
@@ -3739,9 +3773,55 @@ function Checkout() {
   };
 
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [paymentStage, setPaymentStage] = useState("");
+  const rzpWatchTimer = useRef(null);
+  const rzpOpenedRef = useRef(false);
+  const payAttemptRef = useRef(0);
+
+  const resetOpeningLoader = () => {
+    if (rzpWatchTimer.current) {
+      window.clearTimeout(rzpWatchTimer.current);
+      rzpWatchTimer.current = null;
+    }
+    rzpOpenedRef.current = false;
+    setPaymentStage(prev => (prev === "opening" ? "" : prev));
+  };
+
+  useEffect(() => {
+    const onReturnToTab = () => {
+      if (rzpOpenedRef.current && document.visibilityState !== "hidden") {
+        resetOpeningLoader();
+      }
+    };
+    const onPageShowOrBack = () => {
+      resetOpeningLoader();
+    };
+    window.addEventListener("pageshow", onPageShowOrBack);
+    window.addEventListener("popstate", onPageShowOrBack);
+    window.addEventListener("focus", onReturnToTab);
+    document.addEventListener("visibilitychange", onReturnToTab);
+    return () => {
+      if (rzpWatchTimer.current) window.clearTimeout(rzpWatchTimer.current);
+      window.removeEventListener("pageshow", onPageShowOrBack);
+      window.removeEventListener("popstate", onPageShowOrBack);
+      window.removeEventListener("focus", onReturnToTab);
+      document.removeEventListener("visibilitychange", onReturnToTab);
+    };
+  }, []);
+
+  const hideLoaderOnceRazorpayVisible = () => {
+    rzpOpenedRef.current = true;
+    if (rzpWatchTimer.current) window.clearTimeout(rzpWatchTimer.current);
+    // Razorpay's checkout UI opens immediately on rzp.open(); clear our loader cleanly
+    rzpWatchTimer.current = window.setTimeout(() => {
+      rzpWatchTimer.current = null;
+      setPaymentStage(prev => (prev === "opening" ? "" : prev));
+    }, 50);
+  };
 
   const pay = async (e) => {
     e.preventDefault();
+    if (paymentStage || paymentProcessing) return;
     setError("");
     const name = String(form.name || "").trim();
     const digits = String(form.phone || "").replace(/\D/g, "").slice(-10);
@@ -3785,6 +3865,9 @@ function Checkout() {
       pincode
     };
 
+    setPaymentStage("opening");
+    const attemptId = ++payAttemptRef.current;
+
     try {
       const data = await api("/checkout/order", {
         method: "POST",
@@ -3795,6 +3878,7 @@ function Checkout() {
           paymentMethod
         })
       });
+      if (payAttemptRef.current !== attemptId) return;
       if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
       let paymentCompleted = false;
       const rzp = new window.Razorpay({
@@ -3809,6 +3893,7 @@ function Checkout() {
         modal: {
           ondismiss: () => {
             if (paymentCompleted) return;
+            resetOpeningLoader();
             api("/checkout/cancel-pending", {
               method: "POST",
               body: JSON.stringify({ orderId: data.orderId, reason: "Payment window closed by user" })
@@ -3818,6 +3903,9 @@ function Checkout() {
         },
         handler: async (response) => {
           paymentCompleted = true;
+          resetOpeningLoader();
+          setPaymentStage("verifying");
+          setPaymentProcessing(true);
           // Immediately close the payment window
           try { rzp.close(); } catch (e) { }
           window.scrollTo(0, 0);
@@ -3838,6 +3926,8 @@ function Checkout() {
             }
           } catch (err) {
             console.error("[Checkout verify error]", err);
+            setPaymentStage("");
+            setPaymentProcessing(false);
             // If verification failed, cancel draft order and DO NOT navigate to success page
             api("/checkout/cancel-pending", {
               method: "POST",
@@ -3849,6 +3939,7 @@ function Checkout() {
       });
       rzp.on("payment.failed", (r) => {
         if (paymentCompleted) return;
+        resetOpeningLoader();
         api("/checkout/cancel-pending", {
           method: "POST",
           body: JSON.stringify({ orderId: data.orderId, reason: r.error?.description || "Payment failed" })
@@ -3856,18 +3947,17 @@ function Checkout() {
         setError(r.error?.description || "Payment failed. Order was not placed.");
       });
       rzp.open();
+      hideLoaderOnceRazorpayVisible();
     } catch (err) {
+      resetOpeningLoader();
       setError(err.message || "Could not start payment.");
     }
   };
 
   if (paymentProcessing) {
     return (
-      <main className="empty order-redirect-loading" aria-live="polite">
-        <div className="order-success-spinner" />
-        <p className="eyebrow" style={{ color: "#10b981" }}>PAYMENT RECEIVED</p>
-        <h1>CONFIRMING YOUR ORDER...</h1>
-        <p className="muted">Redirecting you to your order confirmation receipt.</p>
+      <main className="checkout-page" aria-live="polite">
+        <PaymentLoadingOverlay phase="verifying" amount={payableToday} />
       </main>
     );
   }
@@ -4276,10 +4366,12 @@ function Checkout() {
             </div>
           )}
 
-          <button className="btn primary full checkout-pay-btn" type="submit">
-            {isOnline
-              ? `PAY ONLINE ₹${onlinePayable.toLocaleString("en-IN")} (5% OFF) `
-              : `PAY 30% ADVANCE ₹${advanceDue.toLocaleString("en-IN")} TO CONFIRM ORDER `}
+          <button className="btn primary full checkout-pay-btn" type="submit" disabled={Boolean(paymentStage)}>
+            {paymentStage
+              ? "OPENING PAYMENT WINDOW..."
+              : isOnline
+                ? `PAY ONLINE ₹${onlinePayable.toLocaleString("en-IN")} (5% OFF) `
+                : `PAY 30% ADVANCE ₹${advanceDue.toLocaleString("en-IN")} TO CONFIRM ORDER `}
             <ArrowRight />
           </button>
           <p className="tiny">
@@ -4361,6 +4453,14 @@ function Checkout() {
           </div>
         </aside>
       </div>
+      <PaymentLoadingOverlay
+        phase={paymentStage || (paymentProcessing ? "verifying" : "")}
+        amount={payableToday}
+        onCancel={() => {
+          payAttemptRef.current += 1;
+          resetOpeningLoader();
+        }}
+      />
     </main>
   );
 }
@@ -4375,8 +4475,22 @@ function OrderDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
+  const [balancePayStage, setBalancePayStage] = useState("");
   const [message, setMessage] = useState("");
   const [reviewModalTarget, setReviewModalTarget] = useState(null);
+  useEffect(() => {
+    const clearBalanceLoader = () => {
+      setBalancePayStage(prev => (prev === "opening" ? "" : prev));
+      setActionBusy(false);
+    };
+    window.addEventListener("pageshow", clearBalanceLoader);
+    window.addEventListener("popstate", clearBalanceLoader);
+    return () => {
+      window.removeEventListener("pageshow", clearBalanceLoader);
+      window.removeEventListener("popstate", clearBalanceLoader);
+    };
+  }, []);
+
   const orderEndpoint = trackToken ? `/orders/${id}?t=${encodeURIComponent(trackToken)}` : `/orders/${id}`;
   const load = async () => { setLoading(true); setError(""); try { const o = await api(orderEndpoint); setOrder(o) } catch (e) { setError(e.message || "Could not load this order.") } finally { setLoading(false) } };
   useEffect(() => { if (!hasAuthToken && !trackToken) { sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`); nav("/login"); return } load(); const refresh = window.setInterval(() => { api(orderEndpoint).then(setOrder).catch(() => { }) }, 30000); return () => window.clearInterval(refresh) }, [id, trackToken]);
@@ -4441,7 +4555,9 @@ function OrderDetails() {
     }
   };
   const payBalance = async () => {
+    if (actionBusy || balancePayStage) return;
     setActionBusy(true);
+    setBalancePayStage("opening");
     setMessage("");
     try {
       const balUrl = trackToken ? `/orders/${id}/balance/order?t=${encodeURIComponent(trackToken)}` : `/orders/${id}/balance/order`;
@@ -4461,6 +4577,7 @@ function OrderDetails() {
         },
         theme: { color: "#111111" },
         handler: async response => {
+          setBalancePayStage("verifying");
           try {
             const result = await api("/checkout/verify", {
               method: "POST",
@@ -4471,17 +4588,24 @@ function OrderDetails() {
           } catch (e) {
             setMessage(e.message || "Payment verification is pending. Refresh the order shortly.");
           } finally {
+            setBalancePayStage("");
             setActionBusy(false);
           }
         },
-        modal: { ondismiss: () => setActionBusy(false) }
+        modal: { ondismiss: () => { setBalancePayStage(""); setActionBusy(false); } }
       });
       rzp.on("payment.failed", r => {
+        setBalancePayStage("");
         setMessage(r.error?.description || "Balance payment failed. Please try again.");
         setActionBusy(false);
       });
       rzp.open();
+      window.setTimeout(() => {
+        setBalancePayStage(prev => (prev === "opening" ? "" : prev));
+        setActionBusy(false);
+      }, 50);
     } catch (e) {
+      setBalancePayStage("");
       setMessage(e.message || "Could not start balance payment.");
       setActionBusy(false);
     }
@@ -4812,6 +4936,14 @@ function OrderDetails() {
         onClose={() => setReviewModalTarget(null)}
       />
     )}
+    <PaymentLoadingOverlay
+      phase={balancePayStage}
+      amount={balanceDue}
+      onCancel={() => {
+        setBalancePayStage("");
+        setActionBusy(false);
+      }}
+    />
   </main>
 }
 
@@ -4864,11 +4996,8 @@ function OrderSuccess() {
 
   if (loading) {
     return (
-      <main className="empty order-redirect-loading" aria-live="polite">
-        <div className="order-success-spinner" />
-        <p className="eyebrow">ORDER CONFIRMED</p>
-        <h1>FINALIZING YOUR ORDER...</h1>
-        <p className="muted">Retrieving your order summary and delivery details.</p>
+      <main className="checkout-page" aria-live="polite">
+        <PaymentLoadingOverlay phase="verifying" amount={order?.advancePaid || order?.total} />
       </main>
     );
   }
@@ -12540,27 +12669,36 @@ function AdminSettings({ notify }) {
   );
 }
 function BrandIntro() {
-  const [visible, setVisible] = useState(true);
+  const shouldShow = (() => {
+    try {
+      const p = window.location.pathname || "/";
+      if (p.startsWith("/admin") || p.startsWith("/checkout") || p.startsWith("/order")) return false;
+      if (sessionStorage.getItem("enytm_intro_seen")) return false;
+      sessionStorage.setItem("enytm_intro_seen", "1");
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  const [visible, setVisible] = useState(shouldShow);
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 3900);
+    if (!visible) return undefined;
+    const timer = window.setTimeout(() => setVisible(false), 950);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [visible]);
   if (!visible) return null;
   return (
     <div className="enytm-intro" role="status" aria-label="ENYTM introduction">
       <style>{`
-            .enytm-intro{position:fixed;inset:0;z-index:2147483647;background:#080808;color:#f5f0e8;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:enytmIntroOut .85s ease 3.05s forwards;overflow:hidden}
-            .enytm-intro::before{content:"";position:absolute;width:min(54vw,380px);height:min(54vw,380px);border:1px solid rgba(245,240,232,.12);border-radius:50%;animation:enytmRing 2.8s ease-out both}
-            .enytm-intro-logo{position:relative;font-family:Arial,Helvetica,sans-serif;font-size:clamp(30px,6.5vw,56px);font-weight:800;letter-spacing:.16em;margin-left:.16em;opacity:0;animation:enytmLogoIn .9s cubic-bezier(.2,.75,.25,1) .25s forwards}
-            .enytm-intro-logo span{font-size:.22em;vertical-align:top;letter-spacing:0;margin-left:3px}
-            .enytm-intro-line{width:0;height:1px;background:#c6b79a;margin:18px 0 14px;animation:enytmLineIn .8s ease 1s forwards}
-            .enytm-intro-tag{font:9px/1.5 Arial,Helvetica,sans-serif;letter-spacing:.32em;margin-left:.32em;color:#c6b79a;opacity:0;animation:enytmTagIn .7s ease 1.2s forwards}
-            @keyframes enytmLogoIn{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
-            @keyframes enytmLineIn{to{width:64px}}
+            .enytm-intro{position:fixed;inset:0;z-index:2147483647;background:#080808;color:#f5f0e8;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:enytmIntroOut .35s ease .6s forwards;overflow:hidden}
+            .enytm-intro-logo{position:relative;font-family:Arial,Helvetica,sans-serif;font-size:clamp(28px,6vw,48px);font-weight:800;letter-spacing:.16em;margin-left:.16em;opacity:0;animation:enytmLogoIn .35s ease .05s forwards}
+            .enytm-intro-line{width:0;height:1px;background:#c6b79a;margin:14px 0 10px;animation:enytmLineIn .35s ease .15s forwards}
+            .enytm-intro-tag{font:9px/1.5 Arial,Helvetica,sans-serif;letter-spacing:.32em;margin-left:.32em;color:#c6b79a;opacity:0;animation:enytmTagIn .3s ease .2s forwards}
+            @keyframes enytmLogoIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+            @keyframes enytmLineIn{to{width:56px}}
             @keyframes enytmTagIn{to{opacity:1}}
-            @keyframes enytmRing{from{transform:scale(.8);opacity:0}40%{opacity:1}to{transform:scale(1.1);opacity:.35}}
             @keyframes enytmIntroOut{to{opacity:0;visibility:hidden;pointer-events:none}}
-            @media(prefers-reduced-motion:reduce){.enytm-intro,.enytm-intro::before,.enytm-intro-logo,.enytm-intro-line,.enytm-intro-tag{animation-duration:.01ms!important;animation-delay:0ms!important}.enytm-intro{animation-delay:1.5s!important}}
+            @media(prefers-reduced-motion:reduce){.enytm-intro,.enytm-intro-logo,.enytm-intro-line,.enytm-intro-tag{animation-duration:.01ms!important;animation-delay:0ms!important}}
           `}</style>
       <div className="enytm-intro-logo"><BrandLogo /></div>
       <div className="enytm-intro-line" />

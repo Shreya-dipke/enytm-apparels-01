@@ -866,42 +866,39 @@ async function notifyOrder(order, type, req = null) {
 
   const { subject, html, whatsappText, itemsBrief, orderRef, total } = buildOrderNotificationContent(order, type, recipientName, appUrl);
 
-  // Order confirmation emails are transactional receipts, so always send on "placed" when an email exists.
-  const canSendEmail = Boolean(recipientEmail) && !order.notifications[`${type}EmailAt`] && (isPlaced || user?.emailOptIn !== false);
-  if (canSendEmail) {
-    try {
-      const emailRes = await sendEmail(recipientEmail, subject, html);
-      if (emailRes && !emailRes.skipped) {
-        order.notifications[`${type}EmailAt`] = Date.now();
-      }
-    } catch (e) { console.error(`[ENYTM EMAIL ${type}]`, e.message); }
-  }
+  // Run Email and WhatsApp in parallel for minimal checkout/update latency
+  const emailPromise = canSendEmail
+    ? sendEmail(recipientEmail, subject, html)
+        .then(emailRes => { if (emailRes && !emailRes.skipped) order.notifications[`${type}EmailAt`] = Date.now(); })
+        .catch(e => { console.error(`[ENYTM EMAIL ${type}]`, e.message); })
+    : Promise.resolve();
 
-  const canSendWhatsApp = Boolean(recipientPhone) && (isPlaced || Boolean(user?.whatsappOptIn));
-  if (canSendWhatsApp && !order.notifications[`${type}WhatsAppAt`]) {
-    const templateName = isPlaced ? process.env.WHATSAPP_ORDER_PLACED_TEMPLATE : process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE;
-    const params = isPlaced
-      ? [recipientName, orderRef, `₹${total.toLocaleString("en-IN")} (${itemsBrief})`]
-      : [recipientName, orderRef];
-    try {
-      let waRes = null;
-      if (templateName) {
-        try {
-          waRes = await sendWhatsAppTemplate(recipientPhone, templateName, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", params);
-        } catch (tplErr) {
-          console.error(`[ENYTM WHATSAPP TEMPLATE ${type}]`, tplErr.message);
+  const waPromise = (canSendWhatsApp && !order.notifications[`${type}WhatsAppAt`])
+    ? (async () => {
+        const templateName = isPlaced ? process.env.WHATSAPP_ORDER_PLACED_TEMPLATE : process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE;
+        const params = isPlaced
+          ? [recipientName, orderRef, `₹${total.toLocaleString("en-IN")} (${itemsBrief})`]
+          : [recipientName, orderRef];
+        let waRes = null;
+        if (templateName) {
+          try {
+            waRes = await sendWhatsAppTemplate(recipientPhone, templateName, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", params);
+          } catch (tplErr) {
+            console.error(`[ENYTM WHATSAPP TEMPLATE ${type}]`, tplErr.message);
+            waRes = await sendWhatsApp(recipientPhone, whatsappText);
+          }
+        } else {
           waRes = await sendWhatsApp(recipientPhone, whatsappText);
         }
-      } else {
-        waRes = await sendWhatsApp(recipientPhone, whatsappText);
-      }
-      if (waRes && !waRes.skipped) {
-        order.notifications[`${type}WhatsAppAt`] = Date.now();
-      }
-    } catch (e) { console.error(`[ENYTM WHATSAPP ${type}]`, e.message); }
-  }
+        if (waRes && !waRes.skipped) {
+          order.notifications[`${type}WhatsAppAt`] = Date.now();
+        }
+      })().catch(e => { console.error(`[ENYTM WHATSAPP ${type}]`, e.message); })
+    : Promise.resolve();
+
+  await Promise.allSettled([emailPromise, waPromise]);
   order.updatedAt = Date.now();
-  await db.write("orders");
+  await db.saveDoc("orders", order);
 }
 async function notifyOrderStatus(order, req = null) {
   const user = db.data.users.find(u => String(u.id) === String(order.userId));
@@ -2062,7 +2059,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     status: "payment_pending", stockDeducted: false, createdAt: Date.now(), updatedAt: Date.now()
   };
   db.data.orders.push(order);
-  await db.write();
+  await db.saveDoc("orders", order);
   res.json({
     orderId: order.id,
     razorpayOrderId: rpOrder.id,
@@ -2187,51 +2184,67 @@ app.post("/api/checkout/verify", async (req, res) => {
   order.paymentIds ||= [];
   order.paymentIds.push({ id: razorpay_payment_id, stage, amount: amountPaid, capturedAt: Date.now() });
   order.updatedAt = Date.now();
-  await db.write("orders");
+  const writeTargets = ["orders"];
+  if (order.stockDeducted) writeTargets.push("products", "carts");
+  if (order.couponUsageCounted && order.couponId) writeTargets.push("coupons");
+  await Promise.all([
+    db.saveDoc("orders", order),
+    ...(order.stockDeducted ? [db.write(["products", "carts"])] : []),
+    ...(order.couponUsageCounted && order.couponId ? [db.write("coupons")] : [])
+  ]);
 
-  if (stage === "advance" || stage === "full") {
-    try {
-      await notifyOrder(order, "placed", req);
-    } catch (e) {
-      console.error("[notifyOrder error]", e);
-    }
-  } else if (stage === "balance") {
-    try {
-      const appUrl = resolveAppUrl(req);
-      const tok = createOrderTrackToken(order.id);
-      const orderLink = `${appUrl}/order/${order.id}?t=${tok}`;
-      const orderRef = order.receipt || order.id;
-      const recipientEmail = ownerUser?.email || order.customer?.email;
-      const recipientName = ownerUser?.name || order.customer?.name || "Customer";
-      if (recipientEmail && (!ownerUser || ownerUser.emailOptIn !== false)) {
-        const paidHtml = renderEnytmEmail({
-          preheader: `Remaining balance ₹${amountPaid.toLocaleString("en-IN")} received for order ${orderRef}.`,
-          badge: "PAYMENT COMPLETE",
-          title: "Remaining Payment Received",
-          subtitle: `Order ${escapeHtml(orderRef)} · 100% Settled`,
-          bodyHtml: `
-            <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
-              Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, thank you! We have received your remaining payment of <strong style="color:#4ade80;">₹${amountPaid.toLocaleString("en-IN")}</strong> on our website.
-            </p>
-            <div style="background:#181613;border:1px solid #2e402f;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
-                <tr><td style="padding:4px 0;color:#a9a296;">Order Reference</td><td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td></tr>
-                <tr><td style="padding:6px 0 0;color:#a9a296;">Order Total</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">₹${Number(order.total || 0).toLocaleString("en-IN")}</td></tr>
-                <tr><td style="padding:6px 0 0;color:#a9a296;">Advance Paid</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;">₹${Number(order.advancePaid || 0).toLocaleString("en-IN")}</td></tr>
-                <tr><td style="padding:6px 0 0;color:#a9a296;">Balance Paid Now</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;font-weight:700;">₹${amountPaid.toLocaleString("en-IN")}</td></tr>
-                <tr><td style="padding:8px 0 0;color:#a9a296;">Balance Remaining</td><td style="padding:8px 0 0;text-align:right;color:#4ade80;font-weight:800;">₹0 (Fully Paid)</td></tr>
-              </table>
-            </div>`,
-          ctaLabel: "VIEW ORDER ON WEBSITE",
-          ctaUrl: orderLink,
-          footerNote: "Your packed order will now proceed for dispatch.",
-          appUrl,
-        });
-        await sendEmail(recipientEmail, `ENYTM Payment Complete — Order ${orderRef} Ready for Dispatch`, paidHtml);
+  const sendNotifications = async () => {
+    if (stage === "advance" || stage === "full") {
+      try {
+        await notifyOrder(order, "placed", req);
+      } catch (e) {
+        console.error("[notifyOrder error]", e);
       }
-    } catch (e) {
-      console.error("[notifyBalancePaid error]", e.message);
+    } else if (stage === "balance") {
+      try {
+        const appUrl = resolveAppUrl(req);
+        const tok = createOrderTrackToken(order.id);
+        const orderLink = `${appUrl}/order/${order.id}?t=${tok}`;
+        const orderRef = order.receipt || order.id;
+        const recipientEmail = ownerUser?.email || order.customer?.email;
+        const recipientName = ownerUser?.name || order.customer?.name || "Customer";
+        if (recipientEmail && (!ownerUser || ownerUser.emailOptIn !== false)) {
+          const paidHtml = renderEnytmEmail({
+            preheader: `Remaining balance ₹${amountPaid.toLocaleString("en-IN")} received for order ${orderRef}.`,
+            badge: "PAYMENT COMPLETE",
+            title: "Remaining Payment Received",
+            subtitle: `Order ${escapeHtml(orderRef)} · 100% Settled`,
+            bodyHtml: `
+              <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+                Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, thank you! We have received your remaining payment of <strong style="color:#4ade80;">₹${amountPaid.toLocaleString("en-IN")}</strong> on our website.
+              </p>
+              <div style="background:#181613;border:1px solid #2e402f;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+                  <tr><td style="padding:4px 0;color:#a9a296;">Order Reference</td><td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td></tr>
+                  <tr><td style="padding:6px 0 0;color:#a9a296;">Order Total</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">₹${Number(order.total || 0).toLocaleString("en-IN")}</td></tr>
+                  <tr><td style="padding:6px 0 0;color:#a9a296;">Advance Paid</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;">₹${Number(order.advancePaid || 0).toLocaleString("en-IN")}</td></tr>
+                  <tr><td style="padding:6px 0 0;color:#a9a296;">Balance Paid Now</td><td style="padding:6px 0 0;text-align:right;color:#4ade80;font-weight:700;">₹${amountPaid.toLocaleString("en-IN")}</td></tr>
+                  <tr><td style="padding:8px 0 0;color:#a9a296;">Balance Remaining</td><td style="padding:8px 0 0;text-align:right;color:#4ade80;font-weight:800;">₹0 (Fully Paid)</td></tr>
+                </table>
+              </div>`,
+            ctaLabel: "VIEW ORDER ON WEBSITE",
+            ctaUrl: orderLink,
+            footerNote: "Your packed order will now proceed for dispatch.",
+            appUrl,
+          });
+          await sendEmail(recipientEmail, `ENYTM Payment Complete — Order ${orderRef} Ready for Dispatch`, paidHtml);
+        }
+      } catch (e) {
+        console.error("[notifyBalancePaid error]", e.message);
+      }
     }
+  };
+
+  if (process.env.VERCEL) {
+    // On serverless, wait up to 2.2s max for parallel email/WhatsApp notifications so confirmation stays fast
+    await Promise.race([sendNotifications(), new Promise(r => setTimeout(r, 2200))]);
+  } else {
+    void sendNotifications();
   }
   res.json({ ok: true, order });
 });
@@ -2280,7 +2293,7 @@ app.post("/api/orders/:id/balance/order", async (req, res) => {
   order.balanceAmount = balanceAmount;
   order.paymentStage = "balance";
   order.updatedAt = Date.now();
-  await db.write("orders");
+  await db.saveDoc("orders", order);
   res.json({ orderId: order.id, razorpayOrderId: rpOrder.id, amount: Math.round(balanceAmount * 100), currency: "INR", keyId: process.env.RAZORPAY_KEY_ID, balanceAmount });
 });
 
