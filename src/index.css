@@ -6676,9 +6676,14 @@ input[type="color"]::-webkit-color-swatch {
 .home-v3 .drop-heading {
   display: flex;
   justify-content: space-between;
-  align-items: end;
-  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 24px;
   margin-bottom: 35px;
+}
+
+.featured-drops-head {
+  flex-shrink: 0;
 }
 
 .home-v3 .drop-heading h2 {
@@ -9220,12 +9225,12 @@ input[type="color"]::-webkit-color-swatch {
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 10px
+  gap: 8px;
+  margin-top: 0;
 }
 
 .drop-filter-dropdown .enytm-dropdown-trigger {
-  padding: 8px 16px;
+  padding: 8px 14px;
   background: #11100f;
   border: 1px solid #282520
 }
@@ -9239,16 +9244,63 @@ input[type="color"]::-webkit-color-swatch {
 @media(max-width:768px) {
   .home-v3 .drop-heading {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 16px
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 22px;
   }
 
   .drop-filter-wrap {
     width: 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    margin-top: 0
+    margin-top: 0;
+  }
+
+  .drop-filter-wrap:has(> .drop-filter-dropdown:nth-child(5)) > .drop-filter-dropdown:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown .enytm-dropdown-trigger {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    padding: 9px 12px;
+    gap: 6px;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown .enytm-dropdown-label {
+    flex-shrink: 0;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown .enytm-dropdown-current {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown:first-child .enytm-dropdown-menu {
+    left: 0;
+    right: auto;
+    width: 100%;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown:nth-child(even) .enytm-dropdown-menu {
+    left: 0;
+    right: auto;
+  }
+
+  .drop-filter-wrap .drop-filter-dropdown:nth-child(odd):not(:first-child) .enytm-dropdown-menu {
+    right: 0;
+    left: auto;
   }
 }
 

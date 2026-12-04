@@ -1048,9 +1048,9 @@ function Home() {
               value={category}
               onChange={setCategory}
               options={[
-                { value: "All", label: "ALL CATEGORIES" },
-                { value: "Oversized", label: "OVERSIZED TEES" },
-                { value: "Polos", label: "PREMIUM POLOS" }
+                { value: "All", label: "ALL" },
+                { value: "Oversized", label: "OVERSIZED" },
+                { value: "Polos", label: "POLOS" }
               ]}
               className="drop-filter-dropdown"
             />
@@ -1060,7 +1060,7 @@ function Home() {
                 value={selectedColor}
                 onChange={setSelectedColor}
                 options={[
-                  { value: "all", label: "All Colors" },
+                  { value: "all", label: "ALL" },
                   ...availableColors.map(c => ({ value: c.name, label: c.name }))
                 ]}
                 className="drop-filter-dropdown"
@@ -1071,13 +1071,13 @@ function Home() {
               value={selectedSize}
               onChange={setSelectedSize}
               options={[
-                { value: "all", label: "All Sizes" },
-                { value: "XS", label: "Size XS" },
-                { value: "S", label: "Size S" },
-                { value: "M", label: "Size M" },
-                { value: "L", label: "Size L" },
-                { value: "XL", label: "Size XL" },
-                { value: "XXL", label: "Size XXL" }
+                { value: "all", label: "ALL" },
+                { value: "XS", label: "XS" },
+                { value: "S", label: "S" },
+                { value: "M", label: "M" },
+                { value: "L", label: "L" },
+                { value: "XL", label: "XL" },
+                { value: "XXL", label: "XXL" }
               ]}
               className="drop-filter-dropdown"
             />
