@@ -2,6 +2,17 @@
 // Frontend utilities for multi-color product variants
 
 export const DEFAULT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+export const POLO_SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "5XL"];
+
+export function isPoloProduct(product) {
+  const cat = String(product?.category || "").toLowerCase();
+  const name = String(product?.name || "").toLowerCase();
+  return cat.includes("polo") || name.includes("polo");
+}
+
+export function getProductSizes(product) {
+  return isPoloProduct(product) ? POLO_SIZES : DEFAULT_SIZES;
+}
 
 export function slugify(str) {
   return String(str || "")
@@ -23,7 +34,11 @@ export function normalizeProduct(product) {
   if (!product) return null;
   const p = { ...product };
 
-  const baseSizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ["S", "M", "L", "XL", "XXL"];
+  const polo = isPoloProduct(p);
+  const sizeCatalog = polo ? POLO_SIZES : DEFAULT_SIZES;
+  const baseSizes = polo
+    ? [...POLO_SIZES]
+    : (Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ["S", "M", "L", "XL", "XXL"]);
   p.sizes = baseSizes;
   p.price = Number(p.price || 0);
   p.oldPrice = Number(p.oldPrice || 0);
@@ -50,16 +65,33 @@ export function normalizeProduct(product) {
       let variantStock = 0;
 
       const variantSizes = Array.isArray(v.sizes) && v.sizes.length ? v.sizes : baseSizes;
-      DEFAULT_SIZES.forEach(s => {
-        const isEnabled = typeof v.sizeEnabled?.[s] !== "undefined"
-          ? Boolean(v.sizeEnabled[s])
-          : variantSizes.includes(s);
+      const hasExtendedPoloSizes = polo && ["2XL", "3XL", "5XL"].some(
+        sz => typeof v.sizeEnabled?.[sz] !== "undefined" || typeof v.sizeStock?.[sz] !== "undefined" || variantSizes.includes(sz)
+      );
+      const existingHasStock = Object.values(v.sizeStock || {}).some(q => Number(q || 0) > 0) ||
+        Object.values(p.sizeStock || {}).some(q => Number(q || 0) > 0) ||
+        Number(v.stock || p.stock || 0) > 0;
+
+      sizeCatalog.forEach(s => {
+        let isEnabled;
+        let qty;
+        if (polo && !hasExtendedPoloSizes) {
+          isEnabled = true;
+          const rawQty = Number(v.sizeStock?.[s] ?? p.sizeStock?.[s] ?? 0);
+          const isNewlyAddedPoloSize = ["XS", "2XL", "3XL", "5XL"].includes(s);
+          qty = (isNewlyAddedPoloSize && rawQty <= 0 && existingHasStock) ? 5 : Math.max(0, rawQty);
+        } else {
+          isEnabled = typeof v.sizeEnabled?.[s] !== "undefined"
+            ? Boolean(v.sizeEnabled[s])
+            : (polo ? true : variantSizes.includes(s));
+          qty = isEnabled ? Math.max(0, Number(v.sizeStock?.[s] ?? (p.sizeStock?.[s] ?? 0))) : 0;
+        }
         sizeEnabled[s] = isEnabled;
-        const qty = isEnabled ? Math.max(0, Number(v.sizeStock?.[s] || (p.sizeStock?.[s] ?? 0))) : 0;
         sizeStock[s] = qty;
         sizeSkus[s] = v.sizeSkus?.[s] || `${vSku}-${s}`;
         if (isEnabled) variantStock += qty;
       });
+      const finalSizes = polo ? [...POLO_SIZES] : variantSizes;
 
       const isDefault = Boolean(v.isDefault);
       if (isDefault) hasDefault = true;
@@ -76,11 +108,12 @@ export function normalizeProduct(product) {
         priceOverride: v.priceOverride ? Number(v.priceOverride) : null,
         mrpOverride: v.mrpOverride ? Number(v.mrpOverride) : null,
         titleOverride: v.titleOverride || null,
+        badgeOverride: v.badgeOverride ? String(v.badgeOverride).trim() : null,
         primaryImage: vPrimaryImage,
         image: vPrimaryImage,
         images: vImages.length ? vImages : [vPrimaryImage],
         video: v.video || "",
-        sizes: variantSizes,
+        sizes: finalSizes,
         sizeStock,
         sizeSkus,
         sizeEnabled,
@@ -120,10 +153,17 @@ export function normalizeProduct(product) {
   const sizeEnabled = {};
   let totalStock = 0;
 
-  DEFAULT_SIZES.forEach(s => {
-    const isEnabled = baseSizes.includes(s);
+  const hasLegacyExtendedPoloSizes = polo && ["2XL", "3XL", "5XL"].some(
+    sz => typeof p.sizeStock?.[sz] !== "undefined" || (Array.isArray(p.sizes) && p.sizes.includes(sz))
+  );
+  const legacyHasStock = Object.values(p.sizeStock || {}).some(q => Number(q || 0) > 0) || Number(p.stock || 0) > 0;
+
+  sizeCatalog.forEach(s => {
+    const isEnabled = polo ? true : baseSizes.includes(s);
     sizeEnabled[s] = isEnabled;
-    const qty = isEnabled ? Math.max(0, Number(p.sizeStock?.[s] || 0)) : 0;
+    const rawQty = Number(p.sizeStock?.[s] || 0);
+    const isNewlyAddedPoloSize = polo && !hasLegacyExtendedPoloSizes && ["XS", "2XL", "3XL", "5XL"].includes(s);
+    const qty = isEnabled ? ((isNewlyAddedPoloSize && rawQty <= 0 && legacyHasStock) ? 5 : Math.max(0, rawQty)) : 0;
     sizeStock[s] = qty;
     sizeSkus[s] = `${sku}-${s}`;
     if (isEnabled) totalStock += qty;
@@ -145,6 +185,7 @@ export function normalizeProduct(product) {
     priceOverride: null,
     mrpOverride: null,
     titleOverride: null,
+    badgeOverride: null,
     primaryImage,
     image: primaryImage,
     images: legacyImages.length ? legacyImages : [primaryImage],
@@ -171,17 +212,22 @@ export function normalizeProduct(product) {
 /**
  * Creates a brand new default empty variant template for the admin form.
  */
-export function createEmptyVariant(productId = 0, index = 0, defaultColor = { name: "Off White", hex: "#F2E9DA" }) {
+export function createEmptyVariant(productId = 0, index = 0, defaultColor = { name: "Off White", hex: "#F2E9DA" }, isPolo = false) {
   const vId = generateVariantId();
   const slug = slugify(defaultColor.name);
   const sku = `ENY-${productId || "NEW"}-${slug.toUpperCase() || "VAR"}`;
 
-  const sizeStock = { XS: 0, S: 5, M: 10, L: 10, XL: 5, XXL: 0 };
+  const sizeCatalog = isPolo ? POLO_SIZES : DEFAULT_SIZES;
+  const sizeStock = isPolo
+    ? { XS: 5, S: 5, M: 10, L: 10, XL: 5, "2XL": 5, "3XL": 5, "5XL": 5 }
+    : { XS: 0, S: 5, M: 10, L: 10, XL: 5, XXL: 0 };
   const sizeSkus = {};
-  const sizeEnabled = { XS: false, S: true, M: true, L: true, XL: true, XXL: false };
+  const sizeEnabled = isPolo
+    ? { XS: true, S: true, M: true, L: true, XL: true, "2XL": true, "3XL": true, "5XL": true }
+    : { XS: false, S: true, M: true, L: true, XL: true, XXL: false };
   let stock = 0;
 
-  DEFAULT_SIZES.forEach(s => {
+  sizeCatalog.forEach(s => {
     sizeSkus[s] = `${sku}-${s}`;
     if (sizeEnabled[s]) stock += (sizeStock[s] || 0);
   });
@@ -197,11 +243,12 @@ export function createEmptyVariant(productId = 0, index = 0, defaultColor = { na
     priceOverride: null,
     mrpOverride: null,
     titleOverride: null,
+    badgeOverride: null,
     primaryImage: "",
     image: "",
     images: [""],
     video: "",
-    sizes: ["S", "M", "L", "XL"],
+    sizes: isPolo ? [...POLO_SIZES] : ["S", "M", "L", "XL"],
     sizeStock,
     sizeSkus,
     sizeEnabled,
@@ -300,6 +347,7 @@ export function flattenProductsForStorefront(products = []) {
       colorHex: v.colorHex,
       slug: v.slug,
       primaryImage: v.primaryImage,
+      badgeOverride: v.badgeOverride ? String(v.badgeOverride).trim() : null,
       isDefault: Boolean(v.isDefault)
     }));
 
@@ -307,6 +355,7 @@ export function flattenProductsForStorefront(products = []) {
       const effectivePrice = v.priceOverride ? Number(v.priceOverride) : p.price;
       const effectiveMrp = v.mrpOverride ? Number(v.mrpOverride) : p.oldPrice;
       const title = v.titleOverride || (activeVariants.length > 1 ? `${p.name} — ${v.colorName}` : p.name);
+      const effectiveBadge = v.badgeOverride ? String(v.badgeOverride).trim() : p.badge;
 
       cards.push({
         // Card identifiers
@@ -325,7 +374,8 @@ export function flattenProductsForStorefront(products = []) {
         colorHex: v.colorHex,
         colorFamily: v.colorFamily || v.colorName,
         category: p.category,
-        badge: p.badge,
+        badge: effectiveBadge,
+        parentBadge: p.badge,
         description: p.description,
 
         // Media
@@ -376,7 +426,8 @@ export function duplicateVariant(sourceVariant, allVariants = [], copyImages = f
   const sizeSkus = {};
   const sizeEnabled = { ...(sourceVariant.sizeEnabled || {}) };
 
-  DEFAULT_SIZES.forEach(s => {
+  const sizeCatalog = (sourceVariant?.sizes || []).some(sz => ["2XL", "3XL", "5XL"].includes(sz)) ? POLO_SIZES : DEFAULT_SIZES;
+  sizeCatalog.forEach(s => {
     sizeStock[s] = 0; // Reset quantities to 0 by default per spec #7
     sizeSkus[s] = `${sku}-${s}`;
   });

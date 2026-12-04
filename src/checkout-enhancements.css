@@ -661,6 +661,18 @@
   line-height: 1.25 !important;
 }
 
+.pdp-offers-auto-note {
+  margin-top: 10px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(223, 184, 133, 0.18) !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: #e6c69c !important;
+}
+
 .pdp-color-section-v5 {
   margin: 0 0 20px !important;
   padding: 0 !important;
@@ -860,7 +872,7 @@
 
 .quick-size-options {
   display: grid !important;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)) !important;
   gap: 8px !important;
   margin-bottom: 14px !important;
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import {
   ArrowRight,
   Search,
@@ -85,7 +85,7 @@ import "./customize-studio.css";
 import "./checkout-enhancements.css";
 import { getDynamicGarmentImage } from "./utils/garmentColorEngine";
 import AdminColorVariants from "./components/AdminColorVariants";
-import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify, DEFAULT_SIZES } from "./utils/variantHelpers";
+import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify, DEFAULT_SIZES, POLO_SIZES, isPoloProduct } from "./utils/variantHelpers";
 
 let globalProductsCache = (() => {
   try {
@@ -602,6 +602,7 @@ function ProductCard({ product }) {
   const displayTitle = currentVariant?.colorName && swatches.length > 1
     ? `${product.baseName || product.name.split(" — ")[0]} — ${currentVariant.colorName}`
     : product.name;
+  const currentBadge = (fullVariant?.badgeOverride || currentVariant?.badgeOverride || product.parentBadge || product.badge || "").trim();
 
   const add = (e) => {
     if (e) {
@@ -635,8 +636,8 @@ function ProductCard({ product }) {
     >
       <div className="product-image">
         {!isComingSoon ? (
-          <span className={`product-badge ${isBestSellerBadge(product.badge) ? "is-bestseller" : ""}`}>
-            {product.badge ? formatBadgeDisplay(product.badge) : "NEW"}
+          <span className={`product-badge ${isBestSellerBadge(currentBadge) ? "is-bestseller" : ""}`}>
+            {currentBadge ? formatBadgeDisplay(currentBadge) : "NEW"}
           </span>
         ) : (
           <span className="product-stock-badge coming-soon">COMING SOON</span>
@@ -1077,7 +1078,10 @@ function Home() {
                 { value: "M", label: "M" },
                 { value: "L", label: "L" },
                 { value: "XL", label: "XL" },
-                { value: "XXL", label: "XXL" }
+                { value: "XXL", label: "XXL" },
+                { value: "2XL", label: "2XL" },
+                { value: "3XL", label: "3XL" },
+                { value: "5XL", label: "5XL" }
               ]}
               className="drop-filter-dropdown"
             />
@@ -1451,7 +1455,10 @@ function Shop() {
               { value: "M", label: "Size M" },
               { value: "L", label: "Size L" },
               { value: "XL", label: "Size XL" },
-              { value: "XXL", label: "Size XXL" }
+              { value: "XXL", label: "Size XXL" },
+              { value: "2XL", label: "Size 2XL" },
+              { value: "3XL", label: "Size 3XL" },
+              { value: "5XL", label: "Size 5XL" }
             ]}
             onChange={setSelectedSize}
           />
@@ -2139,7 +2146,11 @@ function ProductPage() {
     setZoomImage(null);
     const availableSizes = activeVariant?.sizes || product?.sizes;
     if (availableSizes && availableSizes.length > 0) {
-      setSize(availableSizes[0]);
+      const firstInStock = availableSizes.find(s =>
+        activeVariant?.sizeEnabled?.[s] !== false &&
+        Number(activeVariant?.sizeStock?.[s] ?? product?.sizeStock?.[s] ?? 1) > 0
+      );
+      setSize(firstInStock || availableSizes[0]);
     } else {
       setSize("M");
     }
@@ -2322,7 +2333,10 @@ function ProductPage() {
     );
   }
 
-  const sizes = activeVariant?.sizes || (Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ["S", "M", "L", "XL", "XXL"]);
+  const sizes = activeVariant?.sizes?.length
+    ? activeVariant.sizes
+    : (Array.isArray(product.sizes) && product.sizes.length ? product.sizes : (isPolo ? POLO_SIZES : ["S", "M", "L", "XL", "XXL"]));
+  const effectiveBadge = (activeVariant?.badgeOverride ? String(activeVariant.badgeOverride).trim() : "") || product.badge;
   const categoryLabel = String(product.category || "Oversized").toUpperCase();
   const isOversized = String(product.category || "").toLowerCase() === "oversized" || /oversized/i.test(product.name || "");
   const priceDisplay = effectivePrice.toLocaleString("en-IN");
@@ -2342,9 +2356,9 @@ function ProductPage() {
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
-              {(product.badge || isComingSoon) && (
-                <span className={`pdp-top-badge ${isBestSellerBadge(product.badge) && !isComingSoon ? "is-bestseller" : ""}`}>
-                  {isComingSoon ? "COMING SOON" : formatBadgeDisplay(product.badge)}
+              {(effectiveBadge || isComingSoon) && (
+                <span className={`pdp-top-badge ${isBestSellerBadge(effectiveBadge) && !isComingSoon ? "is-bestseller" : ""}`}>
+                  {isComingSoon ? "COMING SOON" : formatBadgeDisplay(effectiveBadge)}
                 </span>
               )}
               {activeMedia?.type === "video" ? (
@@ -2449,9 +2463,9 @@ function ProductPage() {
         </section>
 
         <section className="product-details pdp-details-v4 pdp-details-v5">
-          {product.badge && !isComingSoon && (
-            <div className={`pdp-eyebrow-badge ${isBestSellerBadge(product.badge) ? "is-bestseller" : ""}`}>
-              {formatBadgeDisplay(product.badge)}
+          {effectiveBadge && !isComingSoon && (
+            <div className={`pdp-eyebrow-badge ${isBestSellerBadge(effectiveBadge) ? "is-bestseller" : ""}`}>
+              {formatBadgeDisplay(effectiveBadge)}
             </div>
           )}
           <div className="pdp-title-row">
@@ -2587,6 +2601,9 @@ function ProductPage() {
                 <span className="pdp-offer-bold">Buy 3</span>
                 <span className="pdp-offer-sub">Get 15% Off</span>
               </div>
+            </div>
+            <div className="pdp-offers-auto-note">
+              Auto applied on checkout
             </div>
           </div>
 
@@ -2873,7 +2890,7 @@ function ProductPage() {
 
 function Auth({ register = false }) {
   const nav = useNavigate();
-  const initialAuthForm = { name: "", email: "", phone: "", password: "", whatsappOptIn: false, emailOptIn: true };
+  const initialAuthForm = { name: "", email: "", phone: "", password: "", whatsappOptIn: true, emailOptIn: true };
   const [form, setForm] = useState(initialAuthForm);
   const [otp, setOtp] = useState({ email: "" });
   const [challengeId, setChallengeId] = useState("");
@@ -3862,7 +3879,7 @@ function Checkout() {
   }, [checkoutItems]);
   const totalQty = checkoutItems.reduce((s, i) => s + (Number(i.qty) || 0), 0);
   const qtyDiscountPct = totalQty >= 3 ? 0.15 : (totalQty >= 2 ? 0.10 : 0);
-  const buy2Discount = (!appliedCoupon && qtyDiscountPct > 0) ? Math.round(checkoutSubtotal * qtyDiscountPct) : 0;
+  const buy2Discount = qtyDiscountPct > 0 ? Math.round(checkoutSubtotal * qtyDiscountPct) : 0;
   const isFreeShipping = true;
   const shippingFee = 0;
   const couponDiscountVal = Number(appliedCoupon?.discount || 0);
@@ -4416,6 +4433,11 @@ function Checkout() {
 
   const renderCheckoutItem = (i) => {
     const productObj = products?.find((p) => String(p.id) === String(i.id));
+    const variantObj = productObj?.colorVariants?.find((v) => String(v.id) === String(i.variantId) || v.slug === i.variantSlug);
+    const checkoutItemSizes = variantObj?.sizes?.length
+      ? variantObj.sizes
+      : (productObj?.sizes?.length ? productObj.sizes : (isPoloProduct(productObj || i) ? POLO_SIZES : ["S", "M", "L", "XL", "XXL"]));
+    const checkoutItemSizeStock = variantObj?.sizeStock || productObj?.sizeStock || {};
     const stockCount = typeof productObj?.stock === "number" ? productObj.stock : (typeof i.stock === "number" ? i.stock : null);
     const isLowStock = stockCount !== null && stockCount < 6;
     const isOverStock = stockCount !== null && i.qty > stockCount;
@@ -4437,8 +4459,8 @@ function Checkout() {
           <div className="checkout-item-meta">
             <CartSizeDropdown
               currentSize={i.size}
-              availableSizes={productObj?.sizes && productObj.sizes.length ? productObj.sizes : ["S", "M", "L", "XL", "XXL"]}
-              sizeStock={productObj?.sizeStock || {}}
+              availableSizes={checkoutItemSizes}
+              sizeStock={checkoutItemSizeStock}
               onSelect={(newSize) => updateSize(i.key, newSize)}
             />
             {Number(i.qty) > 1 && (
@@ -5183,7 +5205,7 @@ function OrderDetails() {
               <div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div>
               <div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>
               {Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}
-              {Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}
+              {getOrderCouponDiscount(order) > 0 && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{getOrderCouponDiscount(order).toLocaleString("en-IN")}</b></div>}
               {Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}
               <hr />
               <div className="grand"><span>ATTEMPT TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>
@@ -5272,7 +5294,7 @@ function OrderDetails() {
               <div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div>
               <div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>
               {Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}
-              {Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}
+              {getOrderCouponDiscount(order) > 0 && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{getOrderCouponDiscount(order).toLocaleString("en-IN")}</b></div>}
               {Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}
               <hr />
               <div className="grand"><span>ATTEMPT TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>
@@ -5358,7 +5380,7 @@ function OrderDetails() {
         <div className="order-panel"><div className="panel-head"><h2>DELIVERY ADDRESS</h2><MapPin size={18} /></div><div className="delivery-address"><b>{order.customer?.name}</b><p>{order.customer?.address}</p><p>{order.customer?.city}, {order.customer?.state} — {order.customer?.pincode}</p><p>{order.customer?.phone}</p></div></div>
       </section>
       <aside className="order-detail-side">
-        <div className="order-panel price-panel"><div className="panel-head"><h2>PRICE DETAILS</h2></div><div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div><div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>{Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}{Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}{Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}{Number(order.codFee || 0) > 0 && <div><span>COD fee</span><b style={{ color: "#e6c69c" }}>+₹{Number(order.codFee).toLocaleString("en-IN")}</b></div>}<hr /><div className="grand"><span>ORDER TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>{(order.paymentPlan === "cod_advance" || order.paymentPlan === "partial" || Number(order.advancePaid || 0) > 0 && order.paymentMethod === "cod") ? (<><div><span>Payment method</span><b>Partial Payment (30% Advance)</b></div><div><span>Advance paid online (30%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || 0).toLocaleString("en-IN")}</b></div>{Number(order.balancePaid || 0) > 0 && <div><span>Remaining balance paid (70%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.balancePaid || 0).toLocaleString("en-IN")}</b></div>}<div><span>Balance due before dispatch</span><b style={{ color: balanceDue > 0 ? "#fbbf24" : "#4ade80" }}>{balanceDue > 0 ? `₹${balanceDue.toLocaleString("en-IN")}` : "₹0 (Fully Paid)"}</b></div></>) : order.paymentMethod === "cod" ? (<><div><span>Payment method</span><b>Cash on Delivery (COD)</b></div><div><span>Payable on delivery</span><b style={{ color: order.paymentStatus === "paid" ? "#4ade80" : "#e6c69c" }}>{order.paymentStatus === "paid" ? "₹0 (Paid on Delivery)" : `₹${Number(order.total || 0).toLocaleString("en-IN")}`}</b></div></>) : (<><div><span>Payment method</span><b>Online Payment (100% Prepaid)</b></div><div><span>Amount paid online</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || order.total || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due on delivery</span><b style={{ color: "#4ade80" }}>₹0 (Fully Paid)</b></div></>)}<p className="payment-meta">Payment: {order.paymentMethod === "cod" ? ((order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? "30% ADVANCE" : "CASH ON DELIVERY") : String(order.paymentMethod || "online").toUpperCase()} · {String(order.paymentStatus || "").replace(/_/g, " ").toUpperCase()}</p>{hasPartialBalanceDue && <button className="btn primary full" disabled={actionBusy} onClick={payBalance}>{actionBusy ? "PROCESSING..." : `PAY REMAINING ₹${balanceDue.toLocaleString("en-IN")}`}</button>}</div>
+        <div className="order-panel price-panel"><div className="panel-head"><h2>PRICE DETAILS</h2></div><div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div><div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>{Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}{getOrderCouponDiscount(order) > 0 && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{getOrderCouponDiscount(order).toLocaleString("en-IN")}</b></div>}{Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}{Number(order.codFee || 0) > 0 && <div><span>COD fee</span><b style={{ color: "#e6c69c" }}>+₹{Number(order.codFee).toLocaleString("en-IN")}</b></div>}<hr /><div className="grand"><span>ORDER TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>{(order.paymentPlan === "cod_advance" || order.paymentPlan === "partial" || Number(order.advancePaid || 0) > 0 && order.paymentMethod === "cod") ? (<><div><span>Payment method</span><b>Partial Payment (30% Advance)</b></div><div><span>Advance paid online (30%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || 0).toLocaleString("en-IN")}</b></div>{Number(order.balancePaid || 0) > 0 && <div><span>Remaining balance paid (70%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.balancePaid || 0).toLocaleString("en-IN")}</b></div>}<div><span>Balance due before dispatch</span><b style={{ color: balanceDue > 0 ? "#fbbf24" : "#4ade80" }}>{balanceDue > 0 ? `₹${balanceDue.toLocaleString("en-IN")}` : "₹0 (Fully Paid)"}</b></div></>) : order.paymentMethod === "cod" ? (<><div><span>Payment method</span><b>Cash on Delivery (COD)</b></div><div><span>Payable on delivery</span><b style={{ color: order.paymentStatus === "paid" ? "#4ade80" : "#e6c69c" }}>{order.paymentStatus === "paid" ? "₹0 (Paid on Delivery)" : `₹${Number(order.total || 0).toLocaleString("en-IN")}`}</b></div></>) : (<><div><span>Payment method</span><b>Online Payment (100% Prepaid)</b></div><div><span>Amount paid online</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || order.total || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due on delivery</span><b style={{ color: "#4ade80" }}>₹0 (Fully Paid)</b></div></>)}<p className="payment-meta">Payment: {order.paymentMethod === "cod" ? ((order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? "30% ADVANCE" : "CASH ON DELIVERY") : String(order.paymentMethod || "online").toUpperCase()} · {String(order.paymentStatus || "").replace(/_/g, " ").toUpperCase()}</p>{hasPartialBalanceDue && <button className="btn primary full" disabled={actionBusy} onClick={payBalance}>{actionBusy ? "PROCESSING..." : `PAY REMAINING ₹${balanceDue.toLocaleString("en-IN")}`}</button>}</div>
         <div className="order-panel delivery-summary"><div className="panel-head"><h2>DELIVERY</h2><CalendarDays size={18} /></div><b>{deliveryDate ? formatDate(deliveryDate) : "To be confirmed"}</b><p className="muted">Standard delivery</p></div>
         <div className="order-actions-panel">{hasAuthToken ? (!cancelled && <><button className="btn primary full" disabled={actionBusy || shipped} onClick={cancelOrder}>{shipped ? "CANCELLATION CLOSED" : actionBusy ? "PROCESSING..." : "CANCEL ORDER"}</button><p className="action-note">{shipped ? "This order is already packed and can no longer be cancelled." : "Cancellation is available until the order is packed."}</p></>) : (<><Link className="btn primary full" to="/login" onClick={() => sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`)}>LOGIN TO MANAGE ORDER</Link><p className="action-note">Sign in to cancel your order or rate delivered items.</p></>)}<Link className="btn outline full" to="/shop">CONTINUE SHOPPING</Link></div>
       </aside>
@@ -5443,6 +5465,14 @@ function OrderDetails() {
       }}
     />
   </main>
+}
+
+function getOrderCouponDiscount(order) {
+  if (!order) return 0;
+  if (order.couponDiscount !== undefined && order.couponDiscount !== null) {
+    return Number(order.couponDiscount) || 0;
+  }
+  return order.couponCode && !Number(order.buy2Discount || 0) ? (Number(order.discount) || 0) : 0;
 }
 
 function OrderSuccess() {
@@ -5673,10 +5703,10 @@ function OrderSuccess() {
                   <b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b>
                 </div>
               )}
-              {Number(order.discount || 0) > 0 && !order.buy2Discount && (
+              {getOrderCouponDiscount(order) > 0 && (
                 <div className="order-success-calc-row discount-row">
                   <span>Coupon Discount ({order.couponCode})</span>
-                  <b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b>
+                  <b className="discount-green">−₹{getOrderCouponDiscount(order).toLocaleString("en-IN")}</b>
                 </div>
               )}
               {Number(order.fullPaymentDiscount || 0) > 0 && (
@@ -5945,7 +5975,10 @@ function Cart() {
             <div className="cart-items">
               {cart.map((i) => {
                 const prod = products?.find(p => String(p.id) === String(i.id));
-                const availableSizes = prod?.sizes && prod.sizes.length ? prod.sizes : ["S", "M", "L", "XL", "XXL"];
+                const cartVariant = prod?.colorVariants?.find(v => String(v.id) === String(i.variantId) || v.slug === i.variantSlug);
+                const availableSizes = cartVariant?.sizes?.length
+                  ? cartVariant.sizes
+                  : (prod?.sizes?.length ? prod.sizes : (isPoloProduct(prod || i) ? POLO_SIZES : ["S", "M", "L", "XL", "XXL"]));
                 const isItemSelected = i.selected !== false;
                 const isCustomItem = Boolean(i.isCustom || String(i.id || "").startsWith("custom-"));
                 const targetProductId = i.parentId || i.id;
@@ -5979,7 +6012,7 @@ function Cart() {
                         <CartSizeDropdown
                           currentSize={i.size}
                           availableSizes={availableSizes}
-                          sizeStock={prod?.sizeStock || {}}
+                          sizeStock={cartVariant?.sizeStock || prod?.sizeStock || {}}
                           onSelect={(newSize) => updateSize(i.key, newSize)}
                         />
                       </div>
@@ -6114,7 +6147,7 @@ function Account() {
   const [profileForm, setProfileForm] = useState({
     name: cachedUser?.name || "",
     phone: cachedUser?.phone || "",
-    whatsappOptIn: Boolean(cachedUser?.whatsappOptIn),
+    whatsappOptIn: cachedUser?.whatsappOptIn !== false,
     emailOptIn: cachedUser?.emailOptIn !== false
   });
 
@@ -6182,7 +6215,7 @@ function Account() {
         setProfileForm({
           name: accountUser.name || "",
           phone: accountUser.phone || "",
-          whatsappOptIn: Boolean(accountUser.whatsappOptIn),
+          whatsappOptIn: accountUser.whatsappOptIn !== false,
           emailOptIn: accountUser.emailOptIn !== false
         });
       }
@@ -6264,7 +6297,7 @@ function Account() {
         })
       });
       setUser(updated);
-      setProfileForm({ name: updated.name || "", phone: updated.phone || "", whatsappOptIn: Boolean(updated.whatsappOptIn), emailOptIn: updated.emailOptIn !== false });
+      setProfileForm({ name: updated.name || "", phone: updated.phone || "", whatsappOptIn: updated.whatsappOptIn !== false, emailOptIn: updated.emailOptIn !== false });
       setProfileEditing(false);
       setProfileMessageType("success");
       setProfileMessage("Profile updated successfully.");
@@ -6912,11 +6945,11 @@ function Account() {
           )}
 
           <div className="profile-preferences">
-            <span className={user.whatsappOptIn ? "on" : ""}>
-              WHATSAPP {user.whatsappOptIn ? "ON" : "OFF"}
+            <span className={user.whatsappOptIn !== false ? "on" : ""}>
+              WHATSAPP {user.whatsappOptIn !== false ? "ON" : "OFF"}
             </span>
-            <span className={user.emailOptIn ? "on" : ""}>
-              EMAIL {user.emailOptIn ? "ON" : "OFF"}
+            <span className={user.emailOptIn !== false ? "on" : ""}>
+              EMAIL {user.emailOptIn !== false ? "ON" : "OFF"}
             </span>
           </div>
 
@@ -11710,9 +11743,7 @@ function AdminCustomDesigns({ notify }) {
                     type="button"
                     disabled={saving}
                     className={`admin-step-btn ${isCurrent ? "current" : isDone ? "done" : ""}`}
-                    onClick={() => { setStatus(key); saveDesignUpdate(key, false); }}
                   >
-                    <small>{idx + 1}</small>
                     <span>{label}</span>
                   </button>
                 );
@@ -12349,6 +12380,13 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
     const isCancelled = String(order.status || "").toLowerCase() === "cancelled";
     const paidAmount = getAdminOrderPaid(order);
     const balanceDue = getAdminOrderBalanceDue(order);
+    const totalUnits = items.reduce((s, item) => s + (Number(item.qty) || 0), 0);
+    const promoDiscount = Number(order.buy2Discount || 0);
+    const couponDiscountVal = getOrderCouponDiscount(order);
+    const otherDiscount = Math.max(0, Number(order.discount || 0) - promoDiscount - couponDiscountVal);
+    const prepaidDiscount = Number(order.fullPaymentDiscount || 0);
+    const codFeeVal = Number(order.codFee || 0);
+    const shippingVal = Number(order.shipping || 0);
     const waPhone = formatAdminWaPhone(customer.phone);
     const stepStages = [
       ["confirmed", "Confirmed"],
@@ -12480,7 +12518,16 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
         </div>
       </section>
       <section className="admin-order-card admin-order-items"><p className="eyebrow">ITEMS IN THIS ORDER</p><div className="admin-order-item-list">{items.length ? items.map((item, i) => <div className="admin-order-item" key={`${item.productId || item.name}-${i}`}><div className="admin-order-item-image">{item.image ? <img src={normalizeImageUrl(item.image) || item.image} alt={item.name || "Ordered product"} /> : <span>ENYTM</span>}</div><div className="admin-order-item-name"><strong>{item.name || "Product"}</strong><span>{item.category || "Apparel"}{item.size ? ` · Size ${item.size}` : ""}{item.color ? ` · ${item.color}` : ""}</span><small>Qty: {Number(item.qty || 1)}</small></div><div className="admin-order-item-price"><span>{money(item.price)} each</span><strong>{money(Number(item.price || 0) * Number(item.qty || 1))}</strong></div></div>) : <p className="admin-order-muted">No product line items were saved with this order.</p>}</div>
-        <div className="admin-order-totals">{field("Subtotal", money(order.subtotal))}{field("Discount", money(order.discount))}{field("Shipping", Number(order.shipping || 0) ? money(order.shipping) : "Free")}{field("Order total", money(order.total))}</div></section>
+        <div className="admin-order-totals">
+          {field("Subtotal", money(order.subtotal))}
+          {promoDiscount > 0 ? field(`Promotional Discount (${totalUnits >= 3 ? "Buy 3 · 15% Off" : totalUnits >= 2 ? "Buy 2 · 10% Off" : "Volume Offer"})`, <span className="discount-green">−{money(promoDiscount)}</span>) : null}
+          {couponDiscountVal > 0 ? field(`Coupon (${order.couponCode || "Applied"})`, <span className="discount-green">−{money(couponDiscountVal)}</span>) : null}
+          {otherDiscount > 0 ? field("Discount", <span className="discount-green">−{money(otherDiscount)}</span>) : null}
+          {prepaidDiscount > 0 ? field("Online Payment Discount (5% Off)", <span className="discount-green">−{money(prepaidDiscount)}</span>) : null}
+          {codFeeVal > 0 ? field("COD Handling Fee", <span style={{ color: "#e6c69c" }}>+{money(codFeeVal)}</span>) : null}
+          {field("Shipping", shippingVal > 0 ? money(shippingVal) : <span className="discount-green">Free</span>)}
+          {field("Order total", money(order.total))}
+        </div></section>
       <p className="admin-order-note">Details are shown from the order record saved by your store. Fields that were not collected at checkout appear as “—”.</p>
     </section>;
   }
@@ -12656,7 +12703,7 @@ function AdminCustomers({ customers, orders, notify }) {
     downloadAdminCsv(
       "enytm-customers.csv",
       ["Name", "Email", "Phone", "Orders", "Total Paid", "Wallet Balance", "Joined Date", "WhatsApp Opt-In", "Email Opt-In"],
-      rows.map(c => [c.name, c.email, c.phone, c.orderCount, c.totalPaid, Number(c.walletBalance || 0), c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-IN") : "", c.whatsappOptIn ? "ON" : "OFF", c.emailOptIn ? "ON" : "OFF"])
+      rows.map(c => [c.name, c.email, c.phone, c.orderCount, c.totalPaid, Number(c.walletBalance || 0), c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-IN") : "", c.whatsappOptIn !== false ? "ON" : "OFF", c.emailOptIn !== false ? "ON" : "OFF"])
     );
     notify?.(`Exported ${rows.length} customers to CSV.`);
   };
@@ -12699,8 +12746,8 @@ function AdminCustomers({ customers, orders, notify }) {
                 <td className="val-green">{formatAdminMoney(c.totalPaid)}</td>
                 <td className={Number(c.walletBalance || 0) > 0 ? "val-gold" : "admin-muted-cell"}>{formatAdminMoney(c.walletBalance || 0)}</td>
                 <td>{c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-IN") : "—"}</td>
-                <td><span className={`admin-status-chip ${c.whatsappOptIn ? "pay-paid" : ""}`}>{c.whatsappOptIn ? "ON" : "OFF"}</span></td>
-                <td><span className={`admin-status-chip ${c.emailOptIn ? "pay-paid" : ""}`}>{c.emailOptIn ? "ON" : "OFF"}</span></td>
+                <td><span className={`admin-status-chip ${c.whatsappOptIn !== false ? "pay-paid" : ""}`}>{c.whatsappOptIn !== false ? "ON" : "OFF"}</span></td>
+                <td><span className={`admin-status-chip ${c.emailOptIn !== false ? "pay-paid" : ""}`}>{c.emailOptIn !== false ? "ON" : "OFF"}</span></td>
               </tr>
             ))}
           </tbody>
@@ -13274,7 +13321,7 @@ function AdminProducts({ products, reload }) {
                     setIsAddingNewCategory(true);
                     setNewCategoryName("");
                   } else {
-                    setP(curr => ({ ...curr, category: val }));
+                    setP(curr => normalizeProduct({ ...curr, category: val }));
                   }
                 }}
               >
@@ -13686,6 +13733,11 @@ function AdminProducts({ products, reload }) {
                                         DEF
                                       </span>
                                     )}
+                                    {(v.badgeOverride || product.badge) && (
+                                      <span style={{ fontSize: "8px", background: v.badgeOverride ? "#241d12" : "#1a1a1a", color: v.badgeOverride ? "#e6c69c" : "#888", border: `1px solid ${v.badgeOverride ? "rgba(197,179,152,0.45)" : "#333"}`, padding: "1px 4px", fontWeight: "700", borderRadius: "1px" }}>
+                                        {String(v.badgeOverride || product.badge).toUpperCase()}
+                                      </span>
+                                    )}
                                   </div>
 
                                   {/* SKU */}
@@ -13702,8 +13754,9 @@ function AdminProducts({ products, reload }) {
 
                                   {/* SIZE-WISE STOCK */}
                                   <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                                    {(DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).map(s => {
-                                      const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]).includes(s);
+                                    {((isPoloProduct(product) ? POLO_SIZES : (DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]))).map(s => {
+                                      const fallbackSizes = isPoloProduct(product) ? POLO_SIZES : (DEFAULT_SIZES || ["XS", "S", "M", "L", "XL", "XXL"]);
+                                      const isEnabled = v.sizeEnabled?.[s] !== false && (v.sizes || fallbackSizes).includes(s);
                                       const qty = v.sizeStock?.[s] || 0;
                                       if (!isEnabled) return null;
                                       return (
@@ -13913,7 +13966,106 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-function ScrollToTopOnRouteChange() { const route = useLocation(); useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "auto" }); }, [route.pathname, route.search]); return null; }
+const ENYTM_SCROLL_STORE_KEY = "enytm-scroll-positions";
+const enytmScrollMemory = new Map();
+
+function readSavedScrollPosition(key, fallbackKey) {
+  if (enytmScrollMemory.has(key)) return enytmScrollMemory.get(key);
+  if (enytmScrollMemory.has(fallbackKey)) return enytmScrollMemory.get(fallbackKey);
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(ENYTM_SCROLL_STORE_KEY) || "{}");
+    if (typeof parsed[key] === "number") return parsed[key];
+    if (typeof parsed[fallbackKey] === "number") return parsed[fallbackKey];
+  } catch { }
+  return null;
+}
+
+function writeSavedScrollPosition(key, fallbackKey, y) {
+  const safeY = Math.max(0, Math.round(Number(y) || 0));
+  enytmScrollMemory.set(key, safeY);
+  enytmScrollMemory.set(fallbackKey, safeY);
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(ENYTM_SCROLL_STORE_KEY) || "{}");
+    parsed[key] = safeY;
+    parsed[fallbackKey] = safeY;
+    const entries = Object.entries(parsed);
+    const trimmed = entries.length > 60 ? Object.fromEntries(entries.slice(-40)) : parsed;
+    sessionStorage.setItem(ENYTM_SCROLL_STORE_KEY, JSON.stringify(trimmed));
+  } catch { }
+}
+
+function ScrollToTopOnRouteChange() {
+  const route = useLocation();
+  const navigationType = useNavigationType();
+  const restoringRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+
+  useEffect(() => {
+    const routeKey = route.key || `${route.pathname}${route.search}`;
+    const fallbackKey = `${route.pathname}${route.search}`;
+    let rafId = 0;
+    let cancelTimer = 0;
+
+    const stopRestoring = () => {
+      restoringRef.current = false;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (cancelTimer) window.clearTimeout(cancelTimer);
+    };
+
+    if (navigationType === "POP") {
+      const savedY = readSavedScrollPosition(routeKey, fallbackKey);
+      if (typeof savedY === "number" && savedY > 0) {
+        restoringRef.current = true;
+        const startedAt = Date.now();
+        const attemptRestore = () => {
+          if (!restoringRef.current) return;
+          window.scrollTo({ top: savedY, left: 0, behavior: "auto" });
+          const settled = Math.abs(window.scrollY - savedY) <= 2;
+          if (settled && Date.now() - startedAt > 120) {
+            stopRestoring();
+            return;
+          }
+          if (Date.now() - startedAt < 500) {
+            rafId = window.requestAnimationFrame(attemptRestore);
+          } else {
+            stopRestoring();
+          }
+        };
+        attemptRestore();
+        cancelTimer = window.setTimeout(stopRestoring, 550);
+        window.addEventListener("wheel", stopRestoring, { passive: true, once: true });
+        window.addEventListener("touchstart", stopRestoring, { passive: true, once: true });
+        window.addEventListener("pointerdown", stopRestoring, { passive: true, once: true });
+      }
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+
+    const saveCurrentScroll = () => {
+      if (restoringRef.current) return;
+      writeSavedScrollPosition(routeKey, fallbackKey, window.scrollY || window.pageYOffset || 0);
+    };
+
+    window.addEventListener("scroll", saveCurrentScroll, { passive: true });
+    window.addEventListener("pagehide", saveCurrentScroll);
+
+    return () => {
+      stopRestoring();
+      window.removeEventListener("wheel", stopRestoring);
+      window.removeEventListener("touchstart", stopRestoring);
+      window.removeEventListener("pointerdown", stopRestoring);
+      window.removeEventListener("scroll", saveCurrentScroll);
+      window.removeEventListener("pagehide", saveCurrentScroll);
+    };
+  }, [route.key, route.pathname, route.search, navigationType]);
+
+  return null;
+}
 function App() {
   const [search, setSearch] = useState(false);
   const route = useLocation();

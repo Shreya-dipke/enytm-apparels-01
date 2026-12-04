@@ -3,7 +3,7 @@
 
 import React, { useState } from "react";
 import { Plus, Trash2, Copy, ChevronDown, ChevronUp, Image, Video, Check, Eye, EyeOff, Star, AlertCircle } from "lucide-react";
-import { DEFAULT_SIZES, slugify, generateVariantId, createEmptyVariant, duplicateVariant } from "../utils/variantHelpers";
+import { DEFAULT_SIZES, POLO_SIZES, isPoloProduct, slugify, generateVariantId, createEmptyVariant, duplicateVariant } from "../utils/variantHelpers";
 import { normalizeImageUrl } from "../App";
 
 export default function AdminColorVariants({
@@ -15,10 +15,12 @@ export default function AdminColorVariants({
   const [expandedId, setExpandedId] = useState(null);
   const [uploadingVariantId, setUploadingVariantId] = useState(null);
 
+  const poloProduct = isPoloProduct(product);
+  const sizeList = poloProduct ? POLO_SIZES : DEFAULT_SIZES;
   const configType = product.configType || ((product.colorVariants || []).length > 1 ? "multi" : "single");
   const variants = Array.isArray(product.colorVariants) && product.colorVariants.length > 0
     ? product.colorVariants
-    : [createEmptyVariant(product.id, 0)];
+    : [createEmptyVariant(product.id, 0, undefined, poloProduct)];
 
   // Update product helper
   const updateVariants = (newVariants, newConfigType = configType) => {
@@ -52,7 +54,7 @@ export default function AdminColorVariants({
           { name: "Off White", hex: "#F2E9DA" }
         ];
         const preset = presets[nextIndex % presets.length];
-        const secondVar = createEmptyVariant(product.id, nextIndex, preset);
+        const secondVar = createEmptyVariant(product.id, nextIndex, preset, poloProduct);
         secondVar.isDefault = false;
         updateVariants([...variants, secondVar], "multi");
         setExpandedId(secondVar.id);
@@ -72,7 +74,7 @@ export default function AdminColorVariants({
       { name: "Champagne Beige", hex: "#C5B398" }
     ];
     const preset = presets[nextIndex % presets.length];
-    const newVariant = createEmptyVariant(product.id, nextIndex, preset);
+    const newVariant = createEmptyVariant(product.id, nextIndex, preset, poloProduct);
     newVariant.isDefault = false; // Never default on add
     const updated = [...variants, newVariant];
     updateVariants(updated, "multi");
@@ -87,8 +89,8 @@ export default function AdminColorVariants({
       // Recalculate variant stock whenever sizeStock or sizeEnabled changes
       if (patch.sizeStock || patch.sizeEnabled || patch.sizes) {
         let vStock = 0;
-        DEFAULT_SIZES.forEach(s => {
-          const isEnabled = merged.sizeEnabled?.[s] !== false && (merged.sizes || DEFAULT_SIZES).includes(s);
+        sizeList.forEach(s => {
+          const isEnabled = merged.sizeEnabled?.[s] !== false && (merged.sizes || sizeList).includes(s);
           if (isEnabled) {
             vStock += Math.max(0, Number(merged.sizeStock?.[s] || 0));
           }
@@ -311,6 +313,11 @@ export default function AdminColorVariants({
                           DEFAULT
                         </span>
                       )}
+                      {v.badgeOverride && (
+                        <span style={{ fontSize: "9px", background: "#241d12", border: "1px solid rgba(197,179,152,0.45)", color: "#e6c69c", fontWeight: "800", padding: "2px 6px", borderRadius: "2px", letterSpacing: ".06em" }}>
+                          {String(v.badgeOverride).toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     <div style={{ display: "flex", gap: "12px", marginTop: "3px", fontSize: "10px", color: "#888" }}>
                       <span>Stock: <b style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>{v.stock || 0} units</b></span>
@@ -319,6 +326,37 @@ export default function AdminColorVariants({
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }} onClick={e => e.stopPropagation()}>
+                  {/* QUICK PER-COLOR BADGE SELECTOR */}
+                  <select
+                    aria-label={`Badge for ${v.colorName || "this color"}`}
+                    value={v.badgeOverride ? String(v.badgeOverride).trim().toUpperCase() : "__INHERIT__"}
+                    onChange={e => {
+                      const val = e.target.value;
+                      updateVariant(v.id, { badgeOverride: val === "__INHERIT__" ? null : val });
+                    }}
+                    style={{
+                      background: v.badgeOverride ? "#241d12" : "#1a1a1a",
+                      border: `1px solid ${v.badgeOverride ? "rgba(197,179,152,0.55)" : "#333"}`,
+                      color: v.badgeOverride ? "#e6c69c" : "#aaa",
+                      fontSize: "10px",
+                      fontWeight: "700",
+                      padding: "4px 8px",
+                      borderRadius: "2px",
+                      cursor: "pointer"
+                    }}
+                  >
+                    <option value="__INHERIT__">Badge: Default ({product.badge || "NEW"})</option>
+                    <option value="BEST SELLER">BEST SELLER</option>
+                    <option value="NEW">NEW</option>
+                    <option value="SIGNATURE">SIGNATURE</option>
+                    <option value="LIMITED">LIMITED</option>
+                    {v.badgeOverride && !["BEST SELLER", "NEW", "SIGNATURE", "LIMITED"].includes(String(v.badgeOverride).trim().toUpperCase()) && (
+                      <option value={String(v.badgeOverride).trim().toUpperCase()}>
+                        {String(v.badgeOverride).trim().toUpperCase()}
+                      </option>
+                    )}
+                  </select>
+
                   {/* REMOVE BUTTON */}
                   {configType === "multi" && variants.length > 1 && (
                     <button
@@ -413,6 +451,71 @@ export default function AdminColorVariants({
                     </div>
                   </div>
 
+                  {/* COLOR-SPECIFIC TAG / BADGE */}
+                  <div style={{ background: "#0e0e0e", border: "1px solid #262626", padding: "14px", borderRadius: "2px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
+                      <div>
+                        <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".1em", color: "#c5b398" }}>
+                          TAG / BADGE FOR {v.colorName?.toUpperCase() || "THIS COLOR"} (OPTIONAL)
+                        </span>
+                        <p style={{ margin: "2px 0 0", fontSize: "10px", color: "#777" }}>
+                          Assign a separate tag to this color (e.g. BEST SELLER, NEW, SIGNATURE). Leave blank to inherit the design badge ({product.badge || "NEW"}).
+                        </p>
+                      </div>
+                      {v.badgeOverride && (
+                        <button
+                          type="button"
+                          onClick={() => updateVariant(v.id, { badgeOverride: null })}
+                          style={{ background: "transparent", border: "1px solid #444", color: "#ccc", fontSize: "10px", padding: "4px 9px", cursor: "pointer", borderRadius: "2px" }}
+                        >
+                          Reset to Design Default
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      placeholder={`Inherits design badge (${product.badge || "NEW"}) — or enter custom tag`}
+                      value={v.badgeOverride || ""}
+                      onChange={e => {
+                        const val = e.target.value;
+                        updateVariant(v.id, { badgeOverride: val ? val : null });
+                      }}
+                      style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "9px 12px", fontSize: "12.5px", width: "100%", boxSizing: "border-box", borderRadius: "2px", marginBottom: "8px" }}
+                    />
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                      {[
+                        { label: `Inherit (${product.badge || "NEW"})`, value: null },
+                        { label: "BEST SELLER", value: "BEST SELLER" },
+                        { label: "NEW", value: "NEW" },
+                        { label: "SIGNATURE", value: "SIGNATURE" },
+                        { label: "LIMITED", value: "LIMITED" }
+                      ].map(opt => {
+                        const currentVal = String(v.badgeOverride || "").trim().toUpperCase();
+                        const isSelected = opt.value === null ? !currentVal : currentVal === opt.value;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            onClick={() => updateVariant(v.id, { badgeOverride: opt.value })}
+                            style={{
+                              padding: "4px 10px",
+                              fontSize: "10px",
+                              fontWeight: "700",
+                              letterSpacing: ".06em",
+                              borderRadius: "2px",
+                              cursor: "pointer",
+                              background: isSelected ? "#c5b398" : "#181818",
+                              color: isSelected ? "#000" : "#ccc",
+                              border: `1px solid ${isSelected ? "#c5b398" : "#333"}`
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* SIZE-WISE INVENTORY FOR THIS COLOR */}
                   <div style={{ background: "#0e0e0e", border: "1px solid #262626", padding: "14px", borderRadius: "2px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
@@ -430,8 +533,8 @@ export default function AdminColorVariants({
                     </div>
 
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "10px" }}>
-                      {DEFAULT_SIZES.map(sizeName => {
-                        const isEnabled = v.sizeEnabled?.[sizeName] !== false && (v.sizes || DEFAULT_SIZES).includes(sizeName);
+                      {sizeList.map(sizeName => {
+                        const isEnabled = v.sizeEnabled?.[sizeName] !== false && (v.sizes || sizeList).includes(sizeName);
                         const currentQty = v.sizeStock?.[sizeName] ?? 0;
                         return (
                           <div

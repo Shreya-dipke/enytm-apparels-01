@@ -17539,14 +17539,15 @@ a.btn.outline {
 
 .pdp-size-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   margin-bottom: 14px;
   width: 100%;
 }
 
 .pdp-size-btn {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: clamp(54px, 18%, 74px);
   height: 46px;
   border-radius: 8px;
   background: #121211;

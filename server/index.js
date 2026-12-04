@@ -708,7 +708,9 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
   const customer = order.customer || {};
   const subtotal = Number(order.subtotal || 0);
   const promoDiscount = Number(order.buy2Discount || 0);
-  const couponDiscountVal = Number(order.discount || 0);
+  const couponDiscountVal = order.couponDiscount !== undefined && order.couponDiscount !== null
+    ? (Number(order.couponDiscount) || 0)
+    : (order.couponCode && !promoDiscount ? (Number(order.discount) || 0) : 0);
   const prepaidDiscount = Number(order.fullPaymentDiscount || 0);
   const total = Number(order.total || 0);
   const advancePaid = Number(order.advancePaid || 0);
@@ -798,7 +800,7 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
     <table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;color:#cfc9bf;margin-bottom:18px;">
       <tr><td style="padding:4px 0;">Subtotal</td><td style="text-align:right;padding:4px 0;">₹${subtotal.toLocaleString("en-IN")}</td></tr>
       ${promoDiscount > 0 ? `<tr><td style="padding:4px 0;">Volume Discount</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${promoDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
-      ${couponDiscountVal > 0 && !promoDiscount ? `<tr><td style="padding:4px 0;">Coupon (${escapeHtml(order.couponCode || "")})</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${couponDiscountVal.toLocaleString("en-IN")}</td></tr>` : ""}
+      ${couponDiscountVal > 0 ? `<tr><td style="padding:4px 0;">Coupon (${escapeHtml(order.couponCode || "")})</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${couponDiscountVal.toLocaleString("en-IN")}</td></tr>` : ""}
       ${prepaidDiscount > 0 ? `<tr><td style="padding:4px 0;">Online Payment (5% Off)</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${prepaidDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
       ${codFee > 0 ? `<tr><td style="padding:4px 0;">COD Handling Fee</td><td style="text-align:right;padding:4px 0;color:#e6c69c;">+₹${codFee.toLocaleString("en-IN")}</td></tr>` : ""}
       <tr><td style="padding:4px 0;">Shipping</td><td style="text-align:right;padding:4px 0;color:#86efac;">FREE</td></tr>
@@ -1084,7 +1086,7 @@ async function notifyOrderStatus(order, req = null) {
     try { await sendEmail(recipientEmail, emailSubject, html); } catch (e) { console.error("[ENYTM STATUS EMAIL]", e.message); }
   }
   // Transactional WhatsApp messages require approved templates outside the customer-service window.
-  if (user?.whatsappOptIn && recipientPhone && process.env.WHATSAPP_ORDER_STATUS_TEMPLATE) {
+  if ((!user || user.whatsappOptIn !== false) && recipientPhone && process.env.WHATSAPP_ORDER_STATUS_TEMPLATE) {
     try { await sendWhatsAppTemplate(recipientPhone, process.env.WHATSAPP_ORDER_STATUS_TEMPLATE, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", [recipientName, orderRef, label, tracking.trackingNumber || "Not available"]); } catch (e) { console.error("[ENYTM STATUS WHATSAPP]", e.message); }
   }
 }
@@ -1411,7 +1413,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
   const {
     challengeId,
     emailOtp,
-    whatsappOptIn = false,
+    whatsappOptIn = true,
     emailOptIn = true
   } = req.body;
 
@@ -1507,7 +1509,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
 
 
 app.post("/api/auth/register/verify-otp", async (req, res) => {
-  const { challengeId, emailOtp, phoneOtp, whatsappOptIn = false, emailOptIn = true } = req.body;
+  const { challengeId, emailOtp, phoneOtp, whatsappOptIn = true, emailOptIn = true } = req.body;
   const challenge = db.data.pendingOtps.find(x => x.id === challengeId);
   if (!challenge) return res.status(400).json({ message: "Verification session expired. Please request new OTPs." });
   if (Date.now() > challenge.expiresAt) return res.status(400).json({ message: "OTP expired. Please request new OTPs." });
@@ -1692,7 +1694,7 @@ app.post("/api/auth/google", async (req, res) => {
         avatar: picture || "",
         passwordHash: "",
         role: "customer",
-        whatsappOptIn: false,
+        whatsappOptIn: true,
         emailOptIn: true,
         emailVerified: true,
         phoneVerified: false,
@@ -2101,7 +2103,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   const amount = totals(safeItems);
   if (!amount.total) return res.status(400).json({ message: "Invalid order amount." });
   let appliedCoupon = null;
-  let discount = 0;
+  let couponDiscountVal = 0;
   const couponCode = String(req.body?.couponCode || "").trim().toUpperCase();
   if (couponCode) {
     appliedCoupon = (db.data.coupons || []).find(c => String(c.code).toUpperCase() === couponCode);
@@ -2111,16 +2113,14 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     });
     const couponError = getCouponError(appliedCoupon, amount.subtotal, couponItems, req.user.id);
     if (couponError) return res.status(400).json({ message: couponError });
-    discount = couponDiscount(appliedCoupon, amount.subtotal, couponItems);
-    if (!discount) return res.status(400).json({ message: "This coupon does not apply to the current order." });
+    couponDiscountVal = couponDiscount(appliedCoupon, amount.subtotal, couponItems);
+    if (!couponDiscountVal) return res.status(400).json({ message: "This coupon does not apply to the current order." });
   }
 
   const totalSafeQty = safeItems.reduce((s, i) => s + (Number(i.qty) || 0), 0);
   const qtyDiscountPct = totalSafeQty >= 3 ? 0.15 : (totalSafeQty >= 2 ? 0.10 : 0);
-  const buy2Discount = (!appliedCoupon && qtyDiscountPct > 0) ? Math.round(amount.subtotal * qtyDiscountPct) : 0;
-  if (!appliedCoupon && buy2Discount > 0) {
-    discount = buy2Discount;
-  }
+  const buy2Discount = qtyDiscountPct > 0 ? Math.round(amount.subtotal * qtyDiscountPct) : 0;
+  const discount = buy2Discount + couponDiscountVal;
   const baseOrderTotal = Math.max(0, amount.total - discount);
   if (baseOrderTotal <= 0) return res.status(400).json({ message: "This coupon makes the order total zero. Please contact ENYTM for this promotion." });
 
@@ -2168,6 +2168,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
       id: crypto.randomUUID(), receipt, userId: req.user.id, items: safeItems,
       customer: { ...shippingAddress, email: shippingAddress?.email || customerUser?.email || req.user?.email },
       subtotal: amount.subtotal, shipping: amount.shipping, discount, couponCode: appliedCoupon?.code || null, couponId: appliedCoupon?.id || null,
+      couponDiscount: couponDiscountVal,
       buy2Discount: buy2Discount || 0,
       fullPaymentDiscount,
       codFee: 0,
@@ -2197,6 +2198,8 @@ app.post("/api/checkout/order", auth, async (req, res) => {
       balanceAmount: 0,
       total: order.total,
       discount: order.discount,
+      buy2Discount: order.buy2Discount,
+      couponDiscount: order.couponDiscount,
       fullPaymentDiscount,
       couponCode: order.couponCode,
       savedAddresses: customerUser?.addresses || []
@@ -2213,6 +2216,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     id: crypto.randomUUID(), receipt, userId: req.user.id, items: safeItems,
     customer: { ...shippingAddress, email: shippingAddress?.email || customerUser?.email || req.user?.email },
     subtotal: amount.subtotal, shipping: amount.shipping, discount, couponCode: appliedCoupon?.code || null, couponId: appliedCoupon?.id || null,
+    couponDiscount: couponDiscountVal,
     buy2Discount: buy2Discount || 0,
     fullPaymentDiscount: 0,
     codFee,
@@ -2280,6 +2284,8 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     balanceAmount: order.balanceAmount,
     total: order.total,
     discount: order.discount,
+    buy2Discount: order.buy2Discount,
+    couponDiscount: order.couponDiscount,
     fullPaymentDiscount: 0,
     couponCode: order.couponCode,
     savedAddresses: customerUser?.addresses || []
@@ -4247,8 +4253,8 @@ async function runReminderJob() {
       ctaLabel: "RETURN TO YOUR BAG",
       ctaUrl: storeUrl,
     });
-    if (user.emailOptIn) await sendEmail(user.email, "Your ENYTM selection is waiting", cartHtml).catch(() => { });
-    if (user.whatsappOptIn) await sendWhatsApp(user.phone, text).catch(() => { });
+    if (user.emailOptIn !== false) await sendEmail(user.email, "Your ENYTM selection is waiting", cartHtml).catch(() => { });
+    if (user.whatsappOptIn !== false) await sendWhatsApp(user.phone, text).catch(() => { });
     cart.remindedAt = Date.now();
   }
   for (const list of db.data.wishlists) {
@@ -4266,8 +4272,8 @@ async function runReminderJob() {
       ctaLabel: "VIEW WISHLIST",
       ctaUrl: storeUrl,
     });
-    if (user.emailOptIn) await sendEmail(user.email, "Your ENYTM wishlist is waiting", wishHtml).catch(() => { });
-    if (user.whatsappOptIn) await sendWhatsApp(user.phone, text).catch(() => { });
+    if (user.emailOptIn !== false) await sendEmail(user.email, "Your ENYTM wishlist is waiting", wishHtml).catch(() => { });
+    if (user.whatsappOptIn !== false) await sendWhatsApp(user.phone, text).catch(() => { });
     list.remindedAt = Date.now();
   }
   await db.write();
