@@ -3821,7 +3821,7 @@ function Checkout() {
           isDefault: true
         }];
       }
-    } catch {}
+    } catch { }
     return [];
   });
   const [selectedAddressId, setSelectedAddressId] = useState(() => {
@@ -3912,16 +3912,16 @@ function Checkout() {
             ? u.addresses
             : (u.address && (u.address.address || u.address.pincode)
               ? [{
-                  id: "legacy-address",
-                  label: u.address.label || "Home",
-                  name: u.address.name || u.name || "",
-                  phone: u.address.phone || u.phone || "",
-                  address: u.address.address || "",
-                  city: u.address.city || "",
-                  state: u.address.state || "",
-                  pincode: u.address.pincode || "",
-                  isDefault: true
-                }]
+                id: "legacy-address",
+                label: u.address.label || "Home",
+                name: u.address.name || u.name || "",
+                phone: u.address.phone || u.phone || "",
+                address: u.address.address || "",
+                city: u.address.city || "",
+                state: u.address.state || "",
+                pincode: u.address.pincode || "",
+                isDefault: true
+              }]
               : []);
           setSavedAddresses(list);
           const a = list.find((x) => x.isDefault) || list[0];
@@ -4014,7 +4014,7 @@ function Checkout() {
       pending = raw ? JSON.parse(raw) : null;
     } catch { pending = null; }
     if (!pending?.orderId || (Date.now() - Number(pending.ts || 0) > 15 * 60 * 1000)) {
-      if (pending) { try { localStorage.removeItem("enytm_pending_checkout"); } catch {} }
+      if (pending) { try { localStorage.removeItem("enytm_pending_checkout"); } catch { } }
       return;
     }
     reconcilingRef.current = true;
@@ -4024,12 +4024,12 @@ function Checkout() {
         body: JSON.stringify({ orderId: pending.orderId })
       });
       if (rec?.paid && rec?.order) {
-        try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+        try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
         setPaymentStage("verifying");
         setPaymentProcessing(true);
         sessionStorage.setItem(`enytm-order-cache-${pending.orderId}`, JSON.stringify(rec.order));
         const keys = Array.isArray(pending.itemKeys) ? pending.itemKeys : checkoutItems.map(i => i.key);
-        try { keys.forEach(k => removeFromCart(k)); } catch {}
+        try { keys.forEach(k => removeFromCart(k)); } catch { }
         window.scrollTo(0, 0);
         nav(`/order-success/${pending.orderId}`, { replace: true });
       }
@@ -4045,7 +4045,7 @@ function Checkout() {
     const pErr = params.get("paymentError");
     if (pErr) {
       setError(pErr);
-      try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+      try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
     } else {
       void reconcilePendingOrder();
     }
@@ -4132,7 +4132,7 @@ function Checkout() {
       };
       localStorage.setItem("enytm-user", JSON.stringify(updatedUser));
       setUser(updatedUser);
-    } catch {}
+    } catch { }
   };
 
   const saveCheckoutAddressNow = async () => {
@@ -4262,7 +4262,7 @@ function Checkout() {
           itemKeys: checkoutItems.map(i => i.key),
           ts: Date.now()
         }));
-      } catch {}
+      } catch { }
       const ios = isIOSBrowser();
       const callbackUrl = `${window.location.origin}/api/checkout/callback?orderId=${encodeURIComponent(data.orderId)}&returnOrigin=${encodeURIComponent(window.location.origin)}`;
       let paymentCompleted = false;
@@ -4285,7 +4285,7 @@ function Checkout() {
               window.setTimeout(() => { void reconcilePendingOrder(); }, 450);
               return;
             }
-            try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+            try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
             api("/checkout/cancel-pending", {
               method: "POST",
               body: JSON.stringify({ orderId: data.orderId, reason: "Payment window closed by user" })
@@ -4308,7 +4308,7 @@ function Checkout() {
               body: JSON.stringify({ ...response, orderId: data.orderId })
             });
             if (verifyRes?.ok && verifyRes?.order) {
-              try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+              try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
               // Pre-cache confirmed order in sessionStorage
               sessionStorage.setItem(`enytm-order-cache-${data.orderId}`, JSON.stringify(verifyRes.order));
               try { checkoutItems.forEach(i => removeFromCart(i.key)); } catch (e) { }
@@ -4319,7 +4319,7 @@ function Checkout() {
             }
           } catch (err) {
             console.error("[Checkout verify error]", err);
-            try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+            try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
             setPaymentStage("");
             setPaymentProcessing(false);
             // If verification failed, cancel draft order and DO NOT navigate to success page
@@ -4333,7 +4333,7 @@ function Checkout() {
       });
       rzp.on("payment.failed", (r) => {
         if (paymentCompleted) return;
-        try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+        try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
         resetOpeningLoader();
         api("/checkout/cancel-pending", {
           method: "POST",
@@ -4972,7 +4972,7 @@ function OrderDetails() {
             setOrder(r.order);
             setMessage("Remaining payment received! Your order is now 100% paid and ready for dispatch.");
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
     };
     window.addEventListener("pageshow", clearBalanceLoader);
@@ -5498,7 +5498,7 @@ function OrderSuccess() {
                 ? pending.itemKeys
                 : cart.filter(c => (data?.items || []).some(it => Number(it.productId) === Number(c.id || c.productId))).map(c => c.key);
               keysToClear.forEach(k => removeFromCart(k));
-            } catch {}
+            } catch { }
           }
         }
       } catch (err) {
@@ -10334,7 +10334,7 @@ Can't wait to wear my ENYTM!
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
                       <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.02.592 1.849.883 2.806.883 3.182 0 5.768-2.587 5.768-5.766.001-3.18-2.585-5.766-5.768-5.766zm9.965 5.765c0 5.514-4.482 9.996-9.965 9.996-1.706 0-3.32-.44-4.737-1.218l-5.294 1.387 1.41-5.155c-.887-1.488-1.379-3.21-1.379-5.01 0-5.514 4.482-9.996 9.965-9.996 5.483 0 9.965 4.482 9.965 9.996z" />
                     </svg>
-                    <span>Order on WhatsApp →</span>
+                    <span>Customize on WhatsApp →</span>
                   </button>
 
                 </div>
@@ -11409,6 +11409,7 @@ function AdminCustomDesigns({ notify }) {
   const field = (label, value) => <div className="order-detail-field" key={label}><span>{label}</span><strong>{value || "—"}</strong></div>;
 
   const getDesignTotal = d => Number(d?.pricing?.orderTotal ?? d?.pricing?.total ?? d?.totalPrice ?? 877);
+  const normalizeDesignStatus = s => (String(s || "").trim().toLowerCase() === "completed" ? "Delivered" : (String(s || "").trim() || "Pending Review"));
   const getDesignSizes = d => {
     const isDouble = d?.packageType === "double" || (d?.sizes && d.sizes.length > 1);
     return isDouble && d?.sizes ? d.sizes.join(", ") : (d?.size || (d?.sizes && d.sizes[0]) || "L");
@@ -11481,7 +11482,7 @@ function AdminCustomDesigns({ notify }) {
 
   const openDesign = (d, focusMail = false) => {
     setSelected(d);
-    setStatus(d.status || "Pending Review");
+    setStatus(normalizeDesignStatus(d.status));
     setPaymentStatus(d.paymentStatus || "pending");
     setCourier(d.tracking?.courier || "");
     setTrackingNumber(d.tracking?.trackingNumber || "");
@@ -11640,16 +11641,16 @@ function AdminCustomDesigns({ notify }) {
       ["Confirmed on WhatsApp", "Confirmed"],
       ["In Production", "In Production"],
       ["Dispatched", "Dispatched"],
-      ["Completed", "Completed"]
+      ["Delivered", "Delivered"]
     ];
-    const currentStageIdx = stepStages.findIndex(([k]) => k.toLowerCase() === String(status || "").toLowerCase());
+    const currentStageIdx = stepStages.findIndex(([k]) => k.toLowerCase() === normalizeDesignStatus(status).toLowerCase());
     const mockupCards = [
       ["Front View", d.mockupUrls?.front || d.frontImage],
       ["Back View", d.mockupUrls?.back || d.backImage],
       ["Left Sleeve", d.mockupUrls?.left || d.leftImage],
       ["Right Sleeve", d.mockupUrls?.right || d.rightImage],
     ].filter(([, url]) => Boolean(url));
-    const waText = `Hi ${cust.name || "there"}, update from ENYTM APPARELS on your Custom Design ${idVal} (Status: ${d.status || "Pending Review"} · Total: ₹${totalAmount.toLocaleString("en-IN")}).${d.tracking?.trackingNumber ? ` AWB: ${d.tracking.trackingNumber}` : ""}`;
+    const waText = `Hi ${cust.name || "there"}, update from ENYTM APPARELS on your Custom Design ${idVal} (Status: ${normalizeDesignStatus(d.status)} · Total: ₹${totalAmount.toLocaleString("en-IN")}).${d.tracking?.trackingNumber ? ` AWB: ${d.tracking.trackingNumber}` : ""}`;
 
     return (
       <section className="admin-order-detail">
@@ -11689,7 +11690,7 @@ function AdminCustomDesigns({ notify }) {
         </div>
 
         <div className="admin-order-badges">
-          <span>STATUS: {d.status || "Pending Review"}</span>
+          <span>STATUS: {normalizeDesignStatus(d.status)}</span>
           <span>PAYMENT: {String(d.paymentStatus || "pending").replaceAll("_", " ")}</span>
           <span>GARMENT: {d.color || "Off White"}</span>
           <span>QTY / SIZE: {d.quantity || 1} TEE ({sizesStr})</span>
@@ -11701,7 +11702,7 @@ function AdminCustomDesigns({ notify }) {
             <p className="eyebrow">ONE-CLICK PRODUCTION STEPPER</p>
             <div className="admin-stepper-row">
               {stepStages.map(([key, label], idx) => {
-                const isCurrent = key.toLowerCase() === String(d.status || "").toLowerCase();
+                const isCurrent = key.toLowerCase() === normalizeDesignStatus(d.status).toLowerCase();
                 const isDone = currentStageIdx >= 0 && idx < currentStageIdx;
                 return (
                   <button
@@ -11729,7 +11730,7 @@ function AdminCustomDesigns({ notify }) {
           <div className="admin-delivery-form">
             <label>DESIGN STATUS
               <select value={status} onChange={e => setStatus(e.target.value)}>
-                {["Pending Review", "Confirmed on WhatsApp", "In Production", "Dispatched", "Completed", "Cancelled"].map(st => (
+                {["Pending Review", "Confirmed on WhatsApp", "In Production", "Dispatched", "Delivered", "Cancelled"].map(st => (
                   <option key={st} value={st}>{st}</option>
                 ))}
               </select>
@@ -11950,11 +11951,11 @@ function AdminCustomDesigns({ notify }) {
     ["Confirmed on WhatsApp", "Confirmed"],
     ["In Production", "In Production"],
     ["Dispatched", "Dispatched"],
-    ["Completed", "Completed"],
+    ["Delivered", "Delivered"],
     ["Cancelled", "Cancelled"]
   ];
   const filteredDesigns = designs.filter(d => {
-    if (filter !== "all" && String(d.status || "Pending Review").toLowerCase() !== filter.toLowerCase()) {
+    if (filter !== "all" && normalizeDesignStatus(d.status).toLowerCase() !== filter.toLowerCase()) {
       return false;
     }
     if (!normalizedQuery) return true;
@@ -11972,8 +11973,8 @@ function AdminCustomDesigns({ notify }) {
   });
 
   const totalDesignValue = filteredDesigns.reduce((s, d) => s + getDesignTotal(d), 0);
-  const inProdCount = filteredDesigns.filter(d => String(d.status || "").toLowerCase() === "in production").length;
-  const completedCount = filteredDesigns.filter(d => String(d.status || "").toLowerCase() === "completed").length;
+  const inProdCount = filteredDesigns.filter(d => normalizeDesignStatus(d.status).toLowerCase() === "in production").length;
+  const deliveredCount = filteredDesigns.filter(d => normalizeDesignStatus(d.status).toLowerCase() === "delivered").length;
 
   const exportDesignsCsv = () => {
     const headers = ["Custom ID", "Customer", "Phone", "Email", "Color", "Sizes", "Quantity", "Placement", "Total", "Status", "Submitted Date"];
@@ -12041,7 +12042,7 @@ function AdminCustomDesigns({ notify }) {
         <div><span>SHOWING DESIGNS</span><strong>{filteredDesigns.length}</strong></div>
         <div><span>EST. DESIGN VALUE</span><strong className="val-gold">{money(totalDesignValue)}</strong></div>
         <div><span>IN PRODUCTION</span><strong>{inProdCount}</strong></div>
-        <div><span>COMPLETED</span><strong className="val-green">{completedCount}</strong></div>
+        <div><span>DELIVERED</span><strong className="val-green">{deliveredCount}</strong></div>
       </div>
 
       {loading ? (
@@ -12147,7 +12148,7 @@ function AdminCustomDesigns({ notify }) {
                     <td>
                       <select
                         className="admin-status-select"
-                        value={d.status || "Pending Review"}
+                        value={normalizeDesignStatus(d.status)}
                         disabled={updatingId === idVal}
                         onChange={(e) => handleStatusChange(idVal, e.target.value)}
                       >
@@ -12155,7 +12156,7 @@ function AdminCustomDesigns({ notify }) {
                         <option value="Confirmed on WhatsApp">Confirmed on WhatsApp</option>
                         <option value="In Production">In Production</option>
                         <option value="Dispatched">Dispatched</option>
-                        <option value="Completed">Completed</option>
+                        <option value="Delivered">Delivered</option>
                         <option value="Cancelled">Cancelled</option>
                       </select>
                     </td>
