@@ -2336,7 +2336,6 @@ function ProductPage() {
   const sizes = activeVariant?.sizes?.length
     ? activeVariant.sizes
     : (Array.isArray(product.sizes) && product.sizes.length ? product.sizes : (isPolo ? POLO_SIZES : ["S", "M", "L", "XL", "XXL"]));
-  const effectiveBadge = (activeVariant?.badgeOverride ? String(activeVariant.badgeOverride).trim() : "") || product.badge;
   const categoryLabel = String(product.category || "Oversized").toUpperCase();
   const isOversized = String(product.category || "").toLowerCase() === "oversized" || /oversized/i.test(product.name || "");
   const priceDisplay = effectivePrice.toLocaleString("en-IN");
@@ -2356,9 +2355,9 @@ function ProductPage() {
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
-              {(effectiveBadge || isComingSoon) && (
-                <span className={`pdp-top-badge ${isBestSellerBadge(effectiveBadge) && !isComingSoon ? "is-bestseller" : ""}`}>
-                  {isComingSoon ? "COMING SOON" : formatBadgeDisplay(effectiveBadge)}
+              {isComingSoon && (
+                <span className="pdp-top-badge">
+                  COMING SOON
                 </span>
               )}
               {activeMedia?.type === "video" ? (
@@ -2463,11 +2462,6 @@ function ProductPage() {
         </section>
 
         <section className="product-details pdp-details-v4 pdp-details-v5">
-          {effectiveBadge && !isComingSoon && (
-            <div className={`pdp-eyebrow-badge ${isBestSellerBadge(effectiveBadge) ? "is-bestseller" : ""}`}>
-              {formatBadgeDisplay(effectiveBadge)}
-            </div>
-          )}
           <div className="pdp-title-row">
             <h1 className="pdp-title">{product.name}</h1>
             <div className="pdp-title-actions">
