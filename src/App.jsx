@@ -161,6 +161,55 @@ export function normalizeImageUrl(url) {
   return trimmed;
 }
 
+let razorpayLoaderPromise = null;
+function ensureRazorpayLoaded() {
+  if (typeof window !== "undefined" && window.Razorpay) return Promise.resolve(true);
+  if (razorpayLoaderPromise) return razorpayLoaderPromise;
+  razorpayLoaderPromise = new Promise((resolve, reject) => {
+    if (typeof document === "undefined") return reject(new Error("Razorpay unavailable"));
+    const existing = document.querySelector('script[src*="checkout.razorpay.com"]');
+    const done = () => {
+      if (window.Razorpay) return resolve(true);
+      razorpayLoaderPromise = null;
+      reject(new Error("Razorpay Checkout could not load. Check your internet connection."));
+    };
+    if (existing) {
+      let settled = false;
+      const onDone = () => {
+        if (settled) return;
+        settled = true;
+        if (window.Razorpay) return resolve(true);
+        razorpayLoaderPromise = null;
+        reject(new Error("Razorpay Checkout could not load. Check your internet connection."));
+      };
+      const onErr = () => {
+        if (settled) return;
+        settled = true;
+        razorpayLoaderPromise = null;
+        reject(new Error("Razorpay Checkout could not load. Check your internet connection."));
+      };
+      existing.addEventListener("load", onDone, { once: true });
+      existing.addEventListener("error", onErr, { once: true });
+      setTimeout(() => {
+        if (settled) return;
+        if (window.Razorpay) return onDone();
+        onErr();
+      }, 6000);
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = done;
+    s.onerror = () => {
+      razorpayLoaderPromise = null;
+      reject(new Error("Razorpay Checkout could not load. Check your internet connection."));
+    };
+    document.head.appendChild(s);
+  });
+  return razorpayLoaderPromise;
+}
+
 export function getItemProductHref(item) {
   if (!item) return "/shop";
   const rawId = item.parentId || item.productId || item.id;
@@ -326,12 +375,12 @@ function Navbar({ onSearch }) {
       <div className="announcement-ticker-track">
         <div className="ticker-group">
           {TICKER_GROUP_ITEMS.map((item, idx) => (
-            <span key={`g1-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">✳</b></span>
+            <span key={`g1-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">âœ³</b></span>
           ))}
         </div>
         <div className="ticker-group" aria-hidden="true">
           {TICKER_GROUP_ITEMS.map((item, idx) => (
-            <span key={`g2-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">✳</b></span>
+            <span key={`g2-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">âœ³</b></span>
           ))}
         </div>
       </div>
@@ -701,7 +750,7 @@ function ProductCard({ product }) {
           >
             <ShoppingCart size={14} className="btn-cart-icon" />
             <span className="btn-cart-text">
-              {outOfStock ? "OUT OF STOCK" : added ? "ADDED TO CART ✓" : "ADD TO CART"}
+              {outOfStock ? "OUT OF STOCK" : added ? "ADDED TO CART âœ“" : "ADD TO CART"}
             </span>
             {!outOfStock && !added && <ArrowRight size={13} className="btn-cart-arrow" />}
           </button>
@@ -773,9 +822,24 @@ function LaunchCountdown() {
   return <main className="enytm-countdown-page"><style>{`.enytm-countdown-page a:focus-visible{outline:2px solid #c8b69a;outline-offset:5px}`}</style><header className="countdown-top"><Link className="prelaunch-logo" to="/" aria-label="ENYTM"><BrandLogo /></Link><Link className="countdown-back" to="/">← BACK TO STORE</Link></header><section className="countdown-main"><div className="countdown-inner"><p className="countdown-overline">ENYTM APPARELS · DROP 001</p><h1 className="countdown-title">THE WAIT<br />IS <em>ALMOST OVER.</em></h1><p className="countdown-subtitle">Your new everyday arrives 8 November 2026.</p>{time.live ? <><p className="countdown-overline">WE ARE LIVE</p><Link className="countdown-shop" to="/shop">EXPLORE THE COLLECTION <ArrowRight size={16} /></Link></> : <><div className="countdown-grid" role="timer" aria-label="Countdown until ENYTM launch">{units.map(([key, label]) => <div className="countdown-unit" key={key}><div className="countdown-number">{String(time[key]).padStart(2, "0")}</div><div className="countdown-label">{label}</div></div>)}</div><p className="countdown-launch-date">LAUNCHING · 08 NOVEMBER 2026 · 12:00 AM IST</p></>}</div></section>{!time.live && <section className="countdown-preorder"><div className="countdown-offer-copy"><p className="countdown-overline">DROP 001 · PRE-LAUNCH OFFER</p><h2>YOUR FIRST ENYTM.<br /><em>RESERVE THE DROP.</em></h2><p>Available with Prepaid (Extra 5% Off) or Cash on Delivery (+₹99 COD Fee).</p><div className="countdown-offer-points"><span>EXTRA 5% ON PREPAID</span><span>FREE SHIPPING</span><span>COD AVAILABLE</span></div><Link className="countdown-shop countdown-preorder-cta" to="/shop">SHOP THE PRE-LAUNCH OFFER <ArrowRight size={17} /></Link></div><div className="countdown-category-grid">{categories.map(category => <Link className="countdown-category-card" to={`/shop?category=${category.query}`} key={category.number}><div className="countdown-category-image"><img src={category.image} alt={category.name} loading="lazy" /><span className="countdown-category-number">{category.number}</span><span className="countdown-category-arrow">↗</span></div><div className="countdown-category-info"><div><strong>{category.name}</strong><span>{category.detail}</span></div><span className="countdown-category-link">EXPLORE</span></div></Link>)}</div></section>}<footer className="countdown-footer"><span>MORE THAN A MOMENT</span><span>ENYTM.CO.IN · DROP 001</span></footer></main>
 }
 
+function storefrontCategoryKey(value) {
+  const s = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (!s || s === "all") return "all";
+  if (s.includes("oversized") || s.includes("oversize") || s === "tee" || s.includes("t shirt") || s.includes("tshirt")) return "oversized";
+  if (s.includes("polo")) return "polos";
+  if (s.includes("hoodie") || s.includes("hooded")) return "hoodies";
+  if (s.includes("sweatshirt")) return "sweatshirts";
+  if (s.includes("baggy") || s.includes("lower") || s.includes("trouser") || s.includes("pant")) return "baggy";
+  return s;
+}
+
 function Home() {
   const products = useProducts();
   const [activeTab, setActiveTab] = useState("all");
+  const [category, setCategory] = useState("All");
+  const [selectedColor, setSelectedColor] = useState("all");
+  const [selectedSize, setSelectedSize] = useState("all");
+  const [sort, setSort] = useState("featured");
   const [showFilmModal, setShowFilmModal] = useState(false);
 
   useEffect(() => {
@@ -793,22 +857,50 @@ function Home() {
     { title: "Customize Tees", link: "/customize", img: "/categories/customize.jpg?v=2" }
   ];
 
-  const filteredProducts = useMemo(() => {
-    let list = products;
-    if (activeTab === "new") list = products.filter(p => normalizeBadgeLabel(p.badge) === "NEW" || p.id === 1 || p.id === 7);
-    else if (activeTab === "bestsellers") list = products.filter(p => isBestSellerBadge(p.badge) || normalizeBadgeLabel(p.badge) === "SIGNATURE" || p.id === 2 || p.id === 3);
-    else if (activeTab === "heavyweight") list = products.filter(p => (p.fabric && p.fabric.includes("French Terry")) || p.category === "Lowers" || p.category === "Hoodies");
+  const flattenedCatalog = useMemo(() => flattenProductsForStorefront(products), [products]);
 
-    if (!list || !list.length) return [];
-    // Keep BEST SELLER tagged products on top, then pick from remaining items
-    const best = list.filter(p => isBestSellerBadge(p.badge));
-    const rest = list.filter(p => !isBestSellerBadge(p.badge));
-    for (let i = rest.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rest[i], rest[j]] = [rest[j], rest[i]];
+  const availableColors = useMemo(() => {
+    const map = new Map();
+    flattenedCatalog.forEach(c => {
+      if (c.colorName && !map.has(c.colorName.toLowerCase())) {
+        map.set(c.colorName.toLowerCase(), { name: c.colorName, hex: c.colorHex });
+      }
+    });
+    return Array.from(map.values());
+  }, [flattenedCatalog]);
+
+  const hasActiveFilters = activeTab !== "all" || category !== "All" || selectedColor !== "all" || selectedSize !== "all" || sort !== "featured";
+
+  const filteredProducts = useMemo(() => {
+    let list = [...flattenedCatalog];
+    if (activeTab === "new") list = list.filter(p => normalizeBadgeLabel(p.badge) === "NEW" || p.id === 1 || p.id === 7);
+    else if (activeTab === "bestsellers") list = list.filter(p => isBestSellerBadge(p.badge) || normalizeBadgeLabel(p.badge) === "SIGNATURE" || p.id === 2 || p.id === 3);
+    else if (activeTab === "heavyweight") list = list.filter(p => (p.fabric && p.fabric.includes("French Terry")) || p.category === "Lowers" || p.category === "Hoodies");
+
+    if (storefrontCategoryKey(category) !== "all") {
+      list = list.filter(p => storefrontCategoryKey(p.category) === storefrontCategoryKey(category));
     }
-    return [...best, ...rest].slice(0, 4);
-  }, [products, activeTab]);
+    if (selectedColor !== "all") {
+      list = list.filter(p => p.colorName && p.colorName.toLowerCase() === selectedColor.toLowerCase());
+    }
+    if (selectedSize !== "all") {
+      list = list.filter(p => p.sizeStock && Number(p.sizeStock[selectedSize]) > 0);
+    }
+
+    if (!list.length) return [];
+
+    if (sort === "low") {
+      list.sort((x, y) => Number(x.price) - Number(y.price));
+    } else if (sort === "high") {
+      list.sort((x, y) => Number(y.price) - Number(x.price));
+    } else {
+      const best = list.filter(p => isBestSellerBadge(p.badge));
+      const rest = list.filter(p => !isBestSellerBadge(p.badge));
+      list = [...best, ...rest];
+    }
+
+    return list;
+  }, [flattenedCatalog, activeTab, category, selectedColor, selectedSize, sort]);
 
   return (
     <main className="home-black-label home-v3">
@@ -821,6 +913,8 @@ function Home() {
               src="/enytm-hero-desktop.jpg"
               alt="ENYTM - Your Everyday. Redefined."
               className="hero-main-bg-img"
+              fetchPriority="high"
+              decoding="async"
             />
           </picture>
           <div className="hero-gradient-overlay" />
@@ -949,13 +1043,62 @@ function Home() {
               ]}
               className="drop-filter-dropdown"
             />
+            <CustomDropdown
+              label="CATEGORY:"
+              value={category}
+              onChange={setCategory}
+              options={[
+                { value: "All", label: "ALL CATEGORIES" },
+                { value: "Oversized", label: "OVERSIZED TEES" },
+                { value: "Polos", label: "PREMIUM POLOS" }
+              ]}
+              className="drop-filter-dropdown"
+            />
+            {availableColors.length > 0 && (
+              <CustomDropdown
+                label="COLOR:"
+                value={selectedColor}
+                onChange={setSelectedColor}
+                options={[
+                  { value: "all", label: "All Colors" },
+                  ...availableColors.map(c => ({ value: c.name, label: c.name }))
+                ]}
+                className="drop-filter-dropdown"
+              />
+            )}
+            <CustomDropdown
+              label="SIZE:"
+              value={selectedSize}
+              onChange={setSelectedSize}
+              options={[
+                { value: "all", label: "All Sizes" },
+                { value: "XS", label: "Size XS" },
+                { value: "S", label: "Size S" },
+                { value: "M", label: "Size M" },
+                { value: "L", label: "Size L" },
+                { value: "XL", label: "Size XL" },
+                { value: "XXL", label: "Size XXL" }
+              ]}
+              className="drop-filter-dropdown"
+            />
+            <CustomDropdown
+              label="SORT:"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "featured", label: "Featured" },
+                { value: "low", label: "Price: Low to High" },
+                { value: "high", label: "Price: High to Low" }
+              ]}
+              className="drop-filter-dropdown"
+            />
           </div>
         </div>
 
         {filteredProducts.length > 0 ? (
           <div className="product-grid">
             {filteredProducts.map(p => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard key={p.cardId || p.id} product={p} />
             ))}
           </div>
         ) : products?.loading ? (
@@ -967,16 +1110,33 @@ function Home() {
         ) : (
           <div style={{ textAlign: "center", padding: "60px 20px", color: "#888", border: "1px dashed #262626", background: "#0a0a0a", margin: "20px 0" }}>
             <p className="eyebrow" style={{ color: "#c8b69a" }}>COLLECTION</p>
-            <h3 style={{ color: "#fff", fontSize: "18px", letterSpacing: ".1em", margin: "10px 0 6px" }}>NO PRODUCTS CURRENTLY LISTED</h3>
-            <p style={{ fontSize: "12px", color: "#777", margin: 0 }}>Add products from the Admin Panel to display them here.</p>
+            <h3 style={{ color: "#fff", fontSize: "18px", letterSpacing: ".1em", margin: "10px 0 6px" }}>
+              {hasActiveFilters ? "NO PIECES MATCH THESE FILTERS" : "NO PRODUCTS CURRENTLY LISTED"}
+            </h3>
+            <p style={{ fontSize: "12px", color: "#777", margin: hasActiveFilters ? "0 0 16px" : 0 }}>
+              {hasActiveFilters ? "Try clearing or adjusting your filter selection." : "Add products from the Admin Panel to display them here."}
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="btn outline"
+                onClick={() => {
+                  setActiveTab("all");
+                  setCategory("All");
+                  setSelectedColor("all");
+                  setSelectedSize("all");
+                  setSort("featured");
+                }}
+              >
+                CLEAR FILTERS
+              </button>
+            )}
           </div>
         )}
 
         <div className="arrivals-footnote">
           <span>DESIGNED FOR YOUR EVERYDAY</span>
-          <Link to="/shop" className="arrivals-view-all-link">
-            VIEW FULL CATALOG ({products.length} PIECES) <ArrowRight size={14} />
-          </Link>
+          <span>SHOWING {filteredProducts.length} {filteredProducts.length === 1 ? "PIECE" : "PIECES"}</span>
           <span>ENYTM / 001</span>
         </div>
       </section>
@@ -1166,16 +1326,7 @@ function Shop() {
     return flattenProductsForStorefront(products);
   }, [products]);
 
-  const categoryKey = (value) => {
-    const s = String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    if (!s || s === "all") return "all";
-    if (s.includes("oversized") || s.includes("oversize") || s === "tee" || s.includes("t shirt") || s.includes("tshirt")) return "oversized";
-    if (s.includes("polo")) return "polos";
-    if (s.includes("hoodie") || s.includes("hooded")) return "hoodies";
-    if (s.includes("sweatshirt")) return "sweatshirts";
-    if (s.includes("baggy") || s.includes("lower") || s.includes("trouser") || s.includes("pant")) return "baggy";
-    return s;
-  };
+  const categoryKey = storefrontCategoryKey;
 
   const categoryTitle = category === "All" ? "SHOP ALL" : category === "Oversized" || categoryKey(category) === "oversized" ? "OVERSIZED TEES" : categoryKey(category) === "polos" ? "PREMIUM POLOS" : categoryKey(category) === "hoodies" ? "OVERSIZED HOODIES" : categoryKey(category) === "sweatshirts" ? "SWEATSHIRTS" : categoryKey(category) === "baggy" ? "LOWERS" : "SHOP ALL";
 
@@ -1414,7 +1565,7 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
           userName: userName.trim()
         })
       });
-      setSuccessMsg("✓ Thank you! Your verified review has been published.");
+      setSuccessMsg("âœ“ Thank you! Your verified review has been published.");
       if (onReviewSubmitted) onReviewSubmitted(res.review);
       setTimeout(() => {
         onClose();
@@ -1768,14 +1919,14 @@ function ProductReviewsSection({ productId, productName, productImage, onStatsLo
                 className={`pdp-filter-chip ${filter === "5" ? "active" : ""}`}
                 onClick={() => setFilter("5")}
               >
-                ★ 5 Stars ({breakdown[5] || 0})
+                â˜… 5 Stars ({breakdown[5] || 0})
               </button>
               <button
                 type="button"
                 className={`pdp-filter-chip ${filter === "4" ? "active" : ""}`}
                 onClick={() => setFilter("4")}
               >
-                ★ 4 Stars ({breakdown[4] || 0})
+                â˜… 4 Stars ({breakdown[4] || 0})
               </button>
               <button
                 type="button"
@@ -1799,7 +1950,7 @@ function ProductReviewsSection({ productId, productName, productImage, onStatsLo
                     <div className="pdp-review-top-row">
                       <div className="pdp-review-rating-block">
                         <span className={`pdp-star-badge rating-${Math.round(rev.rating)}`}>
-                          {rev.rating} ★
+                          {rev.rating} â˜…
                         </span>
                         {rev.title ? <h3 className="pdp-review-headline">{rev.title}</h3> : null}
                       </div>
@@ -2448,7 +2599,7 @@ function ProductPage() {
                 className="pdp-size-guide-link"
                 onClick={() => setShowSizeGuide(prev => !prev)}
               >
-                Size Guide {showSizeGuide ? "✕" : <ArrowUpRight size={14} />}
+                Size Guide {showSizeGuide ? "âœ•" : <ArrowUpRight size={14} />}
               </button>
             </div>
 
@@ -2565,7 +2716,7 @@ function ProductPage() {
           {added && (
             <div className="detail-added">
               <CheckCircle size={15} />
-              <span>Added {qty} × {product.name} (Size {size}) to your bag</span>
+              <span>Added {qty} Ã— {product.name} (Size {size}) to your bag</span>
               <Link to="/cart">VIEW BAG →</Link>
             </div>
           )}
@@ -3456,7 +3607,7 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
       const d = await api(`/pincode/${pin}`);
       if (!d.valid) throw new Error(d.message || "Pincode not found. Enter the city and choose a PIN.");
       setForm(f => ({ ...f, pincode: pin, city: d.city || d.district || f.city, state: d.state || f.state, district: d.district || "", postOffice: d.postOffice || "" }));
-      setLookupMessage(`✓ ${d.city || d.district || "Location found"}${d.state ? `, ${d.state}` : ""}`);
+      setLookupMessage(`âœ“ ${d.city || d.district || "Location found"}${d.state ? `, ${d.state}` : ""}`);
     } catch (e) { setLookupMessage(e.message || "Could not find this pincode. You can enter city/state manually."); }
     finally { setPincodeBusy(false); }
   };
@@ -3567,7 +3718,7 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
         {pincodeBusy && <span>LOOKING UP…</span>}
       </div>
     </div>
-    {lookupMessage && <div className={`wide lookup-message ${lookupMessage.startsWith("✓") ? "success" : ""}`}>{lookupMessage}</div>}
+    {lookupMessage && <div className={`wide lookup-message ${lookupMessage.startsWith("âœ“") ? "success" : ""}`}>{lookupMessage}</div>}
     <div className="checkout-field wide">
       <label htmlFor="checkout-address">DELIVERY ADDRESS <span className="req-star" aria-hidden="true">*</span></label>
       <input
@@ -3592,28 +3743,29 @@ const isIOSBrowser = () =>
 function PaymentLoadingOverlay({ phase, amount, onCancel }) {
   if (!phase) return null;
   const isVerifying = phase === "verifying";
+  const isCod = phase === "cod";
   return (
     <div className="enytm-payment-loader-backdrop" role="dialog" aria-modal="true" aria-live="polite" aria-label="Payment loading">
       <div className="enytm-payment-loader-window">
         <div className="enytm-payment-loader-ring" aria-hidden="true" />
         <p className="eyebrow">
-          {isVerifying ? "PAYMENT RECEIVED" : "SECURE CHECKOUT"}
+          {isCod ? "CASH ON DELIVERY" : isVerifying ? "PAYMENT RECEIVED" : "SECURE CHECKOUT"}
         </p>
         <h2>
-          {isVerifying ? "PLACING ORDER..." : "OPENING PAYMENT..."}
+          {isCod ? "PLACING COD ORDER..." : isVerifying ? "PLACING ORDER..." : "OPENING PAYMENT..."}
         </h2>
         <p className="enytm-payment-loader-copy">
-          {isVerifying
+          {isCod || isVerifying
             ? "Confirming your order details..."
             : "Please wait a moment."}
         </p>
         {Number(amount || 0) > 0 && (
           <div className="enytm-payment-loader-amount">
-            <span>{isVerifying ? "PAID" : "AMOUNT"}</span>
+            <span>{isCod ? "PAY ON DELIVERY" : isVerifying ? "PAID" : "AMOUNT"}</span>
             <strong>₹{Number(amount).toLocaleString("en-IN")}</strong>
           </div>
         )}
-        {!isVerifying && onCancel && (
+        {!isVerifying && !isCod && onCancel && (
           <button type="button" className="enytm-payment-loader-cancel" onClick={onCancel}>
             CANCEL
           </button>
@@ -3919,7 +4071,7 @@ function Checkout() {
       pincode
     };
 
-    setPaymentStage(isOnline ? "opening" : "verifying");
+    setPaymentStage(isOnline ? "opening" : "cod");
     const attemptId = ++payAttemptRef.current;
 
     try {
@@ -3944,6 +4096,7 @@ function Checkout() {
         return;
       }
 
+      await ensureRazorpayLoaded();
       if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
       try {
         localStorage.setItem("enytm_pending_checkout", JSON.stringify({
@@ -4042,7 +4195,7 @@ function Checkout() {
   if (paymentProcessing) {
     return (
       <main className="checkout-page" aria-live="polite">
-        <PaymentLoadingOverlay phase="verifying" amount={payableToday} />
+        <PaymentLoadingOverlay phase={isOnline ? "verifying" : "cod"} amount={isOnline ? payableToday : codPayable} />
       </main>
     );
   }
@@ -4189,7 +4342,7 @@ function Checkout() {
           <div className="cart-oos-banner-header">
             <Heart size={16} style={{ color: "#cbb89a" }} />
             <strong>OUT OF STOCK ITEMS MOVED TO WISHLIST</strong>
-            <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">✕</button>
+            <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">âœ•</button>
           </div>
           <p>
             {oosMovedItems.map(m => `"${m.name}" (Size ${m.size})`).join(", ")} {oosMovedItems.length === 1 ? "is" : "are"} currently sold out and {oosMovedItems.length === 1 ? "has" : "have"} been automatically moved to your <Link to="/wishlist" className="cart-oos-wishlist-link">Wishlist</Link>.
@@ -4213,8 +4366,8 @@ function Checkout() {
               <ChevronDown size={14} className={`summary-arrow ${showMobileSummary ? "open" : ""}`} style={{ color: "#cbb89a", flexShrink: 0 }} />
             </div>
             <div className="mobile-summary-bar-right">
-              <small>{isOnline ? "5% OFF PREPAID" : "30% COD ADVANCE"}</small>
-              <strong>₹{payableToday.toLocaleString("en-IN")}</strong>
+              <small>{isOnline ? "5% OFF PREPAID" : "CASH ON DELIVERY (+₹99)"}</small>
+              <strong>₹{(isOnline ? onlinePayable : codPayable).toLocaleString("en-IN")}</strong>
             </div>
           </button>
 
@@ -4348,7 +4501,7 @@ function Checkout() {
                   <div className="plan-title-group">
                     <div className="plan-title-row">
                       <strong className="plan-title">ONLINE PAYMENT (PREPAID)</strong>
-                      <span className="plan-save-pill">⚡ EXTRA 5% OFF</span>
+                      <span className="plan-save-pill">âš¡ EXTRA 5% OFF</span>
                     </div>
                     <span className="plan-subtitle">Pay 100% online now (UPI, Cards, NetBanking, Cred) · No advance needed</span>
                   </div>
@@ -4542,8 +4695,8 @@ function Checkout() {
         </aside>
       </div>
       <PaymentLoadingOverlay
-        phase={paymentStage || (paymentProcessing ? "verifying" : "")}
-        amount={payableToday}
+        phase={paymentStage || (paymentProcessing ? (isOnline ? "verifying" : "cod") : "")}
+        amount={isOnline ? payableToday : codPayable}
         onCancel={() => {
           payAttemptRef.current += 1;
           resetOpeningLoader();
@@ -4667,6 +4820,7 @@ function OrderDetails() {
     try {
       const balUrl = trackToken ? `/orders/${id}/balance/order?t=${encodeURIComponent(trackToken)}` : `/orders/${id}/balance/order`;
       const data = await api(balUrl, { method: "POST", body: JSON.stringify({ trackToken }) });
+      await ensureRazorpayLoaded();
       if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
       const ios = isIOSBrowser();
       const balCallbackUrl = `${window.location.origin}/api/checkout/callback?orderId=${encodeURIComponent(data.orderId)}&stage=balance&returnOrigin=${encodeURIComponent(window.location.origin)}`;
@@ -5516,7 +5670,7 @@ function Cart() {
                 <div className="cart-oos-banner-header">
                   <Heart size={16} style={{ color: "#cbb89a" }} />
                   <strong>OUT OF STOCK ITEM MOVED TO WISHLIST</strong>
-                  <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">✕</button>
+                  <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">âœ•</button>
                 </div>
                 <p>
                   {oosMovedItems.map(m => `"${m.name}" (Size ${m.size})`).join(", ")} {oosMovedItems.length === 1 ? "is" : "are"} currently out of stock and {oosMovedItems.length === 1 ? "has" : "have"} been automatically moved to your <Link to="/wishlist" className="cart-oos-wishlist-link">Wishlist</Link>.
@@ -6810,7 +6964,7 @@ function About() {
           <h2>FEEL THE<br /><em>DIFFERENCE.</em></h2>
           <p>Premium-feeling fabrics. Thoughtful construction. Everyday pieces made to be reached for again and again.</p>
         </div>
-        <img className="about-quality-triptych" src="/enytm-quality-triptych.png" alt="Close-up details of ENYTM garment fabric, collar, folded clothing and stitching" />
+        <img className="about-quality-triptych" src="/enytm-quality-triptych.png" alt="Close-up details of ENYTM garment fabric, collar, folded clothing and stitching" loading="lazy" decoding="async" />
         <div className="about-quality-caption">
           <span>FABRIC, FIT &amp; FINISH</span>
           <span>MADE FOR EVERYDAY WEAR</span>
@@ -7196,23 +7350,23 @@ function TrackOrderPage() {
             <p className="track-note">{statusResult.note || "Garment is currently in production stage."}</p>
             <div className="track-timeline">
               <div className="timeline-step completed">
-                <div className="dot">✓</div>
+                <div className="dot">âœ“</div>
                 <span>Order Placed & Confirmed</span>
               </div>
               <div className="timeline-step active">
-                <div className="dot">●</div>
+                <div className="dot">â—</div>
                 <span>Production & Tailoring (~2.5 weeks)</span>
               </div>
               <div className="timeline-step">
-                <div className="dot">○</div>
+                <div className="dot">â—‹</div>
                 <span>Quality Inspection</span>
               </div>
               <div className="timeline-step">
-                <div className="dot">○</div>
+                <div className="dot">â—‹</div>
                 <span>Dispatched (7–10 days transit)</span>
               </div>
               <div className="timeline-step">
-                <div className="dot">○</div>
+                <div className="dot">â—‹</div>
                 <span>Delivered</span>
               </div>
             </div>
@@ -8995,7 +9149,7 @@ Here are my preferences:
 *🎨 Customization*
 ${customizationDetailsText}
 
-*✨ T-shirt Preview*
+*âœ¨ T-shirt Preview*
 ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my T-shirt will look from the front, back, left and right sides? I'd love to have a look before confirming.
 
 *💰 Price Details*
@@ -9870,7 +10024,7 @@ Can't wait to wear my ENYTM!
               {/* ROW 5: DETAILED ORDER SUMMARY BREAKDOWN */}
               <div className="order-summary-breakdown-card">
                 <div className="summary-line-item">
-                  <span>Base {currentColorObj.name} Boxy Fit Tee × {numTees}</span>
+                  <span>Base {currentColorObj.name} Boxy Fit Tee Ã— {numTees}</span>
                   <span>₹{baseTeePrice * numTees}</span>
                 </div>
                 <div className="summary-line-item">
@@ -10615,6 +10769,7 @@ function WalletPage() {
     setBusy(true); setMessage("");
     try {
       const data = await api("/wallet/topup/order", { method: "POST", body: JSON.stringify({ amount: rupees }) });
+      await ensureRazorpayLoaded();
       if (!window.Razorpay) throw new Error("Payment checkout could not load. Please try again.");
       const rzp = new window.Razorpay({
         key: data.keyId, amount: data.amount, currency: "INR", name: "ENYTM APPARELS", description: "Add money to ENYTM Wallet", order_id: data.razorpayOrderId, theme: { color: "#c8b69a" }, handler: async response => {
@@ -11867,6 +12022,22 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
     } catch (e) { setMessage(e.message || "Could not update payment status."); }
     finally { setPayBusy(false); }
   };
+  const syncRazorpayPayment = async () => {
+    if (!selected) return;
+    setPayBusy(true); setMessage("");
+    try {
+      const updated = await api(`/admin/orders/${selected.id}/payment`, { method: "PUT", body: JSON.stringify({ action: "reconcile_payment" }) });
+      setSelected(updated);
+      setStatus(updated.status || "confirmed");
+      setMessage("Captured Razorpay payment found and synced to this order.");
+      notify?.("Razorpay payment synced.");
+      if (reload) await reload();
+    } catch (e) {
+      const errMsg = e.message || "No captured payment found on Razorpay yet.";
+      setMessage(errMsg);
+      notify?.(errMsg, "err");
+    } finally { setPayBusy(false); }
+  };
   const saveRefundUpdate = async () => {
     if (!selected) return;
     setPayBusy(true); setMessage("");
@@ -11988,10 +12159,17 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
           <div><span>BALANCE DUE</span><strong className={balanceDue > 0 ? "val-amber" : ""}>{money(balanceDue)}</strong></div>
           <div><span>METHOD</span><strong>{order.paymentMethod === "cod" ? ((order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? "30% Advance (Online)" : "Cash on Delivery (COD)") : (order.paymentMethod || "Online")}</strong></div>
         </div>
-        {!isCancelled && balanceDue > 0 && (
+        {!isCancelled && (balanceDue > 0 || (String(order.paymentStatus || "").toLowerCase() !== "paid" && Boolean(order.razorpayOrderId || order.razorpayOrderIds?.full || order.razorpayOrderIds?.advance || order.razorpayOrderIds?.balance))) && (
           <div className="admin-revenue-actions">
-            <button type="button" className="btn primary" disabled={payBusy} onClick={markBalancePaid}>{payBusy ? "UPDATING..." : `MARK REMAINING BALANCE PAID (${money(balanceDue)})`}</button>
-            <button type="button" className="btn outline" disabled={payBusy} onClick={sendBalanceEmailLink}>{payBusy ? "SENDING..." : "SEND PAYMENT EMAIL LINK"}</button>
+            {balanceDue > 0 && (
+              <>
+                <button type="button" className="btn primary" disabled={payBusy} onClick={markBalancePaid}>{payBusy ? "UPDATING..." : `MARK REMAINING BALANCE PAID (${money(balanceDue)})`}</button>
+                <button type="button" className="btn outline" disabled={payBusy} onClick={sendBalanceEmailLink}>{payBusy ? "SENDING..." : "SEND PAYMENT EMAIL LINK"}</button>
+              </>
+            )}
+            {String(order.paymentStatus || "").toLowerCase() !== "paid" && Boolean(order.razorpayOrderId || order.razorpayOrderIds?.full || order.razorpayOrderIds?.advance || order.razorpayOrderIds?.balance) && (
+              <button type="button" className="btn outline" disabled={payBusy} onClick={syncRazorpayPayment}>{payBusy ? "CHECKING..." : "SYNC RAZORPAY PAYMENT"}</button>
+            )}
           </div>
         )}
       </section>
@@ -13458,42 +13636,7 @@ function AdminSettings({ notify }) {
   );
 }
 function BrandIntro() {
-  const shouldShow = (() => {
-    try {
-      const p = window.location.pathname || "/";
-      if (p.startsWith("/admin") || p.startsWith("/checkout") || p.startsWith("/order")) return false;
-      if (sessionStorage.getItem("enytm_intro_seen")) return false;
-      sessionStorage.setItem("enytm_intro_seen", "1");
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-  const [visible, setVisible] = useState(shouldShow);
-  useEffect(() => {
-    if (!visible) return undefined;
-    const timer = window.setTimeout(() => setVisible(false), 950);
-    return () => window.clearTimeout(timer);
-  }, [visible]);
-  if (!visible) return null;
-  return (
-    <div className="enytm-intro" role="status" aria-label="ENYTM introduction">
-      <style>{`
-            .enytm-intro{position:fixed;inset:0;z-index:2147483647;background:#080808;color:#f5f0e8;display:flex;align-items:center;justify-content:center;flex-direction:column;animation:enytmIntroOut .35s ease .6s forwards;overflow:hidden}
-            .enytm-intro-logo{position:relative;font-family:Arial,Helvetica,sans-serif;font-size:clamp(28px,6vw,48px);font-weight:800;letter-spacing:.16em;margin-left:.16em;opacity:0;animation:enytmLogoIn .35s ease .05s forwards}
-            .enytm-intro-line{width:0;height:1px;background:#c6b79a;margin:14px 0 10px;animation:enytmLineIn .35s ease .15s forwards}
-            .enytm-intro-tag{font:9px/1.5 Arial,Helvetica,sans-serif;letter-spacing:.32em;margin-left:.32em;color:#c6b79a;opacity:0;animation:enytmTagIn .3s ease .2s forwards}
-            @keyframes enytmLogoIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-            @keyframes enytmLineIn{to{width:56px}}
-            @keyframes enytmTagIn{to{opacity:1}}
-            @keyframes enytmIntroOut{to{opacity:0;visibility:hidden;pointer-events:none}}
-            @media(prefers-reduced-motion:reduce){.enytm-intro,.enytm-intro-logo,.enytm-intro-line,.enytm-intro-tag{animation-duration:.01ms!important;animation-delay:0ms!important}}
-          `}</style>
-      <div className="enytm-intro-logo"><BrandLogo /></div>
-      <div className="enytm-intro-line" />
-      <p className="enytm-intro-tag">MORE THAN A MOMENT</p>
-    </div>
-  );
+  return null;
 }
 
 const enytmInventoryAndDeliveryStyles = `

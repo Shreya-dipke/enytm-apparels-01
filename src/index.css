@@ -9219,6 +9219,8 @@ input[type="color"]::-webkit-color-swatch {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 10px
 }
 
@@ -9244,6 +9246,8 @@ input[type="color"]::-webkit-color-swatch {
   .drop-filter-wrap {
     width: 100%;
     justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 0
   }
 }

@@ -8,6 +8,8 @@
     <meta name="description" content="ENYTM APPARELS — More than a moment." />
     <meta name="robots" content="index,follow" />
     <link rel="icon" href="/favicon.svg" />
+    <link rel="preload" as="image" href="/enytm-hero-campaign.jpg?v=2" media="(max-width: 768px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/enytm-hero-desktop.jpg" media="(min-width: 769px)" fetchpriority="high" />
     <link rel="preconnect" href="https://checkout.razorpay.com" crossorigin />
     <link rel="preconnect" href="https://api.razorpay.com" crossorigin />
     <title>ENYTM APPARELS — More than a moment</title>
@@ -15,7 +17,7 @@
   <body>
     <div id="root"></div>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js" async defer></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

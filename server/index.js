@@ -93,10 +93,12 @@ const uploadArtworkFile = multer({
   },
 });
 
-// Non-blocking initial warm-up read so Express can open port 5173 instantly
-db.read().catch(e => {
-  console.warn("[MongoDB] Initial read deferred:", e.message);
-});
+// On serverless cold starts, load only what each route needs; locally pre-warm catalog + settings.
+if (!process.env.VERCEL) {
+  db.read(["products", "settings"]).catch(e => {
+    console.warn("[MongoDB] Initial read deferred:", e.message);
+  });
+}
 if (!db.data) db.data = { users: [], products: [], orders: [], carts: [], wishlists: [], coupons: [], settings: {} };
 if (!Array.isArray(db.data.pendingOtps)) db.data.pendingOtps = [];
 if (!Array.isArray(db.data.passwordResetOtps)) db.data.passwordResetOtps = [];
@@ -854,12 +856,21 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
   return { subject, html, whatsappText, itemsBrief, orderRef, total };
 }
 
+function getAdminNotificationEmails() {
+  const raw = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.ADMIN_ORDER_EMAIL || process.env.ADMIN_EMAIL || db.data?.settings?.supportEmail || "";
+  const list = String(raw)
+    .split(/[,;\s]+/)
+    .map(e => e.trim().toLowerCase())
+    .filter(e => validEmail(e));
+  return Array.from(new Set(list));
+}
+
 async function notifyOrder(order, type, req = null) {
-  let user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
-  if (!user && order.userId) {
+  let user = findUserById(order.userId, order.customer?.email);
+  if (!user && (order.userId || order.customer?.email)) {
     try {
       await db.read(["users"]);
-      user = (db.data.users || []).find(u => String(u.id) === String(order.userId));
+      user = findUserById(order.userId, order.customer?.email);
     } catch {}
   }
   order.notifications = order.notifications || {};
@@ -868,14 +879,74 @@ async function notifyOrder(order, type, req = null) {
   const recipientPhone = order.customer?.phone || user?.phone;
   const recipientName = order.customer?.name || user?.name || "Customer";
   const appUrl = resolveAppUrl(req);
+  const canSendEmail = Boolean(recipientEmail) && !order.notifications[`${type}EmailAt`] && (!user || user.emailOptIn !== false);
+  const canSendWhatsApp = Boolean(recipientPhone) && Boolean(process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) && (!user || user.whatsappOptIn !== false);
 
   const { subject, html, whatsappText, itemsBrief, orderRef, total } = buildOrderNotificationContent(order, type, recipientName, appUrl);
 
-  // Run Email and WhatsApp in parallel for minimal checkout/update latency
+  // Run Customer Email, Admin New-Order Email, and WhatsApp in parallel for minimal checkout latency
   const emailPromise = canSendEmail
     ? sendEmail(recipientEmail, subject, html)
         .then(emailRes => { if (emailRes && !emailRes.skipped) order.notifications[`${type}EmailAt`] = Date.now(); })
         .catch(e => { console.error(`[ENYTM EMAIL ${type}]`, e.message); })
+    : Promise.resolve();
+
+  const adminEmails = isPlaced ? getAdminNotificationEmails() : [];
+  const adminEmailPromise = (isPlaced && adminEmails.length && !order.notifications.placedAdminEmailAt)
+    ? (async () => {
+        const isCOD = order.paymentMethod === "cod";
+        const customer = order.customer || {};
+        const items = Array.isArray(order.items) ? order.items : [];
+        const addressLine = [
+          customer.address,
+          [customer.city, customer.state].filter(Boolean).join(", "),
+          customer.pincode ? `PIN ${customer.pincode}` : ""
+        ].filter(Boolean).join(" · ");
+        const itemLines = items.map(item => {
+          const unitPrice = Number(item.price || 0);
+          const qty = Number(item.qty || 1);
+          return `<tr>
+            <td style="padding:8px;border-bottom:1px solid #262421;color:#f5f2ed;font-size:12.5px;">
+              <b>${escapeHtml(item.name || "Item")}</b><br/>
+              <span style="color:#a9a296;font-size:11px;">${item.colorName ? `${escapeHtml(item.colorName)} · ` : ""}Size: ${escapeHtml(item.size || "Std")} · Qty: ${qty}</span>
+            </td>
+            <td style="padding:8px;border-bottom:1px solid #262421;color:#e6c69c;font-size:12.5px;font-weight:700;text-align:right;white-space:nowrap;">₹${(unitPrice * qty).toLocaleString("en-IN")}</td>
+          </tr>`;
+        }).join("");
+        const adminBodyHtml = `
+          <div style="background:#181613;border:1px solid #352e24;border-radius:10px;padding:14px 16px;margin-bottom:14px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+              <tr><td style="padding:3px 0;color:#a9a296;">Order Reference</td><td style="padding:3px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td></tr>
+              <tr><td style="padding:5px 0 0;color:#a9a296;">Payment Method</td><td style="padding:5px 0 0;text-align:right;color:#f5f2ed;font-weight:700;">${isCOD ? "Cash on Delivery (COD)" : "Paid Online (Razorpay)"}</td></tr>
+              <tr><td style="padding:5px 0 0;color:#a9a296;">Order Total</td><td style="padding:5px 0 0;text-align:right;color:#4ade80;font-weight:800;">₹${total.toLocaleString("en-IN")}</td></tr>
+              ${order.paymentId ? `<tr><td style="padding:5px 0 0;color:#a9a296;">Payment ID</td><td style="padding:5px 0 0;text-align:right;color:#f5f2ed;font-family:monospace;">${escapeHtml(order.paymentId)}</td></tr>` : ""}
+            </table>
+          </div>
+          <div style="background:#151412;border:1px solid #292520;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;line-height:1.6;color:#d6cfc4;">
+            <div style="font-size:10px;letter-spacing:0.14em;color:#d8be9b;font-weight:700;margin-bottom:4px;">CUSTOMER DETAILS</div>
+            <b style="color:#fff;">${escapeHtml(customer.name || recipientName)}</b><br/>
+            ${customer.phone ? `Phone: ${escapeHtml(customer.phone)}<br/>` : ""}
+            ${recipientEmail ? `Email: ${escapeHtml(recipientEmail)}<br/>` : ""}
+            ${addressLine ? `Address: ${escapeHtml(addressLine)}` : ""}
+          </div>
+          ${itemLines ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:8px;"><tbody>${itemLines}</tbody></table>` : ""}`;
+        const adminHtml = renderEnytmEmail({
+          preheader: `New ${isCOD ? "COD" : "Paid"} order ${orderRef} — ₹${total.toLocaleString("en-IN")} from ${recipientName}.`,
+          badge: "NEW ORDER · ADMIN ALERT",
+          title: `New Order Received: ${orderRef}`,
+          subtitle: `${escapeHtml(recipientName)} · ₹${total.toLocaleString("en-IN")} (${isCOD ? "COD" : "Online"})`,
+          bodyHtml: adminBodyHtml,
+          ctaLabel: "OPEN ADMIN PANEL",
+          ctaUrl: `${appUrl.replace(/\/+$/, "")}/admin`,
+          footerNote: "Automated store order alert from ENYTM APPARELS.",
+          appUrl,
+        });
+        const adminSubject = `[NEW ORDER] ENYTM ${orderRef} — ₹${total.toLocaleString("en-IN")} (${isCOD ? "COD" : "PREPAID"})`;
+        const results = await Promise.allSettled(adminEmails.map(to => sendEmail(to, adminSubject, adminHtml)));
+        if (results.some(r => r.status === "fulfilled" && r.value?.sent)) {
+          order.notifications.placedAdminEmailAt = Date.now();
+        }
+      })().catch(e => { console.error("[ENYTM ADMIN EMAIL placed]", e.message); })
     : Promise.resolve();
 
   const waPromise = (canSendWhatsApp && !order.notifications[`${type}WhatsAppAt`])
@@ -901,7 +972,7 @@ async function notifyOrder(order, type, req = null) {
       })().catch(e => { console.error(`[ENYTM WHATSAPP ${type}]`, e.message); })
     : Promise.resolve();
 
-  await Promise.allSettled([emailPromise, waPromise]);
+  await Promise.allSettled([emailPromise, adminEmailPromise, waPromise]);
   order.updatedAt = Date.now();
   await db.saveDoc("orders", order);
 }
@@ -1094,51 +1165,35 @@ app.post("/api/webhooks/razorpay", express.raw({ type: "application/json" }), as
     const expected = crypto.createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET || "").update(req.body).digest("hex");
     if (!signature || signature !== expected) return res.status(400).send("Invalid signature");
     const event = JSON.parse(req.body.toString("utf8"));
+    const eventName = String(event?.event || "");
     const payment = event.payload?.payment?.entity;
-    if (payment && event.event === "payment.captured") {
-      const order = db.data.orders.find(o => o.razorpayOrderId === payment.order_id || o.razorpayOrderIds?.advance === payment.order_id || o.razorpayOrderIds?.balance === payment.order_id || o.razorpayOrderIds?.full === payment.order_id);
+    const rpOrderEntity = event.payload?.order?.entity;
+    const targetRpOrderId = payment?.order_id || rpOrderEntity?.id;
+    if (targetRpOrderId && ["payment.captured", "payment.authorized", "order.paid"].includes(eventName)) {
+      try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
+      const order = (db.data.orders || []).find(o =>
+        o.razorpayOrderId === targetRpOrderId ||
+        o.razorpayOrderIds?.advance === targetRpOrderId ||
+        o.razorpayOrderIds?.balance === targetRpOrderId ||
+        o.razorpayOrderIds?.full === targetRpOrderId
+      );
       if (order) {
-        order.paymentIds ||= [];
-        if (!order.paymentIds.some(p => p.id === payment.id)) {
-          const stage = order.razorpayOrderIds?.balance === payment.order_id ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
-          const amount = Number(payment.amount || 0) / 100;
-          if (stage === "balance" || stage === "full") {
-            if (stage === "full") {
-              order.advancePaid = amount;
-              order.balancePaid = 0;
-              order.balanceAmount = 0;
-            } else {
-              order.balancePaid = amount;
-            }
-            order.paymentStatus = "paid";
-            if (!order.stockDeducted) {
-              for (const item of order.items || []) {
-                const product = db.data.products.find(p => p.id === item.productId);
-                if (product) product.stock = Math.max(0, Number(product.stock || 0) - Number(item.qty));
-              }
-              deductStock(order.items);
-              order.stockDeducted = true;
-            }
-          } else {
-            order.advancePaid = amount;
-            order.paymentStatus = "partially_paid";
-            if (!order.stockDeducted) {
-              for (const item of order.items || []) {
-                const product = db.data.products.find(p => p.id === item.productId);
-                if (product) product.stock = Math.max(0, Number(product.stock || 0) - Number(item.qty));
-              }
-              deductStock(order.items);
-              order.stockDeducted = true;
-            }
-          }
-          order.paymentIds.push({ id: payment.id, stage, amount, capturedAt: Date.now() });
-          order.paymentId = payment.id;
-          order.paymentMethod = payment.method || "online";
-          order.status = "confirmed";
-          order.updatedAt = Date.now();
-          await db.write();
-          if (stage === "advance" || stage === "full") await notifyOrder(order, "placed", req);
+        const payId = payment?.id || `webhook_${targetRpOrderId}`;
+        const stage = order.razorpayOrderIds?.balance === targetRpOrderId
+          ? "balance"
+          : (order.paymentPlan === "full" ? "full" : "advance");
+        if (payment?.status === "authorized" && payment?.amount && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+          try {
+            const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+            await razorpay.payments.capture(payment.id, payment.amount, payment.currency || "INR");
+          } catch {}
         }
+        await finalizeVerifiedOrderPayment(order, {
+          razorpay_payment_id: payId,
+          stage,
+          authUserId: order.userId,
+          req
+        });
       }
     }
     res.json({ ok: true });
@@ -1156,7 +1211,7 @@ app.get("/api/products", async (req, res) => {
   } catch (e) {
     console.error("[MongoDB] Products read error:", e.message);
   }
-  res.setHeader("Cache-Control", "public, max-age=1, s-maxage=5, stale-while-revalidate=59");
+  res.setHeader("Cache-Control", "public, max-age=5, s-maxage=60, stale-while-revalidate=300");
   
   const rawProducts = db.data.products || [];
   const normalized = rawProducts.map(p => normalizeProduct(p));
@@ -1176,7 +1231,7 @@ app.get("/api/products/catalog", async (req, res) => {
   } catch (e) {
     console.error("[MongoDB] Products read error:", e.message);
   }
-  res.setHeader("Cache-Control", "public, max-age=1, s-maxage=5, stale-while-revalidate=59");
+  res.setHeader("Cache-Control", "public, max-age=5, s-maxage=60, stale-while-revalidate=300");
   const rawProducts = db.data.products || [];
   const normalized = rawProducts.map(p => normalizeProduct(p));
   res.json(flattenProductsForStorefront(normalized));
@@ -1229,7 +1284,7 @@ app.get("/api/settings", async (req, res) => {
   } catch (e) {
     console.error("[MongoDB] Settings read error:", e.message);
   }
-  res.setHeader("Cache-Control", "public, max-age=1, s-maxage=10, stale-while-revalidate=59");
+  res.setHeader("Cache-Control", "public, max-age=10, s-maxage=60, stale-while-revalidate=300");
   res.json(db.data.settings || {});
 });
 
@@ -1565,6 +1620,7 @@ app.post("/api/auth/password-reset/confirm", async (req, res) => {
 });
 
 app.post("/api/auth/login", async (req, res) => {
+  try { await db.read("users"); } catch (e) {}
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password ?? "");
   const configuredAdminEmail = String(process.env.ADMIN_EMAIL || "admin@enytm.co.in").trim().toLowerCase();
@@ -1589,6 +1645,7 @@ app.post("/api/auth/login", async (req, res) => {
 
 app.post("/api/auth/google", async (req, res) => {
   try {
+    try { await db.read("users"); } catch (e) {}
     const { credential, email: directEmail, name: directName, picture: directPicture, googleId: directGoogleId } = req.body || {};
     let email = directEmail;
     let name = directName;
@@ -1665,6 +1722,7 @@ app.get("/api/auth/me", auth, async (req, res) => {
 });
 
 app.put("/api/auth/profile", auth, async (req, res) => {
+  try { await db.read("users"); } catch (e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   const { name, phone, whatsappOptIn, emailOptIn, address } = req.body;
@@ -1673,7 +1731,7 @@ app.put("/api/auth/profile", auth, async (req, res) => {
   if (whatsappOptIn !== undefined) user.whatsappOptIn = Boolean(whatsappOptIn);
   if (emailOptIn !== undefined) user.emailOptIn = Boolean(emailOptIn);
   if (address !== undefined) user.address = address;
-  await db.write();
+  await db.saveDoc("users", user);
   res.json(publicUser(user));
 });
 
@@ -1700,6 +1758,7 @@ app.get("/api/auth/addresses", auth, async (req, res) => {
 });
 
 app.post("/api/auth/addresses", auth, async (req, res) => {
+  try { await db.read("users"); } catch (e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses ||= [];
@@ -1720,11 +1779,12 @@ app.post("/api/auth/addresses", auth, async (req, res) => {
   }
   user.addresses.push(newAddr);
   if (!user.defaultAddressId) user.defaultAddressId = newAddr.id;
-  await db.write();
+  await db.saveDoc("users", user);
   res.json({ addresses: user.addresses, defaultAddressId: user.defaultAddressId });
 });
 
 app.put("/api/auth/addresses/:id", auth, async (req, res) => {
+  try { await db.read("users"); } catch (e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses ||= [];
@@ -1744,11 +1804,12 @@ app.put("/api/auth/addresses/:id", auth, async (req, res) => {
     user.addresses.forEach(a => { if (a.id !== addr.id) a.isDefault = false; });
     user.defaultAddressId = addr.id;
   }
-  await db.write();
+  await db.saveDoc("users", user);
   res.json({ addresses: user.addresses, defaultAddressId: user.defaultAddressId });
 });
 
 app.post("/api/auth/addresses/:id/default", auth, async (req, res) => {
+  try { await db.read("users"); } catch (e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses ||= [];
@@ -1756,11 +1817,12 @@ app.post("/api/auth/addresses/:id/default", auth, async (req, res) => {
   if (!exists) return res.status(404).json({ message: "Address not found." });
   user.defaultAddressId = req.params.id;
   user.addresses.forEach(a => a.isDefault = a.id === req.params.id);
-  await db.write();
+  await db.saveDoc("users", user);
   res.json({ addresses: user.addresses, defaultAddressId: user.defaultAddressId });
 });
 
 app.delete("/api/auth/addresses/:id", auth, async (req, res) => {
+  try { await db.read("users"); } catch (e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses = (user.addresses || []).filter(a => a.id !== req.params.id);
@@ -1768,7 +1830,7 @@ app.delete("/api/auth/addresses/:id", auth, async (req, res) => {
     user.defaultAddressId = user.addresses[0]?.id || null;
     if (user.addresses[0]) user.addresses[0].isDefault = true;
   }
-  await db.write();
+  await db.saveDoc("users", user);
   res.json({ addresses: user.addresses, defaultAddressId: user.defaultAddressId });
 });
 
@@ -1786,13 +1848,14 @@ app.get("/api/cart", auth, async (req, res) => {
 
 app.post("/api/cart/sync", auth, async (req, res) => {
   try {
+    try { await db.read("carts"); } catch (e) {}
     if (!Array.isArray(db.data.carts)) db.data.carts = [];
     const userId = String(req.user?.id || req.user?._id);
     const existing = db.data.carts.find(c => c && String(c.userId) === userId);
     const items = Array.isArray(req.body.items) ? req.body.items : [];
     const record = { userId, items, updatedAt: Date.now(), remindedAt: existing?.remindedAt || null };
     if (existing) Object.assign(existing, record); else db.data.carts.push(record);
-    await db.write("carts");
+    await db.saveDoc("carts", existing || record);
     res.json({ ok: true, items });
   } catch (err) {
     console.error("[Cart Sync Error]:", err);
@@ -1802,6 +1865,7 @@ app.post("/api/cart/sync", auth, async (req, res) => {
 
 app.delete("/api/cart/:key", auth, async (req, res) => {
   try {
+    try { await db.read("carts"); } catch (e) {}
     if (!Array.isArray(db.data.carts)) db.data.carts = [];
     const userId = String(req.user?.id || req.user?._id);
     const existing = db.data.carts.find(c => c && String(c.userId) === userId);
@@ -1809,7 +1873,7 @@ app.delete("/api/cart/:key", auth, async (req, res) => {
     if (existing && Array.isArray(existing.items)) {
       existing.items = existing.items.filter(i => i && i.key !== keyToDelete);
       existing.updatedAt = Date.now();
-      await db.write("carts");
+      await db.saveDoc("carts", existing);
       return res.json({ ok: true, items: existing.items });
     }
     res.json({ ok: true, items: [] });
@@ -1833,11 +1897,12 @@ app.get("/api/wishlist", auth, async (req, res) => {
 
 app.post("/api/wishlist/sync", auth, async (req, res) => {
   try {
+    try { await db.read("wishlists"); } catch (e) {}
     if (!Array.isArray(db.data.wishlists)) db.data.wishlists = [];
     const existing = db.data.wishlists.find(c => c && String(c.userId) === String(req.user?.id));
     const record = { userId: req.user.id, items: Array.isArray(req.body.items) ? req.body.items : [], updatedAt: Date.now(), remindedAt: existing?.remindedAt || null };
     if (existing) Object.assign(existing, record); else db.data.wishlists.push(record);
-    await db.write("wishlists");
+    await db.saveDoc("wishlists", existing || record);
     res.json({ ok: true });
   } catch (err) {
     console.error("[Wishlist Sync Error]:", err);
@@ -1909,6 +1974,7 @@ app.get("/api/pincode/city/:city", async (req, res) => {
 });
 
 app.post("/api/checkout/order", auth, async (req, res) => {
+  try { await db.read(["products", "coupons", "users", "orders"]); } catch (e) {}
   const items = req.body.items || [];
   const rawAddr = req.body.shippingAddress || {};
   const shippingAddress = {
@@ -2024,7 +2090,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   let paymentStage = isOnline ? "full" : "cod";
   let paymentPlan = isOnline ? "full" : "cod";
 
-  const customerUser = (db.data.users || []).find(u => String(u.id) === String(req.user.id));
+  const customerUser = findUserById(req.user.id, req.user.email);
 
   if (isOnline) {
     // Online payment: Full payment with extra 5% off! Zero COD fee.
@@ -2114,9 +2180,13 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     order.couponUsageCounted = true;
   }
 
+  const touchedProducts = [];
   for (const item of order.items || []) {
     const product = db.data.products.find(p => p.id === item.productId);
-    if (product) product.stock = Math.max(0, Number(product.stock || 0) - Number(item.qty));
+    if (product) {
+      product.stock = Math.max(0, Number(product.stock || 0) - Number(item.qty));
+      touchedProducts.push(product);
+    }
   }
   deductStock(order.items);
   order.stockDeducted = true;
@@ -2125,16 +2195,20 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
 
   db.data.orders.push(order);
+  const touchedCoupon = order.couponUsageCounted && order.couponId
+    ? (db.data.coupons || []).find(c => c.id === order.couponId)
+    : null;
   await Promise.all([
     db.saveDoc("orders", order),
-    db.write(["products", "carts"]),
-    ...(order.couponUsageCounted && order.couponId ? [db.write("coupons")] : [])
+    ...(cart ? [db.saveDoc("carts", cart)] : []),
+    ...touchedProducts.map(p => db.saveDoc("products", p)),
+    ...(touchedCoupon ? [db.saveDoc("coupons", touchedCoupon)] : [])
   ]);
 
   if (process.env.VERCEL) {
-    await Promise.race([notifyOrder(order, "placed", req).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+    await Promise.race([notifyOrder(order, "placed", req).catch(e => console.error("[COD NOTIFY ERROR]", e.message)), new Promise(r => setTimeout(r, 5000))]);
   } else {
-    void notifyOrder(order, "placed", req).catch(() => {});
+    void notifyOrder(order, "placed", req).catch(e => console.error("[COD NOTIFY ERROR]", e.message));
   }
 
   return res.json({
@@ -2320,15 +2394,76 @@ async function finalizeVerifiedOrderPayment(order, { razorpay_payment_id, stage,
   };
 
   if (process.env.VERCEL) {
-    await Promise.race([sendNotifications(), new Promise(r => setTimeout(r, 2200))]);
+    await Promise.race([sendNotifications(), new Promise(r => setTimeout(r, 5000))]);
   } else {
     void sendNotifications();
   }
   return order;
 }
 
+async function reconcileSingleOrderWithRazorpay(order, req = null) {
+  if (!order || !process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return false;
+  const st = String(order.status || "").toLowerCase();
+  const ps = String(order.paymentStatus || "").toLowerCase();
+  if (st === "cancelled" || ps === "paid") return false;
+  const candidateStages = [];
+  if (order.razorpayOrderIds?.balance && Number(order.balancePaid || 0) <= 0) {
+    candidateStages.push(["balance", order.razorpayOrderIds.balance]);
+  }
+  const initialRpId = order.razorpayOrderIds?.full || order.razorpayOrderIds?.advance || order.razorpayOrderId;
+  if (initialRpId && (ps !== "partially_paid" && Number(order.advancePaid || 0) <= 0)) {
+    const initialStage = order.paymentPlan === "full" ? "full" : "advance";
+    candidateStages.push([initialStage, initialRpId]);
+  }
+  if (!candidateStages.length) return false;
+
+  const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+  for (const [stage, rpOrderId] of candidateStages) {
+    try {
+      const paymentsResp = await razorpay.orders.fetchPayments(rpOrderId);
+      const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
+      if (okPay?.id) {
+        if (okPay.status === "authorized" && okPay.amount) {
+          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch {}
+        }
+        await finalizeVerifiedOrderPayment(order, {
+          razorpay_payment_id: okPay.id,
+          stage,
+          authUserId: order.userId,
+          req
+        });
+        return true;
+      }
+    } catch {}
+  }
+  return false;
+}
+
+async function reconcileRecentPendingRazorpayOrders(req = null, candidateList = null, maxCheck = 6) {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return;
+  const cutoff = Date.now() - 72 * 60 * 60 * 1000;
+  const source = Array.isArray(candidateList) ? candidateList : (db.data.orders || []);
+  const pending = source
+    .filter(o => {
+      if (!o || Number(o.createdAt || 0) < cutoff) return false;
+      const st = String(o.status || "").toLowerCase();
+      const ps = String(o.paymentStatus || "").toLowerCase();
+      if (st === "cancelled" || ps === "paid") return false;
+      const hasInitialRp = Boolean(o.razorpayOrderId || o.razorpayOrderIds?.full || o.razorpayOrderIds?.advance);
+      const hasBalRp = Boolean(o.razorpayOrderIds?.balance && Number(o.balancePaid || 0) <= 0);
+      return hasBalRp || (hasInitialRp && (st === "payment_pending" || st === "failed" || ps === "created" || ps === "failed"));
+    })
+    .sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0))
+    .slice(0, maxCheck);
+  if (!pending.length) return;
+  await Promise.race([
+    Promise.allSettled(pending.map(o => reconcileSingleOrderWithRazorpay(o, req))),
+    new Promise(r => setTimeout(r, 2500))
+  ]);
+}
+
 app.post("/api/checkout/verify", async (req, res) => {
-  try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
   const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, trackToken } = req.body || {};
   const authUserId = getAuthUserIdFromRequest(req);
   const tToken = String(trackToken || req.query?.t || "").trim();
@@ -2362,7 +2497,7 @@ app.all("/api/checkout/callback", async (req, res) => {
   const orderIdParam = String(req.query?.orderId || body.orderId || "").trim();
   const errorDesc = String(body["error[description]"] || body.error?.description || req.query?.error_description || "").trim();
 
-  try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
   const order = (db.data.orders || []).find(o =>
     (orderIdParam && String(o.id) === orderIdParam) ||
     (rpOrderId && (o.razorpayOrderId === rpOrderId || o.razorpayOrderIds?.full === rpOrderId || o.razorpayOrderIds?.balance === rpOrderId))
@@ -2473,7 +2608,7 @@ app.post("/api/checkout/reconcile", async (req, res) => {
 app.post("/api/checkout/cancel-pending", auth, async (req, res) => {
   const { orderId, reason } = req.body || {};
   if (!orderId) return res.status(400).json({ message: "orderId is required" });
-  try { await db.read("orders"); } catch (e) { }
+  try { await db.read("orders", true); } catch (e) { }
   const order = (db.data.orders || []).find(o => (o.id === orderId || o.razorpayOrderId === orderId) && o.userId === req.user.id);
   if (!order) return res.status(404).json({ message: "Order not found." });
   // If order was already paid, do not mark as failed
@@ -2495,7 +2630,7 @@ app.post("/api/orders/:id/balance/order", async (req, res) => {
   if (!authUserId && !hasTrackAuth) {
     return res.status(401).json({ message: "Please login to continue." });
   }
-  try { await db.read("orders"); } catch (e) { }
+  try { await db.read("orders", true); } catch (e) { }
   const order = (db.data.orders || []).find(o => {
     if (String(o.id) !== String(req.params.id)) return false;
     if (hasTrackAuth && verifyOrderTrackToken(o.id, trackToken)) return true;
@@ -2519,7 +2654,9 @@ app.post("/api/orders/:id/balance/order", async (req, res) => {
 });
 
 app.get("/api/orders/my", auth, async (req, res) => {
-  try { await db.read(["orders", "products"]); } catch (e) { }
+  try { await db.read(["orders", "products"], true); } catch (e) { }
+  const myCandidateOrders = (db.data.orders || []).filter(o => o.userId === req.user.id);
+  await reconcileRecentPendingRazorpayOrders(req, myCandidateOrders, 3);
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   // Include placed orders and failed checkout attempts (exclude only temporary in-flight payment_pending drafts with 0 advance)
   const userOrders = (db.data.orders || [])
@@ -2552,7 +2689,7 @@ app.get("/api/orders/:id", async (req, res) => {
     return res.status(401).json({ message: "Please login to continue." });
   }
 
-  try { await db.read(["orders", "products"]); } catch (e) { }
+  try { await db.read(["orders", "products"], true); } catch (e) { }
   const order = (db.data.orders || []).find(o => {
     const idMatches = String(o.id) === String(req.params.id) || String(o.receipt || "") === String(req.params.id);
     if (!idMatches) return false;
@@ -2572,12 +2709,14 @@ app.get("/api/orders/:id", async (req, res) => {
 
 
 // Customer wallet. Credits are added only after Razorpay signature verification.
-app.get("/api/wallet", auth, (req, res) => {
+app.get("/api/wallet", auth, async (req, res) => {
+  try { await db.read("users", true); } catch (e) {}
   const user = db.data.users.find(u => String(u.id) === String(req.user.id));
   if (!user) return res.status(404).json({ message: "User not found." });
   res.json({ balance: Number(user.walletBalance || 0), transactions: Array.isArray(user.walletTransactions) ? user.walletTransactions.slice().reverse() : [] });
 });
 app.post("/api/wallet/topup/order", auth, async (req, res) => {
+  try { await db.read(["walletTopups", "users"], true); } catch (e) {}
   const amount = Number(req.body?.amount);
   if (!Number.isInteger(amount) || amount < 100 || amount > 50000) return res.status(400).json({ message: "Wallet top-up must be between ₹100 and ₹50,000." });
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ message: "Razorpay is not configured." });
@@ -2585,12 +2724,14 @@ app.post("/api/wallet/topup/order", auth, async (req, res) => {
     const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
     const topupId = crypto.randomUUID();
     const rp = await razorpay.orders.create({ amount: amount * 100, currency: "INR", receipt: `WALLET-${Date.now()}`, notes: { userId: req.user.id, topupId, brand: "ENYTM APPARELS" } });
-    db.data.walletTopups.push({ id: topupId, userId: req.user.id, amount, razorpayOrderId: rp.id, status: "created", createdAt: Date.now() });
-    await db.write();
+    const topupRecord = { id: topupId, userId: req.user.id, amount, razorpayOrderId: rp.id, status: "created", createdAt: Date.now() };
+    db.data.walletTopups.push(topupRecord);
+    await db.saveDoc("walletTopups", topupRecord);
     res.json({ topupId, razorpayOrderId: rp.id, amount: amount * 100, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID });
   } catch (e) { res.status(502).json({ message: e.message || "Could not create wallet top-up." }); }
 });
 app.post("/api/wallet/topup/verify", auth, async (req, res) => {
+  try { await db.read(["walletTopups", "users"], true); } catch (e) {}
   const { topupId, razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body || {};
   const topup = (db.data.walletTopups || []).find(t => t.id === topupId && String(t.userId) === String(req.user.id));
   if (!topup) return res.status(404).json({ message: "Wallet top-up not found." });
@@ -2608,7 +2749,7 @@ app.post("/api/wallet/topup/verify", auth, async (req, res) => {
     user.walletTransactions ||= [];
     user.walletTransactions.push({ id: crypto.randomUUID(), type: "credit", amount: Number(topup.amount), description: "Wallet top-up", createdAt: Date.now(), paymentId: razorpay_payment_id });
     topup.status = "paid"; topup.paymentId = razorpay_payment_id; topup.paidAt = Date.now();
-    await db.write();
+    await Promise.all([db.saveDoc("users", user), db.saveDoc("walletTopups", topup)]);
     res.json({ ok: true, balance: user.walletBalance });
   } catch (e) { res.status(502).json({ message: "Could not verify payment with Razorpay. Please contact support if money was deducted." }); }
 });
@@ -3160,6 +3301,36 @@ app.post("/api/custom-designs", async (req, res) => {
       db.data.customDesigns.push(newDesign);
     }
 
+    const adminEmails = newDesign.customer ? getAdminNotificationEmails() : [];
+    if (adminEmails.length) {
+      const appUrl = resolveAppUrl(req).replace(/\/+$/, "");
+      const cust = newDesign.customer || {};
+      const adminHtml = renderEnytmEmail({
+        preheader: `New Custom Design ${customId} from ${cust.name || "Customer"} — ₹${calculatedTotal.toLocaleString("en-IN")}.`,
+        badge: "NEW CUSTOM DESIGN · ADMIN ALERT",
+        title: `New Custom Design: ${customId}`,
+        subtitle: `${escapeHtml(cust.name || "Studio Customer")} · ₹${calculatedTotal.toLocaleString("en-IN")}`,
+        bodyHtml: `
+          <p style="margin:0 0 12px;font-size:13.5px;color:#d6cfc4;">
+            <b style="color:#fff;">Customer:</b> ${escapeHtml(cust.name || "Studio Customer")}<br/>
+            ${cust.phone ? `<b style="color:#fff;">Phone:</b> ${escapeHtml(cust.phone)}<br/>` : ""}
+            ${cust.email ? `<b style="color:#fff;">Email:</b> ${escapeHtml(cust.email)}` : ""}
+          </p>
+          ${buildCustomDesignEmailSpecsHtml(newDesign, appUrl, true)}`,
+        ctaLabel: "OPEN ADMIN CUSTOM DESIGNS",
+        ctaUrl: `${appUrl}/admin`,
+        footerNote: "Automated Custom Studio alert from ENYTM APPARELS.",
+        appUrl,
+      });
+      const adminSubject = `[NEW CUSTOM DESIGN] ${customId} — ₹${calculatedTotal.toLocaleString("en-IN")}`;
+      const mailTask = Promise.allSettled(adminEmails.map(to => sendEmail(to, adminSubject, adminHtml))).catch(() => {});
+      if (process.env.VERCEL) {
+        await Promise.race([mailTask, new Promise(r => setTimeout(r, 1200))]);
+      } else {
+        void mailTask;
+      }
+    }
+
     const { mockupData: _omitMockupData, ...publicDesign } = newDesign;
     res.json({
       success: true,
@@ -3508,7 +3679,8 @@ const getOrderPaidAmount = o => {
 
 app.get("/api/admin/dashboard", adminAuth, async (req, res) => {
   try {
-    await db.read(["orders", "users", "products"]);
+    await db.read(["orders", "users", "products"], true);
+    await reconcileRecentPendingRazorpayOrders(req, db.data.orders, 6);
   } catch (e) { }
   const allOrders = db.data.orders || [];
   const statusOf = o => String(o?.status || "").toLowerCase();
@@ -3598,17 +3770,20 @@ app.get("/api/admin/dashboard", adminAuth, async (req, res) => {
   });
 });
 app.get("/api/admin/orders", adminAuth, async (req, res) => {
-  try { await db.read(["orders", "products"]); } catch (e) { }
+  try {
+    await db.read(["orders", "products", "users"], true);
+    await reconcileRecentPendingRazorpayOrders(req, db.data.orders, 6);
+  } catch (e) { }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   res.json(db.data.orders.sort((a, b) => b.createdAt - a.createdAt).map(enrichOrderImages));
 });
 app.get("/api/admin/customers", adminAuth, async (req, res) => {
-  try { await db.read("users"); } catch (e) { }
+  try { await db.read("users", true); } catch (e) { }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   res.json(db.data.users.filter(u => u.role !== "admin").map(publicUser).sort((a, b) => b.createdAt - a.createdAt));
 });
 app.get("/api/admin/products", adminAuth, async (req, res) => {
-  try { await db.read("products"); } catch (e) { }
+  try { await db.read("products", true); } catch (e) { }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const raw = db.data.products || [];
   res.json(raw.map(p => normalizeProduct(p)));
@@ -3753,7 +3928,8 @@ function getCouponError(coupon, subtotal, items, userId) {
   if (coupon.categories?.length && !items.some(i => coupon.categories.includes(String(i.category || "")))) return "This coupon does not apply to these categories.";
   return "";
 }
-app.post("/api/coupons/validate", auth, (req, res) => {
+app.post("/api/coupons/validate", auth, async (req, res) => {
+  try { await db.read(["coupons", "products"]); } catch (e) {}
   const code = String(req.body?.code || "").trim().toUpperCase();
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
   const subtotal = items.reduce((sum, i) => sum + Number(i.price || 0) * Number(i.qty || 0), 0);
@@ -3771,8 +3947,12 @@ app.post("/api/coupons/validate", auth, (req, res) => {
   if (!discount) return res.status(400).json({ message: "This coupon does not apply to the current order." });
   res.json({ code: coupon.code, discount, discountType: coupon.discountType, discountValue: coupon.discountValue, message: "Coupon applied successfully." });
 });
-app.get("/api/admin/coupons", adminAuth, (req, res) => res.json(db.data.coupons || []));
+app.get("/api/admin/coupons", adminAuth, async (req, res) => {
+  try { await db.read("coupons"); } catch (e) {}
+  res.json(db.data.coupons || []);
+});
 app.post("/api/admin/coupons", adminAuth, async (req, res) => {
+  try { await db.read("coupons"); } catch (e) {}
   const code = String(req.body?.code || "").trim().toUpperCase().replace(/\s+/g, "");
   const discountType = req.body?.discountType === "fixed" ? "fixed" : "percentage";
   const discountValue = Number(req.body?.discountValue);
@@ -3797,11 +3977,20 @@ app.post("/api/admin/coupons", adminAuth, async (req, res) => {
   await db.write("coupons"); res.json(coupon);
 });
 app.delete("/api/admin/coupons/:id", adminAuth, async (req, res) => {
+  try { await db.read("coupons"); } catch (e) {}
   db.data.coupons = (db.data.coupons || []).filter(c => c.id !== req.params.id);
   await db.write("coupons"); res.json({ ok: true });
 });
-app.get("/api/admin/settings", adminAuth, (req, res) => res.json(db.data.settings));
-app.put("/api/admin/settings", adminAuth, async (req, res) => { db.data.settings = { ...db.data.settings, ...req.body }; await db.write("settings"); res.json(db.data.settings); });
+app.get("/api/admin/settings", adminAuth, async (req, res) => {
+  try { await db.read("settings"); } catch (e) {}
+  res.json(db.data.settings);
+});
+app.put("/api/admin/settings", adminAuth, async (req, res) => {
+  try { await db.read("settings"); } catch (e) {}
+  db.data.settings = { ...db.data.settings, ...req.body };
+  await db.write("settings");
+  res.json(db.data.settings);
+});
 app.get("/api/admin/integrations", adminAuth, (req, res) => res.json({
   email: Boolean(
     process.env.BREVO_API_KEY ||
@@ -3813,6 +4002,7 @@ app.get("/api/admin/integrations", adminAuth, (req, res) => res.json({
 }));
 
 app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
+  try { await db.read(["orders", "users"], true); } catch (e) {}
   const order = db.data.orders.find(o => String(o.id) === String(req.params.id));
   if (!order) return res.status(404).json({ message: "Order not found." });
   const allowed = ["payment_pending", "confirmed", "processing", "packed", "shipped", "out_for_delivery", "delivered"];
@@ -3851,10 +4041,20 @@ app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
 });
 
 app.put("/api/admin/orders/:id/payment", adminAuth, async (req, res) => {
-  try { await db.read("orders"); } catch (e) { }
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch (e) { }
   const order = db.data.orders.find(o => String(o.id) === String(req.params.id));
   if (!order) return res.status(404).json({ message: "Order not found." });
   const action = String(req.body?.action || "");
+  if (action === "reconcile_payment") {
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(503).json({ message: "Razorpay keys are not configured on the server." });
+    }
+    const updated = await reconcileSingleOrderWithRazorpay(order, req);
+    if (!updated) {
+      return res.status(409).json({ message: "No captured or authorized Razorpay payment found yet for this order." });
+    }
+    return res.json(order);
+  }
   if (action === "mark_balance_paid") {
     const total = Number(order.total || 0);
     const advance = Number(order.advancePaid || 0);

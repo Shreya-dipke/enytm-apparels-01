@@ -34,7 +34,7 @@ class MongoDatabase {
     this.connectPromise = null;
     this.cacheTimestamps = {};
     this.loadedCollections = new Set();
-    this.CACHE_TTL = 15000; // 15 seconds in-memory TTL for high responsiveness
+    this.CACHE_TTL = 30000; // 30 seconds in-memory TTL for high responsiveness
     this.data = {
       users: [],
       products: [],
@@ -142,7 +142,8 @@ class MongoDatabase {
         attempts++;
         try {
           const currentDb = await this.connect();
-          const docs = await currentDb.collection(name).find({}).toArray();
+          const findOpts = name === "customDesigns" ? { projection: { mockupData: 0 } } : undefined;
+          const docs = await currentDb.collection(name).find({}, findOpts).toArray();
           this.data[name] = docs.map((doc) => {
             const { _id, ...rest } = doc;
             const id = rest.id !== undefined && rest.id !== null && rest.id !== ""

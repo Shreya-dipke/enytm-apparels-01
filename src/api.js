@@ -29,9 +29,14 @@ export async function api(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
+  const method = String(options.method || "GET").toUpperCase();
+  const isCacheablePublicGet =
+    method === "GET" &&
+    (path === "/products" || path.startsWith("/products?") || path === "/products/catalog" || path === "/settings");
+
   const endpoint = `${API_BASE}/api${path.startsWith("/") ? path : `/${path}`}`;
   const response = await fetch(endpoint, {
-    cache: "no-store",
+    cache: options.cache || (isCacheablePublicGet ? "default" : "no-store"),
     ...options,
     headers,
   });
