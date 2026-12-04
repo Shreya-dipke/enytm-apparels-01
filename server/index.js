@@ -712,6 +712,8 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
   const advancePaid = Number(order.advancePaid || 0);
   const balanceRemaining = Math.max(0, total - advancePaid - Number(order.balancePaid || 0));
   const isCOD = order.paymentMethod === "cod";
+  const isLegacyAdvanceCOD = isCOD && (order.paymentPlan === "cod_advance" || order.paymentPlan === "partial" || advancePaid > 0);
+  const codFee = Number(order.codFee || 0);
   const orderDate = new Date(order.createdAt || Date.now()).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     day: "2-digit",
@@ -749,9 +751,11 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
       </tr>`;
   }).join("");
 
-  const paymentSummaryText = isCOD
+  const paymentSummaryText = isLegacyAdvanceCOD
     ? `Partial Payment — 30% Advance Paid: ₹${advancePaid.toLocaleString("en-IN")} | Remaining 70% Due Before Dispatch: ₹${balanceRemaining.toLocaleString("en-IN")}`
-    : `Paid Online: ₹${(advancePaid || total).toLocaleString("en-IN")} (100% Settled)`;
+    : isCOD
+      ? `Cash on Delivery (COD${codFee > 0 ? ` · incl. ₹${codFee} COD fee` : ""}) — Payable on Delivery: ₹${total.toLocaleString("en-IN")}`
+      : `Paid Online: ₹${(advancePaid || total).toLocaleString("en-IN")} (100% Settled)`;
 
   const addressLine = [
     customer.address,
@@ -794,6 +798,7 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
       ${promoDiscount > 0 ? `<tr><td style="padding:4px 0;">Volume Discount</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${promoDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
       ${couponDiscountVal > 0 && !promoDiscount ? `<tr><td style="padding:4px 0;">Coupon (${escapeHtml(order.couponCode || "")})</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${couponDiscountVal.toLocaleString("en-IN")}</td></tr>` : ""}
       ${prepaidDiscount > 0 ? `<tr><td style="padding:4px 0;">Online Payment (5% Off)</td><td style="text-align:right;padding:4px 0;color:#86efac;">−₹${prepaidDiscount.toLocaleString("en-IN")}</td></tr>` : ""}
+      ${codFee > 0 ? `<tr><td style="padding:4px 0;">COD Handling Fee</td><td style="text-align:right;padding:4px 0;color:#e6c69c;">+₹${codFee.toLocaleString("en-IN")}</td></tr>` : ""}
       <tr><td style="padding:4px 0;">Shipping</td><td style="text-align:right;padding:4px 0;color:#86efac;">FREE</td></tr>
       <tr><td style="padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#fff;">Total</td><td style="text-align:right;padding:10px 0 4px;border-top:1px solid #2b2722;font-size:15px;font-weight:800;color:#e6c69c;">₹${total.toLocaleString("en-IN")}</td></tr>
     </table>
@@ -2007,73 +2012,145 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   const baseOrderTotal = Math.max(0, amount.total - discount);
   if (baseOrderTotal <= 0) return res.status(400).json({ message: "This coupon makes the order total zero. Please contact ENYTM for this promotion." });
 
-  const paymentMethod = (req.body?.paymentMethod === "cod" || req.body?.paymentPlan === "cod" || req.body?.paymentPlan === "advance") ? "cod" : "online";
+  const paymentMethod = req.body?.paymentMethod === "cod" || req.body?.paymentPlan === "cod" ? "cod" : "online";
   const isOnline = paymentMethod === "online";
+  const COD_FEE = 99;
   let fullPaymentDiscount = 0;
+  let codFee = 0;
   let orderTotal = baseOrderTotal;
   let advanceAmount = 0;
   let balanceAmount = 0;
   let chargeAmount = 0;
-  let paymentStage = isOnline ? "full" : "advance";
-  let paymentPlan = isOnline ? "full" : "cod_advance";
+  let paymentStage = isOnline ? "full" : "cod";
+  let paymentPlan = isOnline ? "full" : "cod";
+
+  const customerUser = (db.data.users || []).find(u => String(u.id) === String(req.user.id));
 
   if (isOnline) {
-    // Online payment: Full payment with extra 5% off! No advance split.
+    // Online payment: Full payment with extra 5% off! Zero COD fee.
     fullPaymentDiscount = Math.round(baseOrderTotal * 0.05);
     orderTotal = Math.max(0, baseOrderTotal - fullPaymentDiscount);
     advanceAmount = orderTotal;
     balanceAmount = 0;
     chargeAmount = orderTotal;
-  } else {
-    // COD: Customer pays 30% advance online today to confirm COD order; remaining 70% in cash on delivery.
-    advanceAmount = Math.ceil(baseOrderTotal * 0.30);
-    balanceAmount = baseOrderTotal - advanceAmount;
-    chargeAmount = advanceAmount;
+
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(503).json({ message: "Razorpay is not configured. Add Razorpay test/live keys to .env." });
+    }
+
+    const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+    const receipt = `ENYTM-${Date.now()}`;
+    const rpOrder = await razorpay.orders.create({
+      amount: Math.round(chargeAmount * 100),
+      currency: "INR",
+      receipt,
+      notes: { customerId: req.user.id, brand: "ENYTM APPARELS", paymentStage, paymentMethod, paymentPlan }
+    });
+
+    const order = {
+      id: crypto.randomUUID(), receipt, userId: req.user.id, items: safeItems,
+      customer: { ...shippingAddress, email: shippingAddress?.email || customerUser?.email || req.user?.email },
+      subtotal: amount.subtotal, shipping: amount.shipping, discount, couponCode: appliedCoupon?.code || null, couponId: appliedCoupon?.id || null,
+      buy2Discount: buy2Discount || 0,
+      fullPaymentDiscount,
+      codFee: 0,
+      paymentMethod: "online",
+      paymentPlan: "full",
+      total: orderTotal, advanceAmount, advancePaid: 0, balanceAmount: 0, balancePaid: 0,
+      paymentStage, paymentStatus: "created", paymentId: null,
+      razorpayOrderId: rpOrder.id, razorpayOrderIds: { [paymentStage]: rpOrder.id }, paymentIds: [],
+      status: "payment_pending", stockDeducted: false, createdAt: Date.now(), updatedAt: Date.now()
+    };
+    db.data.orders.push(order);
+    await db.saveDoc("orders", order);
+    return res.json({
+      orderId: order.id,
+      razorpayOrderId: rpOrder.id,
+      amount: Math.round(chargeAmount * 100),
+      currency: "INR",
+      keyId: process.env.RAZORPAY_KEY_ID,
+      paymentMethod,
+      paymentPlan,
+      chargeAmount,
+      advanceAmount,
+      codFee: 0,
+      balanceAmount: 0,
+      total: order.total,
+      discount: order.discount,
+      fullPaymentDiscount,
+      couponCode: order.couponCode
+    });
   }
 
-  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
-    return res.status(503).json({ message: "Razorpay is not configured. Add Razorpay test/live keys to .env." });
-  }
-
-  const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+  // Cash on Delivery (COD): Full order amount + ₹99 COD charge, payable at delivery (no online advance)
+  codFee = COD_FEE;
+  orderTotal = baseOrderTotal + codFee;
+  advanceAmount = 0;
+  balanceAmount = orderTotal;
   const receipt = `ENYTM-${Date.now()}`;
-  const rpOrder = await razorpay.orders.create({
-    amount: Math.round(chargeAmount * 100),
-    currency: "INR",
-    receipt,
-    notes: { customerId: req.user.id, brand: "ENYTM APPARELS", paymentStage, paymentMethod, paymentPlan }
-  });
-
-  const customerUser = (db.data.users || []).find(u => String(u.id) === String(req.user.id));
   const order = {
     id: crypto.randomUUID(), receipt, userId: req.user.id, items: safeItems,
     customer: { ...shippingAddress, email: shippingAddress?.email || customerUser?.email || req.user?.email },
     subtotal: amount.subtotal, shipping: amount.shipping, discount, couponCode: appliedCoupon?.code || null, couponId: appliedCoupon?.id || null,
     buy2Discount: buy2Discount || 0,
-    fullPaymentDiscount,
-    paymentMethod,
-    paymentPlan,
-    total: orderTotal, advanceAmount, advancePaid: 0, balanceAmount, balancePaid: 0,
-    paymentStage, paymentStatus: "created", paymentId: null,
-    razorpayOrderId: rpOrder.id, razorpayOrderIds: { [paymentStage]: rpOrder.id }, paymentIds: [],
-    status: "payment_pending", stockDeducted: false, createdAt: Date.now(), updatedAt: Date.now()
+    fullPaymentDiscount: 0,
+    codFee,
+    paymentMethod: "cod",
+    paymentPlan: "cod",
+    total: orderTotal, advanceAmount: 0, advancePaid: 0, balanceAmount, balancePaid: 0,
+    paymentStage: "cod", paymentStatus: "cod", paymentId: null,
+    razorpayOrderId: null, razorpayOrderIds: {}, paymentIds: [],
+    status: "confirmed", stockDeducted: false, couponUsageCounted: false,
+    createdAt: Date.now(), updatedAt: Date.now()
   };
+
+  if (order.couponId) {
+    const coupon = (db.data.coupons || []).find(c => c.id === order.couponId);
+    if (coupon) {
+      coupon.usageCount = Number(coupon.usageCount || 0) + 1;
+      coupon.userUsage ||= {};
+      coupon.userUsage[req.user.id] = Number(coupon.userUsage[req.user.id] || 0) + 1;
+    }
+    order.couponUsageCounted = true;
+  }
+
+  for (const item of order.items || []) {
+    const product = db.data.products.find(p => p.id === item.productId);
+    if (product) product.stock = Math.max(0, Number(product.stock || 0) - Number(item.qty));
+  }
+  deductStock(order.items);
+  order.stockDeducted = true;
+
+  const cart = (db.data.carts || []).find(c => String(c.userId) === String(req.user.id));
+  if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
+
   db.data.orders.push(order);
-  await db.saveDoc("orders", order);
-  res.json({
+  await Promise.all([
+    db.saveDoc("orders", order),
+    db.write(["products", "carts"]),
+    ...(order.couponUsageCounted && order.couponId ? [db.write("coupons")] : [])
+  ]);
+
+  if (process.env.VERCEL) {
+    await Promise.race([notifyOrder(order, "placed", req).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+  } else {
+    void notifyOrder(order, "placed", req).catch(() => {});
+  }
+
+  return res.json({
+    ok: true,
+    codConfirmed: true,
     orderId: order.id,
-    razorpayOrderId: rpOrder.id,
-    amount: Math.round(chargeAmount * 100),
-    currency: "INR",
-    keyId: process.env.RAZORPAY_KEY_ID,
-    paymentMethod,
-    paymentPlan,
-    chargeAmount,
-    advanceAmount,
+    order,
+    paymentMethod: "cod",
+    paymentPlan: "cod",
+    codFee,
+    chargeAmount: 0,
+    advanceAmount: 0,
     balanceAmount: order.balanceAmount,
     total: order.total,
     discount: order.discount,
-    fullPaymentDiscount,
+    fullPaymentDiscount: 0,
     couponCode: order.couponCode
   });
 });
@@ -2089,27 +2166,31 @@ function getAuthUserIdFromRequest(req) {
   }
 }
 
-app.post("/api/checkout/verify", async (req, res) => {
-  try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
-  const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, trackToken } = req.body || {};
-  const authUserId = getAuthUserIdFromRequest(req);
-  const tToken = String(trackToken || req.query?.t || "").trim();
-  const hasTrackAuth = tToken && orderId ? verifyOrderTrackToken(orderId, tToken) : false;
-  if (!authUserId && !hasTrackAuth) {
-    return res.status(401).json({ message: "Please login to continue." });
+function resolveSafeCallbackOrigin(rawOrigin, req) {
+  const candidate = String(rawOrigin || "").trim().replace(/\/+$/, "");
+  if (candidate) {
+    try {
+      const u = new URL(candidate);
+      const host = u.hostname.toLowerCase();
+      if (
+        (u.protocol === "https:" && (host === "enytm.co.in" || host.endsWith(".enytm.co.in") || host.endsWith(".vercel.app"))) ||
+        (u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1"))
+      ) {
+        return u.origin;
+      }
+    } catch {}
   }
-  const order = (db.data.orders || []).find(o => {
-    if (String(o.id) !== String(orderId)) return false;
-    if (hasTrackAuth && verifyOrderTrackToken(o.id, tToken)) return true;
-    return Boolean(authUserId) && String(o.userId) === String(authUserId);
-  });
-  if (!order) return res.status(404).json({ message: "Order not found." });
-  const stage = order.razorpayOrderIds?.balance === razorpay_order_id ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
-  const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${razorpay_order_id}|${razorpay_payment_id}`).digest("hex");
-  const expectedOrderId = order.razorpayOrderIds?.[stage] || order.razorpayOrderId;
-  if (expected !== razorpay_signature || expectedOrderId !== razorpay_order_id) return res.status(400).json({ message: "Payment verification failed." });
-  if ((order.paymentIds || []).some(p => p.id === razorpay_payment_id)) return res.json({ ok: true, order });
-  const amountPaid = stage === "balance" ? Number(order.balanceAmount || Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0))) : (stage === "full" ? Number(order.total) : Number(order.advanceAmount || order.total));
+  return resolveAppUrl(req);
+}
+
+async function finalizeVerifiedOrderPayment(order, { razorpay_payment_id, stage, authUserId = null, req = null }) {
+  if ((order.paymentIds || []).some(p => p.id === razorpay_payment_id)) {
+    return order;
+  }
+  const amountPaid = stage === "balance"
+    ? Number(order.balanceAmount || Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0)))
+    : (stage === "full" ? Number(order.total) : Number(order.advanceAmount || order.total));
+
   if (stage === "balance" || stage === "full") {
     if (stage === "full") {
       order.advancePaid = amountPaid;
@@ -2144,12 +2225,11 @@ app.post("/api/checkout/verify", async (req, res) => {
       deductStock(order.items);
       order.stockDeducted = true;
       if (ownerId) {
-        const cart = db.data.carts.find(c => c.userId === ownerId);
+        const cart = (db.data.carts || []).find(c => String(c.userId) === String(ownerId));
         if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
       }
     }
   } else {
-    // stage === "advance" (COD 30% advance paid to confirm order)
     order.advancePaid = amountPaid;
     order.paymentStatus = "partially_paid";
     order.paymentMethod = "cod";
@@ -2171,12 +2251,13 @@ app.post("/api/checkout/verify", async (req, res) => {
       deductStock(order.items);
       order.stockDeducted = true;
       if (order.userId) {
-        const cart = db.data.carts.find(c => c.userId === order.userId);
+        const cart = (db.data.carts || []).find(c => String(c.userId) === String(order.userId));
         if (cart) { cart.items = []; cart.updatedAt = Date.now(); }
       }
     }
   }
-  const ownerUser = db.data.users.find(u => String(u.id) === String(order.userId));
+
+  const ownerUser = (db.data.users || []).find(u => String(u.id) === String(order.userId));
   if (order.customer && !order.customer.email && ownerUser?.email) {
     order.customer.email = ownerUser.email;
   }
@@ -2184,9 +2265,7 @@ app.post("/api/checkout/verify", async (req, res) => {
   order.paymentIds ||= [];
   order.paymentIds.push({ id: razorpay_payment_id, stage, amount: amountPaid, capturedAt: Date.now() });
   order.updatedAt = Date.now();
-  const writeTargets = ["orders"];
-  if (order.stockDeducted) writeTargets.push("products", "carts");
-  if (order.couponUsageCounted && order.couponId) writeTargets.push("coupons");
+
   await Promise.all([
     db.saveDoc("orders", order),
     ...(order.stockDeducted ? [db.write(["products", "carts"])] : []),
@@ -2241,12 +2320,154 @@ app.post("/api/checkout/verify", async (req, res) => {
   };
 
   if (process.env.VERCEL) {
-    // On serverless, wait up to 2.2s max for parallel email/WhatsApp notifications so confirmation stays fast
     await Promise.race([sendNotifications(), new Promise(r => setTimeout(r, 2200))]);
   } else {
     void sendNotifications();
   }
+  return order;
+}
+
+app.post("/api/checkout/verify", async (req, res) => {
+  try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
+  const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, trackToken } = req.body || {};
+  const authUserId = getAuthUserIdFromRequest(req);
+  const tToken = String(trackToken || req.query?.t || "").trim();
+  const hasTrackAuth = tToken && orderId ? verifyOrderTrackToken(orderId, tToken) : false;
+  if (!authUserId && !hasTrackAuth) {
+    return res.status(401).json({ message: "Please login to continue." });
+  }
+  const order = (db.data.orders || []).find(o => {
+    if (String(o.id) !== String(orderId)) return false;
+    if (hasTrackAuth && verifyOrderTrackToken(o.id, tToken)) return true;
+    return Boolean(authUserId) && String(o.userId) === String(authUserId);
+  });
+  if (!order) return res.status(404).json({ message: "Order not found." });
+  const stage = order.razorpayOrderIds?.balance === razorpay_order_id ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
+  const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${razorpay_order_id}|${razorpay_payment_id}`).digest("hex");
+  const expectedOrderId = order.razorpayOrderIds?.[stage] || order.razorpayOrderId;
+  if (expected !== razorpay_signature || expectedOrderId !== razorpay_order_id) return res.status(400).json({ message: "Payment verification failed." });
+
+  await finalizeVerifiedOrderPayment(order, { razorpay_payment_id, stage, authUserId, req });
   res.json({ ok: true, order });
+});
+
+// Razorpay redirect / iOS UPI callback endpoint (handles form-urlencoded POST or GET redirect)
+app.all("/api/checkout/callback", async (req, res) => {
+  const baseReturnOrigin = resolveSafeCallbackOrigin(req.query?.returnOrigin, req);
+  const stageHint = String(req.query?.stage || "").toLowerCase();
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const rpPaymentId = String(body.razorpay_payment_id || req.query?.razorpay_payment_id || "").trim();
+  const rpOrderId = String(body.razorpay_order_id || req.query?.razorpay_order_id || "").trim();
+  const rpSignature = String(body.razorpay_signature || req.query?.razorpay_signature || "").trim();
+  const orderIdParam = String(req.query?.orderId || body.orderId || "").trim();
+  const errorDesc = String(body["error[description]"] || body.error?.description || req.query?.error_description || "").trim();
+
+  try { await db.read(["orders", "users", "products", "coupons", "carts"]); } catch {}
+  const order = (db.data.orders || []).find(o =>
+    (orderIdParam && String(o.id) === orderIdParam) ||
+    (rpOrderId && (o.razorpayOrderId === rpOrderId || o.razorpayOrderIds?.full === rpOrderId || o.razorpayOrderIds?.balance === rpOrderId))
+  );
+
+  if (!order) {
+    return res.redirect(302, `${baseReturnOrigin}/checkout?paymentError=${encodeURIComponent(errorDesc || "Order could not be found after payment.")}`);
+  }
+
+  const stage = (stageHint === "balance" || order.razorpayOrderIds?.balance === rpOrderId) ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
+  const trackToken = createOrderTrackToken(order.id);
+  const successRedirect = stage === "balance"
+    ? `${baseReturnOrigin}/order/${order.id}?t=${encodeURIComponent(trackToken)}&paid=1`
+    : `${baseReturnOrigin}/order-success/${order.id}?t=${encodeURIComponent(trackToken)}&clearCart=1`;
+
+  if (order.paymentStatus === "paid" || (stage !== "balance" && order.status === "confirmed")) {
+    return res.redirect(302, successRedirect);
+  }
+
+  let verifiedPaymentId = "";
+  if (rpPaymentId && rpOrderId && rpSignature) {
+    const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "").update(`${rpOrderId}|${rpPaymentId}`).digest("hex");
+    if (expected === rpSignature) {
+      verifiedPaymentId = rpPaymentId;
+    }
+  }
+
+  // Fallback: verify directly with Razorpay API when signature is omitted on mobile/iOS redirect
+  if (!verifiedPaymentId && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+    try {
+      const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+      const targetRpOrderId = rpOrderId || order.razorpayOrderIds?.[stage] || order.razorpayOrderId;
+      if (targetRpOrderId) {
+        const paymentsResp = await razorpay.orders.fetchPayments(targetRpOrderId);
+        const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
+        if (okPay?.id) {
+          if (okPay.status === "authorized" && okPay.amount) {
+            try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch {}
+          }
+          verifiedPaymentId = okPay.id;
+        }
+      }
+    } catch {}
+  }
+
+  if (verifiedPaymentId) {
+    await finalizeVerifiedOrderPayment(order, { razorpay_payment_id: verifiedPaymentId, stage, authUserId: order.userId, req });
+    return res.redirect(302, successRedirect);
+  }
+
+  if (stage !== "balance" && order.status === "payment_pending") {
+    order.status = "failed";
+    order.paymentStatus = "failed";
+    order.failureReason = errorDesc || "Payment cancelled or not completed";
+    order.updatedAt = Date.now();
+    await db.saveDoc("orders", order);
+    return res.redirect(302, `${baseReturnOrigin}/checkout?paymentError=${encodeURIComponent(order.failureReason)}`);
+  }
+
+  return res.redirect(302, `${baseReturnOrigin}/order/${order.id}?t=${encodeURIComponent(trackToken)}`);
+});
+
+// Direct reconciliation endpoint for iOS Safari / UPI App Switch recovery when returning to browser tab
+app.post("/api/checkout/reconcile", async (req, res) => {
+  const { orderId, trackToken } = req.body || {};
+  if (!orderId) return res.status(400).json({ message: "orderId is required" });
+  const authUserId = getAuthUserIdFromRequest(req);
+  const tToken = String(trackToken || req.query?.t || "").trim();
+  const hasTrackAuth = tToken ? verifyOrderTrackToken(orderId, tToken) : false;
+  if (!authUserId && !hasTrackAuth) {
+    return res.status(401).json({ message: "Please login to continue." });
+  }
+
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
+  const order = (db.data.orders || []).find(o => {
+    if (String(o.id) !== String(orderId) && String(o.receipt || "") !== String(orderId)) return false;
+    if (hasTrackAuth && verifyOrderTrackToken(o.id, tToken)) return true;
+    return Boolean(authUserId) && String(o.userId) === String(authUserId);
+  });
+  if (!order) return res.status(404).json({ message: "Order not found." });
+
+  if (order.paymentStatus === "paid" || (order.status === "confirmed" && (order.paymentMethod === "cod" || Number(order.advancePaid || 0) > 0))) {
+    return res.json({ ok: true, paid: true, order });
+  }
+
+  const stage = order.paymentStage === "balance" ? "balance" : (order.paymentPlan === "full" ? "full" : "advance");
+  const targetRpOrderId = order.razorpayOrderIds?.[stage] || order.razorpayOrderId;
+  if (targetRpOrderId && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+    try {
+      const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+      const paymentsResp = await razorpay.orders.fetchPayments(targetRpOrderId);
+      const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
+      if (okPay?.id) {
+        if (okPay.status === "authorized" && okPay.amount) {
+          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch {}
+        }
+        await finalizeVerifiedOrderPayment(order, { razorpay_payment_id: okPay.id, stage, authUserId: authUserId || order.userId, req });
+        return res.json({ ok: true, paid: true, order });
+      }
+    } catch (e) {
+      console.warn("[Checkout reconcile Razorpay fetch]", e?.error?.description || e?.message);
+    }
+  }
+
+  return res.json({ ok: true, paid: false, status: order.status });
 });
 
 app.post("/api/checkout/cancel-pending", auth, async (req, res) => {
@@ -2837,6 +3058,7 @@ app.post("/api/custom-designs", async (req, res) => {
   try {
     const {
       color = "Off White",
+      fabric = "240 GSM French Terry",
       sizes = ["L"],
       quantity = 1,
       placement = "front-center",
@@ -2895,6 +3117,7 @@ app.post("/api/custom-designs", async (req, res) => {
       customId,
       userId: req.user?.id || "guest",
       color,
+      fabric,
       sizes: Array.isArray(sizes) ? sizes : [sizes],
       quantity: qty,
       placement,
@@ -3033,6 +3256,101 @@ app.get("/api/custom-designs/:id", async (req, res) => {
   }
 });
 
+async function findCustomDesignRecord(id) {
+  const targetId = String(id || "").trim();
+  if (!targetId) return null;
+  try {
+    const col = (await db.connect()).collection("customDesigns");
+    const doc = await col.findOne(
+      { $or: [{ customId: targetId }, { id: targetId }] },
+      { projection: { mockupData: 0 } }
+    );
+    if (doc) return doc;
+  } catch {
+    // Fallback to in-memory store
+  }
+  const inMem = (db.data.customDesigns || []).find(d => d.customId === targetId || d.id === targetId);
+  if (!inMem) return null;
+  const { mockupData: _omit, ...safeMem } = inMem;
+  return safeMem;
+}
+
+async function updateCustomDesignRecord(id, patch) {
+  const targetId = String(id || "").trim();
+  const cleanPatch = { ...patch, updatedAt: Date.now() };
+  try {
+    const col = (await db.connect()).collection("customDesigns");
+    await col.updateOne(
+      { $or: [{ customId: targetId }, { id: targetId }] },
+      { $set: cleanPatch }
+    );
+    delete db.cacheTimestamps["customDesigns"];
+  } catch {
+    // Fallback to in-memory store
+  }
+  const memIdx = (db.data.customDesigns || []).findIndex(d => d.customId === targetId || d.id === targetId);
+  if (memIdx >= 0) {
+    db.data.customDesigns[memIdx] = { ...db.data.customDesigns[memIdx], ...cleanPatch };
+  }
+  return findCustomDesignRecord(targetId);
+}
+
+function buildCustomDesignEmailSpecsHtml(design, appUrl, includeMockups = true) {
+  const idVal = design.customId || design.id;
+  const sizesStr = Array.isArray(design.sizes) && design.sizes.length ? design.sizes.join(", ") : (design.size || "L");
+  const total = Number(design.pricing?.orderTotal ?? design.totalPrice ?? 0);
+  const tracking = design.tracking || {};
+  const toAbs = u => (!u ? "" : /^https?:\/\//i.test(u) ? u : `${appUrl}${u}`);
+  const mockupLinks = includeMockups && design.mockupUrls
+    ? [
+        ["Front View", toAbs(design.mockupUrls.front)],
+        ["Back View", toAbs(design.mockupUrls.back)],
+        ["Left Sleeve", toAbs(design.mockupUrls.left)],
+        ["Right Sleeve", toAbs(design.mockupUrls.right)]
+      ].filter(([, url]) => Boolean(url))
+    : [];
+
+  return `
+    <div style="background:#181613;border:1px solid #352e24;border-radius:10px;padding:16px 18px;margin:16px 0 14px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+        <tr>
+          <td style="padding:4px 0;color:#a9a296;">Custom Design ID</td>
+          <td style="padding:4px 0;text-align:right;font-weight:800;color:#e6c69c;font-family:monospace;">${escapeHtml(idVal)}</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Current Status</td>
+          <td style="padding:6px 0 0;text-align:right;">
+            <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#221e17;border:1px solid #443828;color:#e6c69c;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">
+              ${escapeHtml(design.status || "Pending Review")}
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Garment &amp; Size</td>
+          <td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">${escapeHtml(design.color || "Off White")} &middot; ${escapeHtml(sizesStr)} (Qty: ${Number(design.quantity || 1)})</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0 0;color:#a9a296;">Print Placement</td>
+          <td style="padding:6px 0 0;text-align:right;color:#f5f2ed;text-transform:uppercase;">${escapeHtml(design.placement || "Front Center")}</td>
+        </tr>
+        ${design.customText ? `<tr><td style="padding:6px 0 0;color:#a9a296;">Custom Typography</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">"${escapeHtml(design.customText)}"</td></tr>` : ""}
+        <tr>
+          <td style="padding:8px 0 0;color:#e6c69c;font-weight:700;">Estimated / Order Total</td>
+          <td style="padding:8px 0 0;text-align:right;color:#e6c69c;font-size:15px;font-weight:800;">₹${total.toLocaleString("en-IN")}</td>
+        </tr>
+        ${tracking.courier ? `<tr><td style="padding:8px 0 0;color:#a9a296;">Courier Partner</td><td style="padding:8px 0 0;text-align:right;color:#f5f2ed;font-weight:600;">${escapeHtml(tracking.courier)}</td></tr>` : ""}
+        ${tracking.trackingNumber ? `<tr><td style="padding:6px 0 0;color:#a9a296;">Tracking / AWB</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;font-family:monospace;font-weight:700;">${escapeHtml(tracking.trackingNumber)}</td></tr>` : ""}
+      </table>
+    </div>
+    ${mockupLinks.length ? `
+    <div style="background:#141311;border:1px solid #29241e;border-radius:10px;padding:12px 16px;margin-bottom:10px;">
+      <div style="font-size:10px;letter-spacing:0.16em;color:#a9a296;font-weight:700;text-transform:uppercase;margin-bottom:8px;">DESIGN MOCKUP PREVIEWS</div>
+      <div style="font-size:12.5px;line-height:1.7;">
+        ${mockupLinks.map(([label, url]) => `<a href="${escapeHtml(url)}" style="color:#e6c69c;text-decoration:underline;margin-right:14px;">${escapeHtml(label)}</a>`).join("")}
+      </div>
+    </div>` : ""}`;
+}
+
 // 5. Admin: List All Custom Designs
 app.get("/api/admin/custom-designs", adminAuth, async (req, res) => {
   try {
@@ -3048,18 +3366,137 @@ app.get("/api/admin/custom-designs", adminAuth, async (req, res) => {
   }
 });
 
-// 6. Admin: Update Custom Design Approval Status
+// 6. Admin: Update Custom Design Status, Notes, Tracking & Payment
 app.patch("/api/admin/custom-designs/:id/status", adminAuth, async (req, res) => {
   try {
-    const { status, adminNotes } = req.body || {};
-    const col = (await db.connect()).collection("customDesigns");
-    await col.updateOne(
-      { $or: [{ customId: req.params.id }, { id: req.params.id }] },
-      { $set: { status, adminNotes, updatedAt: Date.now() } }
-    );
-    res.json({ success: true, message: `Status updated to ${status}` });
+    const existing = await findCustomDesignRecord(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: "Custom design not found." });
+
+    const { status, adminNotes, tracking, paymentStatus, notifyCustomer } = req.body || {};
+    const patch = {};
+    if (status !== undefined && String(status).trim()) patch.status = String(status).trim();
+    if (adminNotes !== undefined) patch.adminNotes = String(adminNotes || "").trim();
+    if (paymentStatus !== undefined && String(paymentStatus).trim()) patch.paymentStatus = String(paymentStatus).trim();
+    if (tracking && typeof tracking === "object") {
+      patch.tracking = {
+        ...(existing.tracking || {}),
+        courier: String(tracking.courier || "").trim(),
+        trackingNumber: String(tracking.trackingNumber || "").trim(),
+        trackingUrl: String(tracking.trackingUrl || "").trim(),
+      };
+    }
+
+    const updated = await updateCustomDesignRecord(req.params.id, patch);
+    let emailSent = false;
+    let emailError = "";
+
+    if (notifyCustomer && validEmail(updated?.customer?.email)) {
+      try {
+        const appUrl = resolveAppUrl(req).replace(/\/+$/, "");
+        const idVal = updated.customId || updated.id;
+        const recipientName = updated.customer?.name || "there";
+        const statusLabel = updated.status || "Updated";
+        const bodyHtml = `
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+            Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, there is an update on your custom design studio order.
+          </p>
+          ${buildCustomDesignEmailSpecsHtml(updated, appUrl, true)}`;
+        const html = renderEnytmEmail({
+          preheader: `Custom Design ${idVal} status updated to ${statusLabel}.`,
+          badge: "CUSTOM STUDIO UPDATE",
+          title: `Status: ${statusLabel}`,
+          subtitle: `Custom Design ${escapeHtml(idVal)}`,
+          bodyHtml,
+          ctaLabel: updated.tracking?.trackingUrl ? "TRACK SHIPMENT" : "VISIT ENYTM STUDIO",
+          ctaUrl: updated.tracking?.trackingUrl || `${appUrl}/customize`,
+          footerNote: "Reply to this email or message us on WhatsApp if you need any modifications.",
+          appUrl,
+        });
+        await sendEmail(updated.customer.email, `ENYTM Custom Design Update — ${idVal}: ${statusLabel}`, html);
+        emailSent = true;
+      } catch (mailErr) {
+        emailError = mailErr.message || "Email failed";
+      }
+    }
+
+    res.json({
+      success: true,
+      design: updated,
+      emailSent,
+      emailError: emailError || undefined,
+      message: `Updated ${updated?.customId || req.params.id}`
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: "Could not update status." });
+    res.status(500).json({ success: false, message: err.message || "Could not update custom design." });
+  }
+});
+
+// 7. Admin: Send Custom Email for Custom Design Order
+app.post("/api/admin/custom-designs/:id/email", adminAuth, async (req, res) => {
+  try {
+    const design = await findCustomDesignRecord(req.params.id);
+    if (!design) return res.status(404).json({ success: false, message: "Custom design not found." });
+
+    const recipientEmail = String(req.body?.to || design.customer?.email || "").trim().toLowerCase();
+    if (!validEmail(recipientEmail)) {
+      return res.status(400).json({ success: false, message: "Enter a valid customer email address." });
+    }
+
+    const idVal = design.customId || design.id;
+    const customerName = design.customer?.name || "there";
+    const subject = String(req.body?.subject || `ENYTM Custom Design Update — ${idVal}`).trim();
+    const messageText = String(req.body?.message || "").trim();
+    const includeMockups = req.body?.includeMockups !== false;
+    if (!messageText) {
+      return res.status(400).json({ success: false, message: "Please write an email message to send." });
+    }
+
+    const appUrl = resolveAppUrl(req).replace(/\/+$/, "");
+    const safeParagraphs = escapeHtml(messageText).replace(/\r?\n/g, "<br />");
+    const bodyHtml = `
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+        Hi <strong style="color:#ffffff;">${escapeHtml(customerName)}</strong>,
+      </p>
+      <div style="margin:0 0 16px;font-size:13.5px;line-height:1.7;color:#e5dfd6;background:#151412;border:1px solid #2c261e;border-radius:10px;padding:14px 16px;">
+        ${safeParagraphs}
+      </div>
+      ${buildCustomDesignEmailSpecsHtml(design, appUrl, includeMockups)}`;
+
+    const html = renderEnytmEmail({
+      preheader: `${subject} — ENYTM APPARELS`,
+      badge: "CUSTOM STUDIO",
+      title: subject,
+      subtitle: `Custom Design ${escapeHtml(idVal)}`,
+      bodyHtml,
+      ctaLabel: design.tracking?.trackingUrl ? "TRACK SHIPMENT" : "OPEN ENYTM STUDIO",
+      ctaUrl: design.tracking?.trackingUrl || `${appUrl}/customize`,
+      footerNote: "Questions about your custom piece? Reply to this email or contact ENYTM Studio on WhatsApp.",
+      appUrl,
+    });
+
+    await sendEmail(recipientEmail, subject, html);
+
+    const logEntry = {
+      to: recipientEmail,
+      subject,
+      sentAt: Date.now(),
+    };
+    const nextLogs = [logEntry, ...(Array.isArray(design.emailLogs) ? design.emailLogs : [])].slice(0, 20);
+    const updated = await updateCustomDesignRecord(req.params.id, {
+      lastEmailSentAt: logEntry.sentAt,
+      lastEmailSubject: subject,
+      emailLogs: nextLogs,
+    });
+
+    res.json({
+      success: true,
+      sentTo: recipientEmail,
+      subject,
+      design: updated,
+      message: `Email sent to ${recipientEmail}`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message || "Could not send email." });
   }
 });
 
@@ -3384,7 +3821,7 @@ app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
   if (["shipped", "out_for_delivery", "delivered"].includes(status)) {
     const balanceDue = Number(order.balanceAmount ?? (Number(order.total || 0) - Number(order.advancePaid || 0)));
     const isCod = order.paymentMethod === "cod";
-    const fullyPaid = order.paymentStatus === "paid" || (isCod && Number(order.advancePaid || 0) > 0) || (Number(order.advancePaid || 0) > 0 && Number(order.balancePaid || 0) >= balanceDue);
+    const fullyPaid = order.paymentStatus === "paid" || isCod || (Number(order.advancePaid || 0) > 0 && Number(order.balancePaid || 0) >= balanceDue);
     if (!fullyPaid) return res.status(400).json({ message: "Collect the full order balance before dispatching this pre-order." });
     const launchDate = new Date("2026-11-08T00:00:00+05:30").getTime();
     if (Date.now() < launchDate) return res.status(400).json({ message: "ENYTM pre-orders can only be dispatched from 8 November 2026." });
@@ -3393,7 +3830,8 @@ app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
   order.status = status;
   if (status === "delivered" && order.paymentMethod === "cod") {
     order.paymentStatus = "paid";
-    order.balancePaid = Number(order.balanceAmount || 0);
+    order.balancePaid = Number(order.balanceAmount ?? Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0)));
+    order.balanceAmount = 0;
   }
   if (req.body?.tracking && typeof req.body.tracking === "object") {
     order.tracking = {

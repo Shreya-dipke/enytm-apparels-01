@@ -192,7 +192,7 @@ const TICKER_ITEMS = [
   { text: "BUY 3, GET 15% OFF", highlight: true },
   { text: "ONLINE PAYMENT: EXTRA 5% OFF", highlight: false },
   { text: "FREE SHIPPING ACROSS INDIA", highlight: false },
-  { text: "PRE-ORDER IS LIVE · 30% ADVANCE (70% BEFORE DISPATCH)", highlight: false }
+  { text: "ONLINE PAYMENT: EXTRA 5% OFF · CASH ON DELIVERY AVAILABLE", highlight: false }
 ];
 const TICKER_GROUP_ITEMS = Array.from({ length: 6 }, () => TICKER_ITEMS).flat();
 
@@ -770,7 +770,7 @@ function LaunchCountdown() {
     { number: "03", name: "OVERSIZED HOODIES", detail: "Comfort with presence", image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=85", query: "Oversized%20Hoodies" },
     { number: "04", name: "BAGGY LOWER", detail: "Move your way", image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=900&q=85", query: "Baggy%20Lower" }
   ];
-  return <main className="enytm-countdown-page"><style>{`.enytm-countdown-page a:focus-visible{outline:2px solid #c8b69a;outline-offset:5px}`}</style><header className="countdown-top"><Link className="prelaunch-logo" to="/" aria-label="ENYTM"><BrandLogo /></Link><Link className="countdown-back" to="/">← BACK TO STORE</Link></header><section className="countdown-main"><div className="countdown-inner"><p className="countdown-overline">ENYTM APPARELS · DROP 001</p><h1 className="countdown-title">THE WAIT<br />IS <em>ALMOST OVER.</em></h1><p className="countdown-subtitle">Your new everyday arrives 8 November 2026.</p>{time.live ? <><p className="countdown-overline">WE ARE LIVE</p><Link className="countdown-shop" to="/shop">EXPLORE THE COLLECTION <ArrowRight size={16} /></Link></> : <><div className="countdown-grid" role="timer" aria-label="Countdown until ENYTM launch">{units.map(([key, label]) => <div className="countdown-unit" key={key}><div className="countdown-number">{String(time[key]).padStart(2, "0")}</div><div className="countdown-label">{label}</div></div>)}</div><p className="countdown-launch-date">LAUNCHING · 08 NOVEMBER 2026 · 12:00 AM IST</p></>}</div></section>{!time.live && <section className="countdown-preorder"><div className="countdown-offer-copy"><p className="countdown-overline">DROP 001 · PRE-LAUNCH OFFER</p><h2>YOUR FIRST ENYTM.<br /><em>RESERVE THE DROP.</em></h2><p>Reserve selected styles with 30% advance. Balance due online before dispatch.</p><div className="countdown-offer-points"><span>30% ADVANCE</span><span>70% BEFORE DISPATCH</span><span>NO COD</span></div><Link className="countdown-shop countdown-preorder-cta" to="/shop">SHOP THE PRE-LAUNCH OFFER <ArrowRight size={17} /></Link></div><div className="countdown-category-grid">{categories.map(category => <Link className="countdown-category-card" to={`/shop?category=${category.query}`} key={category.number}><div className="countdown-category-image"><img src={category.image} alt={category.name} loading="lazy" /><span className="countdown-category-number">{category.number}</span><span className="countdown-category-arrow">↗</span></div><div className="countdown-category-info"><div><strong>{category.name}</strong><span>{category.detail}</span></div><span className="countdown-category-link">EXPLORE</span></div></Link>)}</div></section>}<footer className="countdown-footer"><span>MORE THAN A MOMENT</span><span>ENYTM.CO.IN · DROP 001</span></footer></main>
+  return <main className="enytm-countdown-page"><style>{`.enytm-countdown-page a:focus-visible{outline:2px solid #c8b69a;outline-offset:5px}`}</style><header className="countdown-top"><Link className="prelaunch-logo" to="/" aria-label="ENYTM"><BrandLogo /></Link><Link className="countdown-back" to="/">← BACK TO STORE</Link></header><section className="countdown-main"><div className="countdown-inner"><p className="countdown-overline">ENYTM APPARELS · DROP 001</p><h1 className="countdown-title">THE WAIT<br />IS <em>ALMOST OVER.</em></h1><p className="countdown-subtitle">Your new everyday arrives 8 November 2026.</p>{time.live ? <><p className="countdown-overline">WE ARE LIVE</p><Link className="countdown-shop" to="/shop">EXPLORE THE COLLECTION <ArrowRight size={16} /></Link></> : <><div className="countdown-grid" role="timer" aria-label="Countdown until ENYTM launch">{units.map(([key, label]) => <div className="countdown-unit" key={key}><div className="countdown-number">{String(time[key]).padStart(2, "0")}</div><div className="countdown-label">{label}</div></div>)}</div><p className="countdown-launch-date">LAUNCHING · 08 NOVEMBER 2026 · 12:00 AM IST</p></>}</div></section>{!time.live && <section className="countdown-preorder"><div className="countdown-offer-copy"><p className="countdown-overline">DROP 001 · PRE-LAUNCH OFFER</p><h2>YOUR FIRST ENYTM.<br /><em>RESERVE THE DROP.</em></h2><p>Available with Prepaid (Extra 5% Off) or Cash on Delivery (+₹99 COD Fee).</p><div className="countdown-offer-points"><span>EXTRA 5% ON PREPAID</span><span>FREE SHIPPING</span><span>COD AVAILABLE</span></div><Link className="countdown-shop countdown-preorder-cta" to="/shop">SHOP THE PRE-LAUNCH OFFER <ArrowRight size={17} /></Link></div><div className="countdown-category-grid">{categories.map(category => <Link className="countdown-category-card" to={`/shop?category=${category.query}`} key={category.number}><div className="countdown-category-image"><img src={category.image} alt={category.name} loading="lazy" /><span className="countdown-category-number">{category.number}</span><span className="countdown-category-arrow">↗</span></div><div className="countdown-category-info"><div><strong>{category.name}</strong><span>{category.detail}</span></div><span className="countdown-category-link">EXPLORE</span></div></Link>)}</div></section>}<footer className="countdown-footer"><span>MORE THAN A MOMENT</span><span>ENYTM.CO.IN · DROP 001</span></footer></main>
 }
 
 function Home() {
@@ -1961,6 +1961,13 @@ function ProductPage() {
   const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
   const liked = product ? safeWishlist.includes(product.id) : false;
   const isComingSoon = Boolean(product?.comingSoon || product?.category === "Hoodies" || product?.category === "Sweatshirts" || product?.category === "Lowers");
+  const isPolo = String(product?.category || "").toLowerCase().includes("polo") || String(product?.name || "").toLowerCase().includes("polo");
+  const sizeRecText = isPolo
+    ? "For individuals approximately 5'8\" tall, we recommend size L."
+    : "For individuals around 5'8\" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.";
+  const disclaimerText = isPolo
+    ? "Actual product colours may vary slightly due to lighting conditions and screen settings. Fit may vary depending on body type and personal preference."
+    : "Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.";
 
   const currentVariantStock = activeVariant?.stock ?? product?.stock ?? 0;
   const stock = Math.max(0, Number(currentVariantStock));
@@ -2375,7 +2382,7 @@ function ProductPage() {
           <div className="pdp-tax-note">Inclusive of all taxes</div>
 
           {/* INTERACTIVE COLOR SELECTOR */}
-          {activeVariants.length > 0 && (
+          {!isPolo && activeVariants.length > 0 && (
             <div className="pdp-color-section-v5">
               <div className="pdp-color-head-v5">
                 <span className="pdp-color-label-v5">
@@ -2475,7 +2482,7 @@ function ProductPage() {
             {showSizeGuide && (
               <div className="pdp-inline-size-guide">
                 <div className="pdp-inline-size-guide-header">
-                  <span>SIZE GUIDE · BOXY FIT OVERSIZED</span>
+                  <span>{isPolo ? "SIZE GUIDE · PIMA COTTON POLO" : "SIZE GUIDE · BOXY FIT OVERSIZED"}</span>
                   <button
                     type="button"
                     className="pdp-inline-size-guide-close"
@@ -2487,8 +2494,8 @@ function ProductPage() {
                 </div>
                 <div className="pdp-inline-size-guide-img-wrap">
                   <img
-                    src="/enytm-size-guide.jpg?v=2"
-                    alt="ENYTM Boxy Fit Oversized Size Chart"
+                    src={isPolo ? "/enytm-polo-size-guide.jpg?v=1" : "/enytm-size-guide.jpg?v=2"}
+                    alt={isPolo ? "ENYTM Pima Cotton Polo Size Guide" : "ENYTM Boxy Fit Oversized Size Chart"}
                     className="pdp-inline-size-guide-img"
                   />
                 </div>
@@ -2498,10 +2505,10 @@ function ProductPage() {
             {/* SIZE RECOMMENDATION & FIT DISCLAIMER */}
             <div className="pdp-model-ref-disclaimer">
               <p className="pdp-model-info">
-                <strong>Size Recommendation:</strong> For individuals around 5'8" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.
+                <strong>Size Recommendation:</strong> {sizeRecText}
               </p>
               <p className="pdp-disclaimer-info">
-                <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.
+                <strong>Disclaimer:</strong> {disclaimerText}
               </p>
             </div>
           </div>
@@ -2572,18 +2579,10 @@ function ProductPage() {
               </summary>
               <div className="acc-content">
                 <p>{product.description || "Crafted for comfort and daily wear with an architectural cut and clean finishes."}</p>
-                <div className="pdp-model-ref-disclaimer in-accordion">
-                  <p className="pdp-model-info">
-                    <strong>Size Recommendation:</strong> For individuals around 5'8" tall, we recommend size L in Off-White and size XL in all other colours for the ideal boxy fit.
-                  </p>
-                  <p className="pdp-disclaimer-info">
-                    <strong>Disclaimer:</strong> Actual product colour may vary slightly due to lighting and screen settings. Fit may vary depending on body type and personal preference.
-                  </p>
-                </div>
                 <div className="product-specs-banner-wrap">
                   <img
-                    src="/enytm-product-specs.jpg?v=2"
-                    alt="ENYTM Boxy Fit Oversized T-Shirt - 240 GSM Heavyweight Fabric & Specifications"
+                    src={isPolo ? "/enytm-polo-specs.jpg?v=1" : "/enytm-product-specs.jpg?v=2"}
+                    alt={isPolo ? "ENYTM Pima Cotton Polo - 260 GSM Heavyweight Specifications & Care Instructions" : "ENYTM Boxy Fit Oversized T-Shirt - 240 GSM Heavyweight Fabric & Specifications"}
                     className="product-specs-banner-img"
                     loading="lazy"
                   />
@@ -2633,8 +2632,8 @@ function ProductPage() {
                     <p>The refund will be sent to the original payment method (Cards, UPI, NetBanking).</p>
                   </div>
                   <div>
-                    <b>Partial Payment Orders:</b>
-                    <p>Refunds will be processed through UPI or bank transfer. Our team will contact you for the required details.</p>
+                    <b>Cash on Delivery Orders:</b>
+                    <p>Refunds for returned COD orders will be processed through UPI or bank transfer. Our team will contact you for your bank/UPI details.</p>
                   </div>
                 </div>
                 <p className="tiny-muted">Please note that your bank or payment provider may take additional time to reflect the refund after it has been processed.</p>
@@ -2660,7 +2659,7 @@ function ProductPage() {
                 <div className="acc-preorder-terms">
                   <h4>PAYMENT & PRE-ORDER OPTIONS</h4>
                   <p><b>1. Online Payment (Prepaid):</b> Pay 100% online at checkout to unlock an <b>instant extra 5% discount</b>. Zero balance due on delivery.</p>
-                  <p><b>2. Partial Payment (30% Advance):</b> Pay a <b>30% advance online today</b> to confirm your order booking, and pay the remaining 70% before dispatch.</p>
+                  <p><b>2. Cash on Delivery (COD):</b> Pay the full order amount in cash or UPI upon delivery (an additional <b>₹99 COD handling charge</b> applies).</p>
                   <p>If you change your mind, you may cancel your order within 24 hours of payment and receive a 100% full refund.</p>
                   <p>After 24 hours, custom manufacturing begins specifically against your booking.</p>
                 </div>
@@ -3585,6 +3584,11 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
   </>
 }
 
+const isIOSBrowser = () =>
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/i.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
 function PaymentLoadingOverlay({ phase, amount, onCancel }) {
   if (!phase) return null;
   const isVerifying = phase === "verifying";
@@ -3673,18 +3677,19 @@ function Checkout() {
   const couponDiscountVal = Number(appliedCoupon?.discount || 0);
   const basePayable = Math.max(0, checkoutSubtotal - buy2Discount - couponDiscountVal + shippingFee);
 
-  // Online payment gets instant extra 5% discount (no advance needed, full payment)
+  // Online payment gets instant extra 5% discount (zero COD fee)
   const isOnline = paymentMethod === "online";
+  const COD_FEE = 99;
   const onlineDiscount = Math.round(basePayable * 0.05);
   const onlinePayable = Math.max(0, basePayable - onlineDiscount);
 
-  // Cash on Delivery (COD) requires 30% advance online today to confirm booking
-  const advanceDue = Math.ceil(basePayable * 0.30);
-  const balanceDue = basePayable - advanceDue;
+  // Cash on Delivery (COD): Full order amount + ₹99 COD handling charge, paid at delivery
+  const codFee = isOnline ? 0 : COD_FEE;
+  const codPayable = basePayable + COD_FEE;
 
   // Active payment calculations based on chosen payment method
-  const payableToday = isOnline ? onlinePayable : advanceDue;
-  const finalPayable = isOnline ? onlinePayable : basePayable;
+  const payableToday = isOnline ? onlinePayable : 0;
+  const finalPayable = isOnline ? onlinePayable : codPayable;
 
   // Cart out-of-stock notification only - never silently auto-remove items from cart
   useEffect(() => {
@@ -3777,6 +3782,7 @@ function Checkout() {
   const rzpWatchTimer = useRef(null);
   const rzpOpenedRef = useRef(false);
   const payAttemptRef = useRef(0);
+  const reconcilingRef = useRef(false);
 
   const resetOpeningLoader = () => {
     if (rzpWatchTimer.current) {
@@ -3787,14 +3793,62 @@ function Checkout() {
     setPaymentStage(prev => (prev === "opening" ? "" : prev));
   };
 
+  const reconcilePendingOrder = async () => {
+    if (reconcilingRef.current) return;
+    let pending = null;
+    try {
+      const raw = localStorage.getItem("enytm_pending_checkout");
+      pending = raw ? JSON.parse(raw) : null;
+    } catch { pending = null; }
+    if (!pending?.orderId || (Date.now() - Number(pending.ts || 0) > 15 * 60 * 1000)) {
+      if (pending) { try { localStorage.removeItem("enytm_pending_checkout"); } catch {} }
+      return;
+    }
+    reconcilingRef.current = true;
+    try {
+      const rec = await api("/checkout/reconcile", {
+        method: "POST",
+        body: JSON.stringify({ orderId: pending.orderId })
+      });
+      if (rec?.paid && rec?.order) {
+        try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+        setPaymentStage("verifying");
+        setPaymentProcessing(true);
+        sessionStorage.setItem(`enytm-order-cache-${pending.orderId}`, JSON.stringify(rec.order));
+        const keys = Array.isArray(pending.itemKeys) ? pending.itemKeys : checkoutItems.map(i => i.key);
+        try { keys.forEach(k => removeFromCart(k)); } catch {}
+        window.scrollTo(0, 0);
+        nav(`/order-success/${pending.orderId}`, { replace: true });
+      }
+    } catch {
+      // Ignore transient network errors when reconciling background tab return
+    } finally {
+      reconcilingRef.current = false;
+    }
+  };
+
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search || "");
+    const pErr = params.get("paymentError");
+    if (pErr) {
+      setError(pErr);
+      try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
+    } else {
+      void reconcilePendingOrder();
+    }
     const onReturnToTab = () => {
       if (rzpOpenedRef.current && document.visibilityState !== "hidden") {
         resetOpeningLoader();
+        void reconcilePendingOrder();
+      } else if (document.visibilityState !== "hidden" && localStorage.getItem("enytm_pending_checkout")) {
+        void reconcilePendingOrder();
       }
     };
     const onPageShowOrBack = () => {
       resetOpeningLoader();
+      if (localStorage.getItem("enytm_pending_checkout")) {
+        void reconcilePendingOrder();
+      }
     };
     window.addEventListener("pageshow", onPageShowOrBack);
     window.addEventListener("popstate", onPageShowOrBack);
@@ -3865,7 +3919,7 @@ function Checkout() {
       pincode
     };
 
-    setPaymentStage("opening");
+    setPaymentStage(isOnline ? "opening" : "verifying");
     const attemptId = ++payAttemptRef.current;
 
     try {
@@ -3879,21 +3933,49 @@ function Checkout() {
         })
       });
       if (payAttemptRef.current !== attemptId) return;
+
+      // Instant Cash on Delivery (COD) confirmation — no Razorpay gateway required
+      if (!isOnline && data?.codConfirmed && data?.order) {
+        setPaymentProcessing(true);
+        sessionStorage.setItem(`enytm-order-cache-${data.orderId}`, JSON.stringify(data.order));
+        try { checkoutItems.forEach(i => removeFromCart(i.key)); } catch (e) { }
+        window.scrollTo(0, 0);
+        nav(`/order-success/${data.orderId}`, { replace: true });
+        return;
+      }
+
       if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
+      try {
+        localStorage.setItem("enytm_pending_checkout", JSON.stringify({
+          orderId: data.orderId,
+          razorpayOrderId: data.razorpayOrderId,
+          itemKeys: checkoutItems.map(i => i.key),
+          ts: Date.now()
+        }));
+      } catch {}
+      const ios = isIOSBrowser();
+      const callbackUrl = `${window.location.origin}/api/checkout/callback?orderId=${encodeURIComponent(data.orderId)}&returnOrigin=${encodeURIComponent(window.location.origin)}`;
       let paymentCompleted = false;
       const rzp = new window.Razorpay({
         key: data.keyId,
         amount: data.amount,
         currency: data.currency,
         name: "ENYTM APPARELS",
-        description: isOnline ? "ENYTM prepaid full order (5% off)" : "ENYTM COD 30% advance confirmation",
+        description: "ENYTM prepaid full order (5% off)",
         order_id: data.razorpayOrderId,
         prefill: { name, email: user?.email, contact: digits },
         theme: { color: "#111111" },
+        ...(ios ? { callback_url: callbackUrl, redirect: true } : {}),
         modal: {
           ondismiss: () => {
             if (paymentCompleted) return;
             resetOpeningLoader();
+            if (ios) {
+              // On iOS UPI app switch, modal may dismiss right as user switches back after paying; reconcile first
+              window.setTimeout(() => { void reconcilePendingOrder(); }, 450);
+              return;
+            }
+            try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
             api("/checkout/cancel-pending", {
               method: "POST",
               body: JSON.stringify({ orderId: data.orderId, reason: "Payment window closed by user" })
@@ -3916,6 +3998,7 @@ function Checkout() {
               body: JSON.stringify({ ...response, orderId: data.orderId })
             });
             if (verifyRes?.ok && verifyRes?.order) {
+              try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
               // Pre-cache confirmed order in sessionStorage
               sessionStorage.setItem(`enytm-order-cache-${data.orderId}`, JSON.stringify(verifyRes.order));
               try { checkoutItems.forEach(i => removeFromCart(i.key)); } catch (e) { }
@@ -3926,6 +4009,7 @@ function Checkout() {
             }
           } catch (err) {
             console.error("[Checkout verify error]", err);
+            try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
             setPaymentStage("");
             setPaymentProcessing(false);
             // If verification failed, cancel draft order and DO NOT navigate to success page
@@ -3939,6 +4023,7 @@ function Checkout() {
       });
       rzp.on("payment.failed", (r) => {
         if (paymentCompleted) return;
+        try { localStorage.removeItem("enytm_pending_checkout"); } catch {}
         resetOpeningLoader();
         api("/checkout/cancel-pending", {
           method: "POST",
@@ -4163,6 +4248,12 @@ function Checkout() {
                     <b className="discount-green">−₹{onlineDiscount.toLocaleString("en-IN")}</b>
                   </div>
                 )}
+                {!isOnline && (
+                  <div>
+                    <span>COD Handling Fee</span>
+                    <b style={{ color: "#e6c69c" }}>+₹{COD_FEE}</b>
+                  </div>
+                )}
                 <div>
                   <span>Shipping</span>
                   <b>FREE</b>
@@ -4175,8 +4266,8 @@ function Checkout() {
                     </>
                   ) : (
                     <>
-                      <span>COD advance due today (30%):</span>
-                      <strong>₹{advanceDue.toLocaleString("en-IN")}</strong>
+                      <span>Cash on Delivery total (incl. ₹{COD_FEE} fee):</span>
+                      <strong>₹{codPayable.toLocaleString("en-IN")}</strong>
                     </>
                   )}
                 </div>
@@ -4286,7 +4377,7 @@ function Checkout() {
               )}
             </div>
 
-            {/* OPTION 2: PARTIAL PAYMENT (30% ADVANCE · REMAINING 70% BEFORE DISPATCH) */}
+            {/* OPTION 2: CASH ON DELIVERY (COD · +₹99 HANDLING CHARGE) */}
             <div
               className={`payment-plan-card ${!isOnline ? "active" : ""}`}
               onClick={() => setPaymentMethod("cod")}
@@ -4302,15 +4393,15 @@ function Checkout() {
                   </span>
                   <div className="plan-title-group">
                     <div className="plan-title-row">
-                      <strong className="plan-title">PARTIAL PAYMENT (30% ADVANCE)</strong>
-                      <span className="plan-split-pill">REMAINING 70% BEFORE DISPATCH</span>
+                      <strong className="plan-title">CASH ON DELIVERY (COD)</strong>
+                      <span className="plan-split-pill">+₹{COD_FEE} COD CHARGE</span>
                     </div>
-                    <span className="plan-subtitle">Pay 30% advance now to confirm order · Remaining 70% before dispatch</span>
+                    <span className="plan-subtitle">Pay full order total in cash or UPI upon delivery (+₹{COD_FEE} COD fee)</span>
                   </div>
                 </div>
                 <div className="plan-amount-group">
-                  <strong className="plan-amount-highlight">₹{advanceDue.toLocaleString("en-IN")}</strong>
-                  <span className="plan-amount-note">due today online</span>
+                  <strong className="plan-amount-highlight">₹{codPayable.toLocaleString("en-IN")}</strong>
+                  <span className="plan-amount-note">pay on delivery</span>
                 </div>
               </div>
 
@@ -4318,64 +4409,55 @@ function Checkout() {
                 <div className="plan-active-perks">
                   <div className="plan-perk-row">
                     <CheckCircle size={13} className="text-muted" />
-                    <span>Pay 30% advance today online: <b>₹{advanceDue.toLocaleString("en-IN")}</b> to confirm booking</span>
+                    <span>Pay <b>₹0 online today</b> — full <b>₹{codPayable.toLocaleString("en-IN")}</b> payable at doorstep</span>
                   </div>
                   <div className="plan-perk-row">
                     <CheckCircle size={13} className="text-muted" />
-                    <span>Remaining 70% balance: <b>₹{balanceDue.toLocaleString("en-IN")}</b> payable before dispatch</span>
+                    <span>Includes <b>₹{COD_FEE} Cash on Delivery</b> handling fee</span>
                   </div>
                   <div className="plan-perk-row">
                     <CheckCircle size={13} className="text-muted" />
-                    <span>100% full refund available if cancelled within 24 hours</span>
+                    <span>Switch to Online Payment above to save 5% + skip the ₹{COD_FEE} COD fee</span>
                   </div>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="payment-box">
-            <LockKeyhole />
-            <div>
-              <b>Razorpay Bank-Grade Secure Checkout</b>
-              <p>UPI (GPay, PhonePe, Paytm) · Credit/Debit Cards · NetBanking · Cred</p>
+          {isOnline ? (
+            <div className="payment-box">
+              <LockKeyhole />
+              <div>
+                <b>Razorpay Bank-Grade Secure Checkout</b>
+                <p>UPI (GPay, PhonePe, Paytm) · Credit/Debit Cards · NetBanking · Cred</p>
+              </div>
+              <span>256-BIT SSL</span>
             </div>
-            <span>256-BIT SSL</span>
-          </div>
-
-          {error && <div className="error">{error}</div>}
-
-          {!isOnline && (
-            <div className="preorder-payment-note">
-              <div className="preorder-badge-title">
-                <Sparkles size={14} /> <b>PARTIAL PAYMENT TERMS · 30% ADVANCE</b>
+          ) : (
+            <div className="payment-box">
+              <Truck />
+              <div>
+                <b>Cash on Delivery (Doorstep Collection)</b>
+                <p>Pay ₹{codPayable.toLocaleString("en-IN")} via Cash or UPI when your order arrives (includes ₹{COD_FEE} COD fee).</p>
               </div>
-              <p>
-                To confirm your booking and begin garment manufacturing, <b>pay a 30% advance online today</b> via Razorpay. The remaining 70% balance is payable before your order is dispatched.
-              </p>
-              <p className="preorder-cancel-rule">
-                Cancellation with 100% full refund is available within 24 hours of payment. After 24 hours, production begins and advance becomes non-refundable.
-              </p>
-              <div className="preorder-split-row">
-                <span>Advance due today online (30%)</span>
-                <strong>₹{advanceDue.toLocaleString("en-IN")}</strong>
-              </div>
-              <div className="preorder-split-row">
-                <span>Balance due before dispatch (70%)</span>
-                <strong>₹{balanceDue.toLocaleString("en-IN")}</strong>
-              </div>
+              <span>PAY LATER</span>
             </div>
           )}
 
+          {error && <div className="error">{error}</div>}
+
           <button className="btn primary full checkout-pay-btn" type="submit" disabled={Boolean(paymentStage)}>
             {paymentStage
-              ? "OPENING PAYMENT WINDOW..."
+              ? (isOnline ? "OPENING PAYMENT WINDOW..." : "PLACING COD ORDER...")
               : isOnline
                 ? `PAY ONLINE ₹${onlinePayable.toLocaleString("en-IN")} (5% OFF) `
-                : `PAY 30% ADVANCE ₹${advanceDue.toLocaleString("en-IN")} TO CONFIRM ORDER `}
+                : `PLACE COD ORDER · ₹${codPayable.toLocaleString("en-IN")} ON DELIVERY `}
             <ArrowRight />
           </button>
           <p className="tiny">
-            Payments are securely encrypted and processed by Razorpay. ENYTM does not store your card, UPI or bank details.
+            {isOnline
+              ? "Payments are securely encrypted and processed by Razorpay. ENYTM does not store your card, UPI or bank details."
+              : `No advance payment required today. ₹${COD_FEE} COD handling charge is included in your delivery total.`}
           </p>
         </form>
 
@@ -4412,6 +4494,12 @@ function Checkout() {
               <b className="discount-green">−₹{onlineDiscount.toLocaleString("en-IN")}</b>
             </div>
           )}
+          {!isOnline && (
+            <div>
+              <span>COD Handling Fee</span>
+              <b style={{ color: "#e6c69c" }}>+₹{COD_FEE}</b>
+            </div>
+          )}
           <div>
             <span>Shipping</span>
             <b>FREE</b>
@@ -4436,12 +4524,12 @@ function Checkout() {
             ) : (
               <>
                 <div>
-                  <span>Advance due today online (30%):</span>
-                  <b>₹{advanceDue.toLocaleString("en-IN")}</b>
+                  <span>Payable online today:</span>
+                  <b style={{ color: "#4ade80" }}>₹0</b>
                 </div>
                 <div>
-                  <span>Balance due before dispatch (70%):</span>
-                  <b>₹{balanceDue.toLocaleString("en-IN")}</b>
+                  <span>Payable on delivery (COD):</span>
+                  <b style={{ color: "#e6c69c" }}>₹{codPayable.toLocaleString("en-IN")}</b>
                 </div>
               </>
             )}
@@ -4479,17 +4567,34 @@ function OrderDetails() {
   const [message, setMessage] = useState("");
   const [reviewModalTarget, setReviewModalTarget] = useState(null);
   useEffect(() => {
+    const params = new URLSearchParams(location.search || "");
+    if (params.get("paid") === "1") {
+      setMessage("Remaining payment received! Your order is now 100% paid and ready for dispatch.");
+    }
     const clearBalanceLoader = () => {
       setBalancePayStage(prev => (prev === "opening" ? "" : prev));
       setActionBusy(false);
+      if (isIOSBrowser() && (trackToken || localStorage.getItem("enytm-token"))) {
+        api("/checkout/reconcile", {
+          method: "POST",
+          body: JSON.stringify({ orderId: id, trackToken })
+        }).then(r => {
+          if (r?.paid && r?.order) {
+            setOrder(r.order);
+            setMessage("Remaining payment received! Your order is now 100% paid and ready for dispatch.");
+          }
+        }).catch(() => {});
+      }
     };
     window.addEventListener("pageshow", clearBalanceLoader);
     window.addEventListener("popstate", clearBalanceLoader);
+    window.addEventListener("focus", clearBalanceLoader);
     return () => {
       window.removeEventListener("pageshow", clearBalanceLoader);
       window.removeEventListener("popstate", clearBalanceLoader);
+      window.removeEventListener("focus", clearBalanceLoader);
     };
-  }, []);
+  }, [id, trackToken, location.search]);
 
   const orderEndpoint = trackToken ? `/orders/${id}?t=${encodeURIComponent(trackToken)}` : `/orders/${id}`;
   const load = async () => { setLoading(true); setError(""); try { const o = await api(orderEndpoint); setOrder(o) } catch (e) { setError(e.message || "Could not load this order.") } finally { setLoading(false) } };
@@ -4563,6 +4668,8 @@ function OrderDetails() {
       const balUrl = trackToken ? `/orders/${id}/balance/order?t=${encodeURIComponent(trackToken)}` : `/orders/${id}/balance/order`;
       const data = await api(balUrl, { method: "POST", body: JSON.stringify({ trackToken }) });
       if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Check your internet connection.");
+      const ios = isIOSBrowser();
+      const balCallbackUrl = `${window.location.origin}/api/checkout/callback?orderId=${encodeURIComponent(data.orderId)}&stage=balance&returnOrigin=${encodeURIComponent(window.location.origin)}`;
       const rzp = new window.Razorpay({
         key: data.keyId,
         amount: data.amount,
@@ -4576,6 +4683,7 @@ function OrderDetails() {
           contact: order?.customer?.phone || ""
         },
         theme: { color: "#111111" },
+        ...(ios ? { callback_url: balCallbackUrl, redirect: true } : {}),
         handler: async response => {
           setBalancePayStage("verifying");
           try {
@@ -4860,7 +4968,7 @@ function OrderDetails() {
         <div className="order-panel"><div className="panel-head"><h2>DELIVERY ADDRESS</h2><MapPin size={18} /></div><div className="delivery-address"><b>{order.customer?.name}</b><p>{order.customer?.address}</p><p>{order.customer?.city}, {order.customer?.state} — {order.customer?.pincode}</p><p>{order.customer?.phone}</p></div></div>
       </section>
       <aside className="order-detail-side">
-        <div className="order-panel price-panel"><div className="panel-head"><h2>PRICE DETAILS</h2></div><div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div><div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>{Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}{Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}{Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}{Number(order.codFee || 0) > 0 && <div><span>COD fee</span><b>₹{Number(order.codFee).toLocaleString("en-IN")}</b></div>}<hr /><div className="grand"><span>ORDER TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>{(order.paymentMethod === "cod" || order.paymentPlan === "partial" || Number(order.balancePaid || 0) > 0) ? (<><div><span>Payment method</span><b>Partial Payment (30% Advance)</b></div><div><span>Advance paid online (30%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || 0).toLocaleString("en-IN")}</b></div>{Number(order.balancePaid || 0) > 0 && <div><span>Remaining balance paid (70%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.balancePaid || 0).toLocaleString("en-IN")}</b></div>}<div><span>Balance due before dispatch</span><b style={{ color: balanceDue > 0 ? "#fbbf24" : "#4ade80" }}>{balanceDue > 0 ? `₹${balanceDue.toLocaleString("en-IN")}` : "₹0 (Fully Paid)"}</b></div></>) : (<><div><span>Payment method</span><b>Online Payment (100% Prepaid)</b></div><div><span>Amount paid online</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || order.total || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due on delivery</span><b style={{ color: "#4ade80" }}>₹0 (Fully Paid)</b></div></>)}<p className="payment-meta">Payment: {order.paymentMethod === "cod" ? "30% ADVANCE" : String(order.paymentMethod || "online").toUpperCase()} · {String(order.paymentStatus || "").replace(/_/g, " ").toUpperCase()}</p>{hasPartialBalanceDue && <button className="btn primary full" disabled={actionBusy} onClick={payBalance}>{actionBusy ? "PROCESSING..." : `PAY REMAINING ₹${balanceDue.toLocaleString("en-IN")}`}</button>}</div>
+        <div className="order-panel price-panel"><div className="panel-head"><h2>PRICE DETAILS</h2></div><div><span>Item total</span><b>₹{Number(order.subtotal || 0).toLocaleString("en-IN")}</b></div><div><span>Shipping</span><b>{Number(order.shipping || 0) ? `₹${Number(order.shipping).toLocaleString("en-IN")}` : "FREE"}</b></div>{Number(order.buy2Discount || 0) > 0 && <div className="promo-line"><span>Promotional Discount</span><b className="discount-green">−₹{Number(order.buy2Discount).toLocaleString("en-IN")}</b></div>}{Number(order.discount || 0) > 0 && !order.buy2Discount && <div className="coupon-summary-line"><span>Coupon ({order.couponCode})</span><b className="discount-green">−₹{Number(order.discount).toLocaleString("en-IN")}</b></div>}{Number(order.fullPaymentDiscount || 0) > 0 && <div className="promo-line"><span>Online Payment Discount (5% Off)</span><b className="discount-green">−₹{Number(order.fullPaymentDiscount).toLocaleString("en-IN")}</b></div>}{Number(order.codFee || 0) > 0 && <div><span>COD fee</span><b style={{ color: "#e6c69c" }}>+₹{Number(order.codFee).toLocaleString("en-IN")}</b></div>}<hr /><div className="grand"><span>ORDER TOTAL</span><b>₹{Number(order.total || 0).toLocaleString("en-IN")}</b></div>{(order.paymentPlan === "cod_advance" || order.paymentPlan === "partial" || Number(order.advancePaid || 0) > 0 && order.paymentMethod === "cod") ? (<><div><span>Payment method</span><b>Partial Payment (30% Advance)</b></div><div><span>Advance paid online (30%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || 0).toLocaleString("en-IN")}</b></div>{Number(order.balancePaid || 0) > 0 && <div><span>Remaining balance paid (70%)</span><b style={{ color: "#4ade80" }}>₹{Number(order.balancePaid || 0).toLocaleString("en-IN")}</b></div>}<div><span>Balance due before dispatch</span><b style={{ color: balanceDue > 0 ? "#fbbf24" : "#4ade80" }}>{balanceDue > 0 ? `₹${balanceDue.toLocaleString("en-IN")}` : "₹0 (Fully Paid)"}</b></div></>) : order.paymentMethod === "cod" ? (<><div><span>Payment method</span><b>Cash on Delivery (COD)</b></div><div><span>Payable on delivery</span><b style={{ color: order.paymentStatus === "paid" ? "#4ade80" : "#e6c69c" }}>{order.paymentStatus === "paid" ? "₹0 (Paid on Delivery)" : `₹${Number(order.total || 0).toLocaleString("en-IN")}`}</b></div></>) : (<><div><span>Payment method</span><b>Online Payment (100% Prepaid)</b></div><div><span>Amount paid online</span><b style={{ color: "#4ade80" }}>₹{Number(order.advancePaid || order.total || 0).toLocaleString("en-IN")}</b></div><div><span>Balance due on delivery</span><b style={{ color: "#4ade80" }}>₹0 (Fully Paid)</b></div></>)}<p className="payment-meta">Payment: {order.paymentMethod === "cod" ? ((order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? "30% ADVANCE" : "CASH ON DELIVERY") : String(order.paymentMethod || "online").toUpperCase()} · {String(order.paymentStatus || "").replace(/_/g, " ").toUpperCase()}</p>{hasPartialBalanceDue && <button className="btn primary full" disabled={actionBusy} onClick={payBalance}>{actionBusy ? "PROCESSING..." : `PAY REMAINING ₹${balanceDue.toLocaleString("en-IN")}`}</button>}</div>
         <div className="order-panel delivery-summary"><div className="panel-head"><h2>DELIVERY</h2><CalendarDays size={18} /></div><b>{deliveryDate ? formatDate(deliveryDate) : "To be confirmed"}</b><p className="muted">Standard delivery</p></div>
         <div className="order-actions-panel">{hasAuthToken ? (!cancelled && <><button className="btn primary full" disabled={actionBusy || shipped} onClick={cancelOrder}>{shipped ? "CANCELLATION CLOSED" : actionBusy ? "PROCESSING..." : "CANCEL ORDER"}</button><p className="action-note">{shipped ? "This order is already packed and can no longer be cancelled." : "Cancellation is available until the order is packed."}</p></>) : (<><Link className="btn primary full" to="/login" onClick={() => sessionStorage.setItem("enytm-after-login", `${location.pathname}${location.search}`)}>LOGIN TO MANAGE ORDER</Link><p className="action-note">Sign in to cancel your order or rate delivered items.</p></>)}<Link className="btn outline full" to="/shop">CONTINUE SHOPPING</Link></div>
       </aside>
@@ -4950,7 +5058,10 @@ function OrderDetails() {
 function OrderSuccess() {
   const location = useLocation();
   const nav = useNavigate();
+  const { cart, removeFromCart } = useCart();
   const id = location.pathname.split("/").pop();
+  const trackToken = useMemo(() => new URLSearchParams(location.search || "").get("t") || "", [location.search]);
+  const shouldClearCart = useMemo(() => new URLSearchParams(location.search || "").get("clearCart") === "1", [location.search]);
 
   // Instant retrieval from pre-cached order if available from checkout
   const cachedOrder = useMemo(() => {
@@ -4971,19 +5082,34 @@ function OrderSuccess() {
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-    if (!localStorage.getItem("enytm-token")) {
+    const hasToken = Boolean(localStorage.getItem("enytm-token"));
+    if (!hasToken && !trackToken) {
       sessionStorage.setItem("enytm-after-login", `/order-success/${id}`);
       nav("/login", { replace: true });
       return;
     }
     let isMounted = true;
+    const orderEndpoint = trackToken ? `/orders/${id}?t=${encodeURIComponent(trackToken)}` : `/orders/${id}`;
     (async () => {
       try {
         if (!order) setLoading(true);
-        const data = await api(`/orders/${id}`);
+        const data = await api(orderEndpoint);
         if (isMounted) {
           setOrder(data);
           sessionStorage.setItem(`enytm-order-cache-${id}`, JSON.stringify(data));
+          if (shouldClearCart || data?.paymentStatus === "paid") {
+            try {
+              const rawPending = localStorage.getItem("enytm_pending_checkout");
+              const pending = rawPending ? JSON.parse(rawPending) : null;
+              if (pending?.orderId === id || !pending?.orderId) {
+                localStorage.removeItem("enytm_pending_checkout");
+              }
+              const keysToClear = Array.isArray(pending?.itemKeys) && pending.itemKeys.length
+                ? pending.itemKeys
+                : cart.filter(c => (data?.items || []).some(it => Number(it.productId) === Number(c.id || c.productId))).map(c => c.key);
+              keysToClear.forEach(k => removeFromCart(k));
+            } catch {}
+          }
         }
       } catch (err) {
         if (isMounted && !order) setError(err.message || "Could not fetch order details.");
@@ -4992,7 +5118,7 @@ function OrderSuccess() {
       }
     })();
     return () => { isMounted = false; };
-  }, [id, nav]);
+  }, [id, nav, trackToken, shouldClearCart]);
 
   if (loading) {
     return (
@@ -5173,13 +5299,19 @@ function OrderSuccess() {
                 <span>Shipping</span>
                 <b style={{ color: "#4ade80" }}>FREE</b>
               </div>
+              {Number(order.codFee || 0) > 0 && (
+                <div className="order-success-calc-row">
+                  <span>COD Handling Fee</span>
+                  <span style={{ color: "#e6c69c" }}>+₹{Number(order.codFee).toLocaleString("en-IN")}</span>
+                </div>
+              )}
               <hr className="order-success-divider" />
               <div className="order-success-calc-row grand-total-row">
                 <span>Total Amount</span>
                 <b className="order-grand-amount">₹{total.toLocaleString("en-IN")}</b>
               </div>
 
-              {isCOD ? (
+              {isCOD && (order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? (
                 <div className="order-success-split-status">
                   <div className="split-badge advance-badge">
                     <span>30% Advance Paid Online:</span>
@@ -5197,6 +5329,13 @@ function OrderSuccess() {
                     </div>
                   )}
                 </div>
+              ) : isCOD ? (
+                <div className="order-success-split-status">
+                  <div className="split-badge balance-badge">
+                    <span>Cash on Delivery {Number(order.codFee || 0) > 0 ? `(incl. ₹${order.codFee} COD fee)` : ""}:</span>
+                    <strong>{order.paymentStatus === "paid" ? "Paid on Delivery" : `₹${total.toLocaleString("en-IN")} Payable on Delivery`}</strong>
+                  </div>
+                </div>
               ) : (
                 <div className="order-success-split-status">
                   <div className="split-badge full-badge">
@@ -5208,7 +5347,7 @@ function OrderSuccess() {
             </div>
 
             <div className="order-success-actions">
-              {isCOD && balanceRemaining > 0 && order.paymentStatus !== "paid" && order.status !== "cancelled" && (
+              {isCOD && (order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) && balanceRemaining > 0 && order.paymentStatus !== "paid" && order.status !== "cancelled" && (
                 <Link to={`/order/${order.id}?payBalance=1`} className="btn primary full order-success-btn">
                   PAY REMAINING BALANCE (₹{balanceRemaining.toLocaleString("en-IN")}) <ArrowRight size={16} />
                 </Link>
@@ -5221,9 +5360,11 @@ function OrderSuccess() {
                     ...(order.items || []).map(it => `• ${it.name} (Size: ${it.size || "Std"}, Qty: ${it.qty}) — ₹${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString("en-IN")}`),
                     ``,
                     `Total: ₹${total.toLocaleString("en-IN")}`,
-                    isCOD
+                    isCOD && (order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0)
                       ? `Payment: 30% Advance Paid (₹${advancePaid.toLocaleString("en-IN")}) | Remaining: ₹${balanceRemaining.toLocaleString("en-IN")}`
-                      : `Payment: Paid Online (₹${(advancePaid || total).toLocaleString("en-IN")})`,
+                      : isCOD
+                        ? `Payment: Cash on Delivery (₹${total.toLocaleString("en-IN")} on delivery)`
+                        : `Payment: Paid Online (₹${(advancePaid || total).toLocaleString("en-IN")})`,
                     `Delivery: ${order.customer?.name || ""}, ${order.customer?.address || ""}, ${order.customer?.city || ""}, ${order.customer?.state || ""} - ${order.customer?.pincode || ""} (${order.customer?.phone || ""})`
                   ].join("\n")
                 )}`}
@@ -5233,7 +5374,7 @@ function OrderSuccess() {
               >
                 GET ORDER DETAILS ON WHATSAPP <ExternalLink size={15} />
               </a>
-              <Link to={`/order/${order.id}`} className="btn primary full order-success-btn">
+              <Link to={trackToken ? `/order/${order.id}?t=${encodeURIComponent(trackToken)}` : `/order/${order.id}`} className="btn primary full order-success-btn">
                 TRACK & MANAGE ORDER <ArrowRight size={16} />
               </Link>
               <Link to="/shop" className="btn outline full order-success-btn">
@@ -6012,49 +6153,51 @@ function Account() {
               </small>
             </div>
 
-            <span className={`order-status ${order.status === "failed" ? "failed" : order.paymentStatus}`}>
-              {order.status === "failed"
-                ? "ORDER FAILED"
-                : String(order.status || "").replaceAll("_", " ")}
-            </span>
+            <div className="order-status-col" onClick={(e) => e.stopPropagation()}>
+              <span className={`order-status ${order.status === "failed" ? "failed" : order.paymentStatus}`}>
+                {order.status === "failed"
+                  ? "ORDER FAILED"
+                  : String(order.status || "").replaceAll("_", " ")}
+              </span>
 
-            {(() => {
-              const ordSt = String(order.status || "").toLowerCase();
-              const due = Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0));
-              if (!["cancelled", "failed"].includes(ordSt) && order.paymentStatus !== "paid" && Number(order.advancePaid || 0) > 0 && due > 0) {
-                return (
-                  <button
-                    type="button"
-                    className="order-balance-due-chip"
-                    onClick={(e) => { e.stopPropagation(); nav(`/order/${order.id}?payBalance=1`); }}
-                  >
-                    PAY BALANCE ₹{due.toLocaleString("en-IN")}
-                  </button>
-                );
-              }
-              return null;
-            })()}
+              {(() => {
+                const ordSt = String(order.status || "").toLowerCase();
+                const due = Math.max(0, Number(order.total || 0) - Number(order.advancePaid || 0) - Number(order.balancePaid || 0));
+                if (!["cancelled", "failed"].includes(ordSt) && order.paymentStatus !== "paid" && Number(order.advancePaid || 0) > 0 && due > 0) {
+                  return (
+                    <button
+                      type="button"
+                      className="order-balance-due-chip"
+                      onClick={(e) => { e.stopPropagation(); nav(`/order/${order.id}?payBalance=1`); }}
+                    >
+                      PAY BALANCE ₹{due.toLocaleString("en-IN")}
+                    </button>
+                  );
+                }
+                return null;
+              })()}
+
+              {String(order.status).toLowerCase() === "delivered" && (
+                <button
+                  type="button"
+                  className="btn-order-review"
+                  style={{ padding: "6px 12px", fontSize: 11, whiteSpace: "nowrap" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReviewModalTarget({
+                      item: order.items?.[0] || { name: "ENYTM Oversized T-Shirt", productId: "1" },
+                      order
+                    });
+                  }}
+                >
+                  <Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review
+                </button>
+              )}
+            </div>
 
             <strong>
               ₹{Number(order.total || 0).toLocaleString("en-IN")}
             </strong>
-
-            {String(order.status).toLowerCase() === "delivered" && (
-              <button
-                type="button"
-                className="btn-order-review"
-                style={{ padding: "6px 12px", fontSize: 11, whiteSpace: "nowrap" }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReviewModalTarget({
-                    item: order.items?.[0] || { name: "ENYTM Oversized T-Shirt", productId: "1" },
-                    order
-                  });
-                }}
-              >
-                <Star size={12} fill="#caa472" color="#caa472" /> Rate &amp; Review
-              </button>
-            )}
 
             <Link
               to={order.status === "failed" ? `/order/${order.id}` : `/order-success/${order.id}`}
@@ -6894,7 +7037,7 @@ function RefundPolicyPage() {
           <div className="verbatim-card">
             <p>“Once the returned item reaches us and passes our quality inspection, we will process the refund within 3–5 business days.</p>
             <p>For prepaid orders, the refund will be sent to the original payment method.</p>
-            <p>For Partial Payment orders, refunds will be processed through UPI or bank transfer. Our team will contact you for the required details.</p>
+            <p>For Cash on Delivery orders, refunds for returned items will be processed through UPI or bank transfer. Our team will contact you for the required details.</p>
             <p>Please note that your bank or payment provider may take additional time to reflect the refund after it has been processed.”</p>
           </div>
         </section>
@@ -7145,7 +7288,41 @@ function SizeGuidePage() {
         </section>
 
         <section className="policy-section">
-          <h2>2. Heavyweight French Terry Lowers (Inches)</h2>
+          <h2>2. Pima Cotton Polo Size Chart (Inches)</h2>
+          <p className="size-guide-note">Fit Reference: Height 5'8" wearing size L · Crafted from Pima Cotton (premium long staple cotton — ultra soft, breathable &amp; durable).</p>
+          <div style={{ margin: "16px 0 22px", maxWidth: "680px" }}>
+            <img
+              src="/enytm-polo-size-guide.jpg?v=1"
+              alt="ENYTM Pima Cotton Polo Size Guide"
+              style={{ width: "100%", height: "auto", borderRadius: "10px", border: "1px solid #2a2723", display: "block" }}
+            />
+          </div>
+          <div className="size-table-wrap">
+            <table className="size-table">
+              <thead>
+                <tr>
+                  <th>SIZE</th>
+                  <th>CHEST (IN)</th>
+                  <th>BODY LENGTH (IN)</th>
+                  <th>SLEEVE LENGTH (IN)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><b>XS</b></td><td>36</td><td>25</td><td>6.1/2</td></tr>
+                <tr><td><b>S</b></td><td>38</td><td>26</td><td>7</td></tr>
+                <tr><td><b>M</b></td><td>40</td><td>27</td><td>7.1/2</td></tr>
+                <tr><td><b>L</b></td><td>42</td><td>28</td><td>8</td></tr>
+                <tr><td><b>XL</b></td><td>44</td><td>29</td><td>8.1/2</td></tr>
+                <tr><td><b>2XL</b></td><td>46</td><td>29.1/2</td><td>9</td></tr>
+                <tr><td><b>3XL</b></td><td>48</td><td>30</td><td>9.1/2</td></tr>
+                <tr><td><b>5XL</b></td><td>52</td><td>31</td><td>10</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="policy-section">
+          <h2>3. Heavyweight French Terry Lowers (Inches)</h2>
           <div className="size-table-wrap">
             <table className="size-table">
               <thead>
@@ -7169,7 +7346,7 @@ function SizeGuidePage() {
         </section>
 
         <section className="policy-section">
-          <h2>3. Fit Philosophy & Sizing Guidance</h2>
+          <h2>4. Fit Philosophy & Sizing Guidance</h2>
           <div className="fit-tips-grid">
             <div className="tip-card">
               <b>INTENDED FIT:</b>
@@ -8199,6 +8376,18 @@ function CustomizeTeePage() {
     });
   };
 
+  const scrollToTeePreview = () => {
+    setTimeout(() => {
+      const stage = document.querySelector(".customize-stage-wrapper") || document.querySelector(".customize-left-section");
+      if (stage) {
+        const y = stage.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }, 120);
+  };
+
   // Upload handler - supports multiple files for Complete Tee, single file for individual placements
   const handleFileUpload = (filesOrFile, targetPlacement = activePlacement) => {
     const fileList = filesOrFile instanceof FileList || Array.isArray(filesOrFile)
@@ -8234,6 +8423,7 @@ function CustomizeTeePage() {
               const nextImgs = next.filter((x) => x.isImage && x.dataUrl);
               if (idx === 0) {
                 setActiveCompleteImageIdx(Math.max(0, nextImgs.length - 1));
+                scrollToTeePreview();
               }
               setPlacementDesigns((pd) => ({
                 ...pd,
@@ -8268,6 +8458,9 @@ function CustomizeTeePage() {
         }
       });
       setSelectedElement(null);
+      if (!validFiles[0]?.type?.startsWith("image/") && !/\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(validFiles[0]?.name || "")) {
+        scrollToTeePreview();
+      }
       return;
     }
 
@@ -8290,6 +8483,7 @@ function CustomizeTeePage() {
           },
         }));
         setSelectedElement(targetPlacement);
+        scrollToTeePreview();
       };
       reader.readAsDataURL(file);
     } else {
@@ -8306,6 +8500,7 @@ function CustomizeTeePage() {
         },
       }));
       setSelectedElement(targetPlacement);
+      scrollToTeePreview();
     }
   };
 
@@ -10787,7 +10982,7 @@ function Admin() {
         )}
         {tab === "orders" && <AdminOrders key={`orders-${orderFilter}-${focusOrderId || ""}`} orders={activeOrders} reload={load} initialFilter={orderFilter} focusOrderId={focusOrderId} onClearFocus={() => setFocusOrderId(null)} notify={notify} />}
         {tab === "cancelled orders" && <AdminOrders key="cancelled" orders={cancelledOrders} reload={load} cancelledOnly notify={notify} />}
-        {tab === "custom designs" && <AdminCustomDesigns />}
+        {tab === "custom designs" && <AdminCustomDesigns notify={notify} />}
         {tab === "customers" && <AdminCustomers customers={customers} orders={orders} notify={notify} />}
         {tab === "products" && <AdminProducts products={products} reload={load} />}
         {tab === "coupons" && <AdminCoupons products={products} />}
@@ -10797,20 +10992,85 @@ function Admin() {
   );
 }
 
-function AdminCustomDesigns() {
+function AdminCustomDesigns({ notify }) {
   const [designs, setDesigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [selected, setSelected] = useState(null);
+  const [status, setStatus] = useState("Pending Review");
+  const [paymentStatus, setPaymentStatus] = useState("pending");
+  const [courier, setCourier] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
+  const [adminNotes, setAdminNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [mailTo, setMailTo] = useState("");
+  const [mailSubject, setMailSubject] = useState("");
+  const [mailBody, setMailBody] = useState("");
+  const [includeMockups, setIncludeMockups] = useState(true);
+  const [mailBusy, setMailBusy] = useState(false);
+
+  const money = value => formatAdminMoney(value);
+  const formatDate = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+  const field = (label, value) => <div className="order-detail-field" key={label}><span>{label}</span><strong>{value || "—"}</strong></div>;
+
+  const getDesignTotal = d => Number(d?.pricing?.orderTotal ?? d?.pricing?.total ?? d?.totalPrice ?? 877);
+  const getDesignSizes = d => {
+    const isDouble = d?.packageType === "double" || (d?.sizes && d.sizes.length > 1);
+    return isDouble && d?.sizes ? d.sizes.join(", ") : (d?.size || (d?.sizes && d.sizes[0]) || "L");
+  };
+
+  const buildEmailDraft = (d, preset = "status") => {
+    const idVal = d?.customId || d?.id || "";
+    const curStatus = d?.status || "Pending Review";
+    const total = getDesignTotal(d);
+    const awb = d?.tracking?.trackingNumber ? `\nTracking / AWB: ${d.tracking.trackingNumber}${d.tracking?.courier ? ` (${d.tracking.courier})` : ""}` : "";
+    if (preset === "confirmed") {
+      return {
+        subject: `ENYTM Custom Design Confirmed — ${idVal}`,
+        body: `Your custom t-shirt design (${idVal}) has been reviewed and confirmed by our studio team.\n\nWe are now preparing your piece for production. You can review your 4-angle mockups and specifications below.`
+      };
+    }
+    if (preset === "production") {
+      return {
+        subject: `Your Custom Piece Is Now In Production — ${idVal}`,
+        body: `Great news! Your custom ENYTM t-shirt (${idVal}) is currently in production with our master print team.\n\nWe will notify you as soon as quality checks are complete and your parcel is dispatched.`
+      };
+    }
+    if (preset === "dispatched") {
+      return {
+        subject: `ENYTM Custom Design Dispatched — ${idVal}`,
+        body: `Your custom ENYTM t-shirt (${idVal}) has been dispatched!${awb || "\nOur courier partner will share live tracking updates shortly."}\n\nThank you for creating with ENYTM APPARELS.`
+      };
+    }
+    if (preset === "payment") {
+      return {
+        subject: `Payment & Order Confirmation — Custom Design ${idVal}`,
+        body: `This is a friendly follow-up regarding your custom t-shirt order (${idVal}) totalling ₹${total.toLocaleString("en-IN")}.\n\nPlease reply to this email or message us on WhatsApp to confirm payment and start production right away.`
+      };
+    }
+    return {
+      subject: `ENYTM Custom Design Update — ${idVal}`,
+      body: `There is an update on your custom t-shirt design (${idVal}).\n\nCurrent Status: ${curStatus}${awb}\n\nYour complete specifications and mockup links are attached below.`
+    };
+  };
 
   const loadDesigns = async () => {
     try {
       setLoading(true);
       const res = await api("/admin/custom-designs");
-      if (res && res.designs) setDesigns(res.designs);
-      else if (Array.isArray(res)) setDesigns(res);
+      const list = res && res.designs ? res.designs : (Array.isArray(res) ? res : []);
+      setDesigns(list);
+      if (selected) {
+        const refreshed = list.find(d => (d.customId || d.id) === (selected.customId || selected.id));
+        if (refreshed) setSelected(refreshed);
+      }
     } catch (err) {
       console.error("Failed to load custom designs:", err);
+      notify?.(err.message || "Failed to load custom designs.", "err");
     } finally {
       setLoading(false);
     }
@@ -10820,25 +11080,492 @@ function AdminCustomDesigns() {
     loadDesigns();
   }, []);
 
+  const applyUpdatedDesign = (id, updatedDoc, fallbackPatch = {}) => {
+    const patch = updatedDoc || fallbackPatch;
+    setDesigns(prev => prev.map(d => ((d.customId === id || d.id === id) ? { ...d, ...patch } : d)));
+    if (selected && (selected.customId === id || selected.id === id)) {
+      setSelected(prev => (prev ? { ...prev, ...patch } : prev));
+    }
+  };
+
+  const openDesign = (d, focusMail = false) => {
+    setSelected(d);
+    setStatus(d.status || "Pending Review");
+    setPaymentStatus(d.paymentStatus || "pending");
+    setCourier(d.tracking?.courier || "");
+    setTrackingNumber(d.tracking?.trackingNumber || "");
+    setTrackingUrl(d.tracking?.trackingUrl || "");
+    setAdminNotes(d.adminNotes || "");
+    setMessage("");
+    setMailTo(d.customer?.email || "");
+    const draft = buildEmailDraft(d, "status");
+    setMailSubject(draft.subject);
+    setMailBody(draft.body);
+    setIncludeMockups(true);
+    if (focusMail) {
+      setTimeout(() => {
+        document.getElementById("custom-design-mail-box")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  };
+
   const handleStatusChange = async (id, newStatus) => {
     try {
       setUpdatingId(id);
-      await api(`/admin/custom-designs/${id}/status`, {
+      const res = await api(`/admin/custom-designs/${id}/status`, {
         method: "PATCH",
         body: JSON.stringify({ status: newStatus }),
       });
-      setDesigns((prev) =>
-        prev.map((d) => ((d.customId === id || d.id === id) ? { ...d, status: newStatus } : d))
-      );
+      applyUpdatedDesign(id, res?.design, { status: newStatus, updatedAt: Date.now() });
+      notify?.(`Custom design ${id} updated to ${newStatus}.`);
     } catch (err) {
-      alert("Failed to update design status: " + (err.message || "Unknown error"));
+      notify?.(err.message || "Failed to update design status.", "err");
     } finally {
       setUpdatingId(null);
     }
   };
 
+  const saveDesignUpdate = async (nextStatus = status, notifyCustomer = false) => {
+    if (!selected) return;
+    const id = selected.customId || selected.id;
+    setSaving(true);
+    setMessage("");
+    try {
+      const res = await api(`/admin/custom-designs/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: nextStatus,
+          paymentStatus,
+          adminNotes,
+          tracking: {
+            courier: courier.trim(),
+            trackingNumber: trackingNumber.trim(),
+            trackingUrl: trackingUrl.trim(),
+          },
+          notifyCustomer,
+        }),
+      });
+      const updated = res?.design;
+      applyUpdatedDesign(id, updated, {
+        status: nextStatus,
+        paymentStatus,
+        adminNotes,
+        tracking: { courier: courier.trim(), trackingNumber: trackingNumber.trim(), trackingUrl: trackingUrl.trim() },
+        updatedAt: Date.now(),
+      });
+      setStatus(updated?.status || nextStatus);
+      const mailNote = notifyCustomer
+        ? (res?.emailSent ? " Customer email sent." : (res?.emailError ? ` (Email warning: ${res.emailError})` : ""))
+        : "";
+      const okMsg = `Custom design updated to ${updated?.status || nextStatus}.${mailNote}`;
+      setMessage(okMsg);
+      notify?.(okMsg, res?.emailError ? "err" : "ok");
+    } catch (e) {
+      const errMsg = e.message || "Could not update custom design.";
+      setMessage(errMsg);
+      notify?.(errMsg, "err");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveStaffNotes = async () => {
+    if (!selected) return;
+    const id = selected.customId || selected.id;
+    setSaving(true);
+    try {
+      const res = await api(`/admin/custom-designs/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ adminNotes }),
+      });
+      applyUpdatedDesign(id, res?.design, { adminNotes, updatedAt: Date.now() });
+      notify?.("Internal staff note saved.");
+    } catch (e) {
+      notify?.(e.message || "Could not save note.", "err");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancelDesignByAdmin = async () => {
+    if (!selected) return;
+    const id = selected.customId || selected.id;
+    if (!window.confirm(`Mark custom design ${id} as Cancelled?`)) return;
+    await saveDesignUpdate("Cancelled", false);
+  };
+
+  const sendCustomEmail = async () => {
+    if (!selected) return;
+    const id = selected.customId || selected.id;
+    const targetEmail = String(mailTo || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(targetEmail)) {
+      setMessage("Please enter a valid customer email address.");
+      notify?.("Enter a valid email address.", "err");
+      return;
+    }
+    if (!mailSubject.trim() || !mailBody.trim()) {
+      setMessage("Please fill in both email subject and message.");
+      notify?.("Subject and message are required.", "err");
+      return;
+    }
+    setMailBusy(true);
+    setMessage("");
+    try {
+      const res = await api(`/admin/custom-designs/${id}/email`, {
+        method: "POST",
+        body: JSON.stringify({
+          to: targetEmail,
+          subject: mailSubject.trim(),
+          message: mailBody.trim(),
+          includeMockups,
+        }),
+      });
+      if (res?.design) applyUpdatedDesign(id, res.design);
+      const okMsg = `Email sent to ${res?.sentTo || targetEmail}.`;
+      setMessage(okMsg);
+      notify?.(okMsg);
+    } catch (e) {
+      const errMsg = e.message || "Failed to send email.";
+      setMessage(errMsg);
+      notify?.(errMsg, "err");
+    } finally {
+      setMailBusy(false);
+    }
+  };
+
+  const waTarget = phone => formatAdminWaPhone(phone) || "919405815466";
+
+  if (selected) {
+    const d = selected;
+    const idVal = d.customId || d.id;
+    const cust = d.customer || {};
+    const sizesStr = getDesignSizes(d);
+    const totalAmount = getDesignTotal(d);
+    const pricing = d.pricing || {};
+    const artworkUrl = d.uploadedDesign && d.uploadedDesign.dataUrl ? d.uploadedDesign.dataUrl : d.uploadedDesignUrl || null;
+    const isCancelled = String(d.status || "").toLowerCase() === "cancelled";
+    const stepStages = [
+      ["Pending Review", "Pending Review"],
+      ["Confirmed on WhatsApp", "Confirmed"],
+      ["In Production", "In Production"],
+      ["Dispatched", "Dispatched"],
+      ["Completed", "Completed"]
+    ];
+    const currentStageIdx = stepStages.findIndex(([k]) => k.toLowerCase() === String(status || "").toLowerCase());
+    const mockupCards = [
+      ["Front View", d.mockupUrls?.front || d.frontImage],
+      ["Back View", d.mockupUrls?.back || d.backImage],
+      ["Left Sleeve", d.mockupUrls?.left || d.leftImage],
+      ["Right Sleeve", d.mockupUrls?.right || d.rightImage],
+    ].filter(([, url]) => Boolean(url));
+    const waText = `Hi ${cust.name || "there"}, update from ENYTM APPARELS on your Custom Design ${idVal} (Status: ${d.status || "Pending Review"} · Total: ₹${totalAmount.toLocaleString("en-IN")}).${d.tracking?.trackingNumber ? ` AWB: ${d.tracking.trackingNumber}` : ""}`;
+
+    return (
+      <section className="admin-order-detail">
+        <div className="admin-order-detail-head">
+          <button type="button" className="btn outline" onClick={() => setSelected(null)}>
+            ← BACK TO CUSTOM DESIGNS
+          </button>
+          <div>
+            <p className="eyebrow">CUSTOM DESIGN DETAILS</p>
+            <h2>{idVal}</h2>
+            <p className="admin-order-muted">
+              Submitted {formatDate(d.createdAt)} · Last updated {formatDate(d.updatedAt)}
+            </p>
+          </div>
+          <div className="admin-top-actions">
+            {cust.phone && (
+              <a
+                className="btn outline"
+                href={`https://wa.me/${waTarget(cust.phone)}?text=${encodeURIComponent(waText)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                WHATSAPP CUSTOMER
+              </a>
+            )}
+            <button
+              type="button"
+              className="btn outline"
+              onClick={() => document.getElementById("custom-design-mail-box")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              SEND MAIL
+            </button>
+            <button type="button" className="btn outline" onClick={() => window.print()}>
+              PRINT DESIGN
+            </button>
+          </div>
+        </div>
+
+        <div className="admin-order-badges">
+          <span>STATUS: {d.status || "Pending Review"}</span>
+          <span>PAYMENT: {String(d.paymentStatus || "pending").replaceAll("_", " ")}</span>
+          <span>GARMENT: {d.color || "Off White"}</span>
+          <span>QTY / SIZE: {d.quantity || 1} TEE ({sizesStr})</span>
+          <span>TOTAL: {money(totalAmount)}</span>
+        </div>
+
+        {!isCancelled && (
+          <section className="admin-order-card">
+            <p className="eyebrow">ONE-CLICK PRODUCTION STEPPER</p>
+            <div className="admin-stepper-row">
+              {stepStages.map(([key, label], idx) => {
+                const isCurrent = key.toLowerCase() === String(d.status || "").toLowerCase();
+                const isDone = currentStageIdx >= 0 && idx < currentStageIdx;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={saving}
+                    className={`admin-step-btn ${isCurrent ? "current" : isDone ? "done" : ""}`}
+                    onClick={() => { setStatus(key); saveDesignUpdate(key, false); }}
+                  >
+                    <small>{idx + 1}</small>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="admin-order-card admin-delivery-editor">
+          <p className="eyebrow">PRODUCTION STATUS &amp; DELIVERY TRACKING</p>
+          <h3>Manage custom order progress</h3>
+          <p className="admin-order-muted">
+            Update production stage, payment state, and courier tracking details for this custom piece.
+          </p>
+          <div className="admin-delivery-form">
+            <label>DESIGN STATUS
+              <select value={status} onChange={e => setStatus(e.target.value)}>
+                {["Pending Review", "Confirmed on WhatsApp", "In Production", "Dispatched", "Completed", "Cancelled"].map(st => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            </label>
+            <label>PAYMENT STATUS
+              <select value={paymentStatus} onChange={e => setPaymentStatus(e.target.value)}>
+                <option value="pending">Pending</option>
+                <option value="advance_paid">Advance Paid</option>
+                <option value="paid">Fully Paid</option>
+                <option value="cod">Cash on Delivery (COD)</option>
+              </select>
+            </label>
+            <label>COURIER PARTNER
+              <input value={courier} onChange={e => setCourier(e.target.value)} placeholder="e.g. Delhivery, BlueDart" />
+            </label>
+            <label>TRACKING / AWB NUMBER
+              <input value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} placeholder="Enter AWB or tracking number" />
+            </label>
+            <label>TRACKING URL
+              <input type="url" value={trackingUrl} onChange={e => setTrackingUrl(e.target.value)} placeholder="https://courier-tracking-link" />
+            </label>
+          </div>
+          <div className="admin-top-actions">
+            <button type="button" className="btn primary" disabled={saving} onClick={() => saveDesignUpdate(status, false)}>
+              {saving ? "SAVING..." : "SAVE DESIGN UPDATE"}
+            </button>
+            <button
+              type="button"
+              className="btn outline"
+              disabled={saving || !cust.email}
+              title={!cust.email ? "No customer email recorded on this design" : `Save and email status update to ${cust.email}`}
+              onClick={() => saveDesignUpdate(status, true)}
+            >
+              {saving ? "SENDING..." : "SAVE & EMAIL STATUS UPDATE"}
+            </button>
+            {!isCancelled && (
+              <button
+                type="button"
+                className="btn outline"
+                disabled={saving}
+                onClick={cancelDesignByAdmin}
+                style={{ borderColor: "#f87171", color: "#f87171" }}
+              >
+                CANCEL DESIGN
+              </button>
+            )}
+          </div>
+          {message && <p className="admin-save-message">{message}</p>}
+        </section>
+
+        <section id="custom-design-mail-box" className="admin-order-card admin-delivery-editor">
+          <p className="eyebrow">SEND MAIL TO CUSTOMER</p>
+          <h3>Email customer about {idVal}</h3>
+          <p className="admin-order-muted">
+            Choose a quick template or write a custom message. ENYTM-branded emails include design details and mockup links when checked.
+          </p>
+          <div className="admin-filter-chips" style={{ marginBottom: 14 }}>
+            {[
+              ["status", "Status Update"],
+              ["confirmed", "Design Confirmed"],
+              ["production", "In Production"],
+              ["dispatched", "Dispatched / Tracking"],
+              ["payment", "Payment Follow-up"],
+            ].map(([presetKey, presetLabel]) => (
+              <button
+                key={presetKey}
+                type="button"
+                className="admin-chip"
+                onClick={() => {
+                  const draft = buildEmailDraft({ ...d, status, tracking: { courier, trackingNumber, trackingUrl } }, presetKey);
+                  setMailSubject(draft.subject);
+                  setMailBody(draft.body);
+                }}
+              >
+                {presetLabel}
+              </button>
+            ))}
+          </div>
+          <div className="admin-delivery-form">
+            <label>RECIPIENT EMAIL
+              <input
+                type="email"
+                value={mailTo}
+                onChange={e => setMailTo(e.target.value)}
+                placeholder="customer@example.com"
+              />
+            </label>
+            <label>EMAIL SUBJECT
+              <input
+                value={mailSubject}
+                onChange={e => setMailSubject(e.target.value)}
+                placeholder={`ENYTM Custom Design Update — ${idVal}`}
+              />
+            </label>
+          </div>
+          <label className="admin-mail-body-field">
+            <span>EMAIL MESSAGE</span>
+            <textarea
+              rows={4}
+              value={mailBody}
+              onChange={e => setMailBody(e.target.value)}
+              placeholder="Write your message to the customer..."
+            />
+          </label>
+          <label className="admin-mail-checkbox">
+            <input
+              type="checkbox"
+              checked={includeMockups}
+              onChange={e => setIncludeMockups(e.target.checked)}
+            />
+            <span>Include garment specs, pricing summary &amp; 4-angle mockup preview links</span>
+          </label>
+          <div className="admin-top-actions" style={{ marginTop: 14 }}>
+            <button type="button" className="btn primary" disabled={mailBusy} onClick={sendCustomEmail}>
+              {mailBusy ? "SENDING MAIL..." : "SEND MAIL TO CUSTOMER"}
+            </button>
+            {d.lastEmailSentAt && (
+              <span className="admin-order-muted">
+                Last mail sent {formatDate(d.lastEmailSentAt)} ({d.lastEmailSubject || "Update"})
+              </span>
+            )}
+          </div>
+        </section>
+
+        <div className="admin-order-detail-grid">
+          <section className="admin-order-card">
+            <p className="eyebrow">CUSTOMER &amp; SUBMISSION</p>
+            <h3>{cust.name || "Studio Customer"}</h3>
+            <div className="admin-order-fields">
+              {field("Email", cust.email)}
+              {field("Phone", cust.phone)}
+              {field("Custom ID", idVal)}
+              {field("User Account", d.userId || "guest")}
+              {field("Submitted on", formatDate(d.createdAt))}
+              {field("Last updated", formatDate(d.updatedAt))}
+              {field("Customer notes", d.customerNotes)}
+            </div>
+          </section>
+
+          <section className="admin-order-card">
+            <p className="eyebrow">GARMENT &amp; PRICING SPEC</p>
+            <div className="admin-order-fields">
+              {field("Garment colour", d.color || "Off White")}
+              {field("Fabric", d.fabric || "240 GSM French Terry")}
+              {field("Size(s)", sizesStr)}
+              {field("Quantity", String(d.quantity || 1))}
+              {field("Primary placement", (d.placement || "front-center").toUpperCase())}
+              {field("Print size", d.printSize || "A3")}
+              {field("Custom typography", d.customText ? `"${d.customText}"` : "None")}
+              {field("Uploaded artwork file", d.uploadedDesign?.name || "None")}
+              {pricing.baseTeePrice ? field("Base tee price", money(pricing.baseTeePrice)) : null}
+              {Number(pricing.customizationFee || 0) > 0 ? field("Customization fee", money(pricing.customizationFee)) : null}
+              {field("Total price", money(totalAmount))}
+            </div>
+          </section>
+        </div>
+
+        <section className="admin-order-card">
+          <p className="eyebrow">PRIVATE INTERNAL STAFF NOTES</p>
+          <div className="admin-notes-row">
+            <textarea
+              rows={2}
+              value={adminNotes}
+              onChange={e => setAdminNotes(e.target.value)}
+              placeholder="Add internal studio, print check, or customer call remarks (not shown to customer)..."
+            />
+            <button type="button" className="btn outline" disabled={saving} onClick={saveStaffNotes}>
+              {saving ? "SAVING..." : "SAVE NOTE"}
+            </button>
+          </div>
+        </section>
+
+        <section className="admin-order-card">
+          <p className="eyebrow">4-ANGLE MOCKUPS &amp; ARTWORK FILES</p>
+          {mockupCards.length > 0 || artworkUrl || d.customText ? (
+            <div className="admin-custom-mockup-grid">
+              {mockupCards.map(([label, url]) => (
+                <div className="admin-custom-mockup-card" key={label}>
+                  <a href={url} target="_blank" rel="noreferrer" title={`Open ${label}`}>
+                    <img src={url} alt={label} />
+                  </a>
+                  <div className="admin-custom-mockup-meta">
+                    <strong>{label}</strong>
+                    <a href={url} target="_blank" rel="noreferrer" className="view-art-link">Open HD</a>
+                  </div>
+                </div>
+              ))}
+              {artworkUrl && (
+                <div className="admin-custom-mockup-card">
+                  <a href={artworkUrl} target="_blank" rel="noreferrer" title="Open Raw Artwork">
+                    <img src={artworkUrl} alt="Uploaded Artwork" />
+                  </a>
+                  <div className="admin-custom-mockup-meta">
+                    <strong>Uploaded Artwork</strong>
+                    <a href={artworkUrl} target="_blank" rel="noreferrer" className="view-art-link">Download / View</a>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="admin-order-muted">
+              {d.customText ? `Typography only: "${d.customText}"` : "No mockup images or uploaded artwork files attached to this design."}
+            </p>
+          )}
+        </section>
+
+        <p className="admin-order-note">
+          Details are shown from the Custom Studio record saved by your store. Fields that were not submitted appear as “—”.
+        </p>
+      </section>
+    );
+  }
+
   const normalizedQuery = query.trim().toLowerCase();
+  const statusOptions = [
+    ["all", "All"],
+    ["Pending Review", "Pending Review"],
+    ["Confirmed on WhatsApp", "Confirmed"],
+    ["In Production", "In Production"],
+    ["Dispatched", "Dispatched"],
+    ["Completed", "Completed"],
+    ["Cancelled", "Cancelled"]
+  ];
   const filteredDesigns = designs.filter(d => {
+    if (filter !== "all" && String(d.status || "Pending Review").toLowerCase() !== filter.toLowerCase()) {
+      return false;
+    }
     if (!normalizedQuery) return true;
     const hay = [
       d.customId,
@@ -10853,11 +11580,27 @@ function AdminCustomDesigns() {
     return hay.includes(normalizedQuery);
   });
 
-  const waTarget = phone => {
-    const digits = String(phone || "").replace(/\D/g, "");
-    if (digits.length === 10) return `91${digits}`;
-    if (digits.length >= 11) return digits;
-    return "919405815466";
+  const totalDesignValue = filteredDesigns.reduce((s, d) => s + getDesignTotal(d), 0);
+  const inProdCount = filteredDesigns.filter(d => String(d.status || "").toLowerCase() === "in production").length;
+  const completedCount = filteredDesigns.filter(d => String(d.status || "").toLowerCase() === "completed").length;
+
+  const exportDesignsCsv = () => {
+    const headers = ["Custom ID", "Customer", "Phone", "Email", "Color", "Sizes", "Quantity", "Placement", "Total", "Status", "Submitted Date"];
+    const rows = filteredDesigns.map(d => [
+      d.customId || d.id,
+      d.customer?.name || "Studio Customer",
+      d.customer?.phone || "",
+      d.customer?.email || "",
+      d.color || "Off White",
+      getDesignSizes(d),
+      d.quantity || 1,
+      d.placement || "front-center",
+      getDesignTotal(d),
+      d.status || "Pending Review",
+      formatDate(d.createdAt)
+    ]);
+    downloadAdminCsv("enytm-custom-designs.csv", headers, rows);
+    notify?.(`Exported ${filteredDesigns.length} custom designs to CSV.`);
   };
 
   return (
@@ -10867,12 +11610,17 @@ function AdminCustomDesigns() {
           <p className="eyebrow">STUDIO ARCHIVE</p>
           <h2>Custom T-Shirt Orders ({filteredDesigns.length}{filteredDesigns.length !== designs.length ? ` of ${designs.length}` : ""})</h2>
           <p className="muted">
-            Inspect customer-submitted designs, contact details, high-res mockups, and manage production workflow.
+            Click any Custom ID to inspect full details, 4-angle mockups, tracking, and send email updates.
           </p>
         </div>
-        <button type="button" className="btn outline" onClick={loadDesigns}>
-          REFRESH
-        </button>
+        <div className="admin-top-actions">
+          <button type="button" className="btn outline" onClick={exportDesignsCsv} disabled={!filteredDesigns.length}>
+            EXPORT CSV ({filteredDesigns.length})
+          </button>
+          <button type="button" className="btn outline" onClick={loadDesigns}>
+            REFRESH
+          </button>
+        </div>
       </div>
 
       <div className="admin-toolbar">
@@ -10883,6 +11631,26 @@ function AdminCustomDesigns() {
           onChange={e => setQuery(e.target.value)}
           placeholder="Search by Custom ID, customer name, phone, email, or color..."
         />
+      </div>
+
+      <div className="admin-filter-chips">
+        {statusOptions.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`admin-chip ${filter === key ? "active" : ""}`}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="admin-ledger-strip">
+        <div><span>SHOWING DESIGNS</span><strong>{filteredDesigns.length}</strong></div>
+        <div><span>EST. DESIGN VALUE</span><strong className="val-gold">{money(totalDesignValue)}</strong></div>
+        <div><span>IN PRODUCTION</span><strong>{inProdCount}</strong></div>
+        <div><span>COMPLETED</span><strong className="val-green">{completedCount}</strong></div>
       </div>
 
       {loading ? (
@@ -10896,10 +11664,10 @@ function AdminCustomDesigns() {
           <table className="admin-designs-table">
             <thead>
               <tr>
-                <th>CUSTOM ID</th>
+                <th>CUSTOM ID · CLICK TO OPEN</th>
                 <th>CUSTOMER</th>
                 <th>DATE</th>
-                <th>GARMENT & SIZES</th>
+                <th>GARMENT &amp; SIZES</th>
                 <th>PRINT SPEC</th>
                 <th>ARTWORK / TEXT</th>
                 <th>TOTAL</th>
@@ -10912,14 +11680,16 @@ function AdminCustomDesigns() {
                 const idVal = d.customId || d.id;
                 const dateStr = d.createdAt ? new Date(d.createdAt).toLocaleDateString("en-IN") : "Recent";
                 const isDouble = d.packageType === "double" || (d.sizes && d.sizes.length > 1);
-                const sizesStr = isDouble && d.sizes ? d.sizes.join(", ") : (d.size || (d.sizes && d.sizes[0]) || "L");
+                const sizesStr = getDesignSizes(d);
                 const artworkUrl = d.uploadedDesign && d.uploadedDesign.dataUrl ? d.uploadedDesign.dataUrl : d.uploadedDesignUrl || null;
                 const cust = d.customer || {};
 
                 return (
                   <tr key={idVal}>
                     <td>
-                      <strong className="champagne-text">{idVal}</strong>
+                      <button type="button" className="admin-order-link" onClick={() => openDesign(d)}>
+                        {idVal}
+                      </button>
                     </td>
                     <td>
                       <div className="admin-garment-cell">
@@ -10932,7 +11702,7 @@ function AdminCustomDesigns() {
                     <td>
                       <div className="admin-garment-cell">
                         <span className="cell-bold">{d.color || "Off White"}</span>
-                        <span className="cell-sub">{isDouble ? "2 Tees" : "1 Tee"} (Size: {sizesStr})</span>
+                        <span className="cell-sub">{isDouble ? "2 Tees" : `${d.quantity || 1} Tee`} (Size: {sizesStr})</span>
                       </div>
                     </td>
                     <td>
@@ -10981,7 +11751,7 @@ function AdminCustomDesigns() {
                       </div>
                     </td>
                     <td>
-                      <strong>₹{d.pricing ? d.pricing.orderTotal : (d.totalPrice || 877)}</strong>
+                      <strong>{money(getDesignTotal(d))}</strong>
                     </td>
                     <td>
                       <select
@@ -10995,18 +11765,37 @@ function AdminCustomDesigns() {
                         <option value="In Production">In Production</option>
                         <option value="Dispatched">Dispatched</option>
                         <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
                       </select>
                     </td>
                     <td>
-                      <a
-                        href={`https://wa.me/${waTarget(cust.phone)}?text=${encodeURIComponent(`Hi${cust.name ? " " + cust.name : ""}! Regarding your ENYTM Custom Design ${idVal}: `)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="admin-wa-chat-btn"
-                        title="Open WhatsApp chat for this order"
-                      >
-                        WhatsApp
-                      </a>
+                      <div className="admin-design-row-actions">
+                        <button
+                          type="button"
+                          className="admin-design-action-btn"
+                          onClick={() => openDesign(d)}
+                          title="View full custom design details"
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-design-action-btn mail"
+                          onClick={() => openDesign(d, true)}
+                          title={cust.email ? `Send mail to ${cust.email}` : "Open mail composer"}
+                        >
+                          Mail
+                        </button>
+                        <a
+                          href={`https://wa.me/${waTarget(cust.phone)}?text=${encodeURIComponent(`Hi${cust.name ? " " + cust.name : ""}! Regarding your ENYTM Custom Design ${idVal}: `)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="admin-wa-chat-btn"
+                          title="Open WhatsApp chat for this order"
+                        >
+                          WhatsApp
+                        </a>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -11197,7 +11986,7 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
           <div><span>ORDER TOTAL</span><strong>{money(order.total)}</strong></div>
           <div><span>PAID COLLECTED</span><strong className="val-green">{money(paidAmount)}</strong></div>
           <div><span>BALANCE DUE</span><strong className={balanceDue > 0 ? "val-amber" : ""}>{money(balanceDue)}</strong></div>
-          <div><span>METHOD</span><strong>{order.paymentMethod === "cod" ? "30% Advance (Online)" : (order.paymentMethod || "Online")}</strong></div>
+          <div><span>METHOD</span><strong>{order.paymentMethod === "cod" ? ((order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? "30% Advance (Online)" : "Cash on Delivery (COD)") : (order.paymentMethod || "Online")}</strong></div>
         </div>
         {!isCancelled && balanceDue > 0 && (
           <div className="admin-revenue-actions">
@@ -11266,7 +12055,7 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
       )}
       <div className="admin-order-detail-grid">
         <section className="admin-order-card"><p className="eyebrow">CUSTOMER & DELIVERY</p><h3>{customer.name || "Customer details unavailable"}</h3><div className="admin-order-fields">{field("Email", customer.email)}{field("Phone", customer.phone)}{field("Address", customer.address)}{field("City", customer.city)}{field("State", customer.state)}{field("PIN code", customer.pincode)}{field("Landmark", customer.landmark)}</div></section>
-        <section className="admin-order-card"><p className="eyebrow">PAYMENT INFORMATION</p><div className="admin-order-fields">{field("Payment status", order.paymentStatus)}{field("Payment method", order.paymentMethod === "cod" ? "30% Advance (Online)" : order.paymentMethod)}{field("Advance paid", money(order.advancePaid))}{field("Balance paid", money(order.balancePaid))}{field("Payment ID", order.paymentId)}{field("Gateway order ID", order.razorpayOrderId)}{field("Order ID", order.receipt || order.id)}{field("Last updated", date(order.updatedAt))}</div></section>
+        <section className="admin-order-card"><p className="eyebrow">PAYMENT INFORMATION</p><div className="admin-order-fields">{field("Payment status", order.paymentStatus)}{field("Payment method", order.paymentMethod === "cod" ? ((order.paymentPlan === "cod_advance" || Number(order.advancePaid || 0) > 0) ? "30% Advance (Online)" : "Cash on Delivery (COD)") : order.paymentMethod)}{Number(order.codFee || 0) > 0 ? field("COD fee", money(order.codFee)) : null}{field("Advance paid", money(order.advancePaid))}{field("Balance paid", money(order.balancePaid))}{field("Payment ID", order.paymentId)}{field("Gateway order ID", order.razorpayOrderId)}{field("Order ID", order.receipt || order.id)}{field("Last updated", date(order.updatedAt))}</div></section>
       </div>
       <section className="admin-order-card">
         <p className="eyebrow">PRIVATE INTERNAL STAFF NOTES</p>
@@ -11328,7 +12117,7 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
       const refAmt = Math.max(0, Number(o.walletRefundAmount || 0) || paid);
       return cancelledOnly
         ? [o.receipt || o.id, o.customer?.name, o.customer?.phone, o.customer?.email, o.total, refAmt, o.refundStatus, o.refundDestination, date(o.cancelledAt || o.updatedAt || o.createdAt)]
-        : [o.receipt || o.id, o.customer?.name, o.customer?.phone, o.customer?.email, o.total, paid, due, o.paymentMethod === "cod" ? "30% Advance" : o.paymentMethod, o.paymentStatus, o.status, date(o.createdAt)];
+        : [o.receipt || o.id, o.customer?.name, o.customer?.phone, o.customer?.email, o.total, paid, due, o.paymentMethod === "cod" ? ((o.paymentPlan === "cod_advance" || Number(o.advancePaid || 0) > 0) ? "30% Advance" : "Cash on Delivery") : o.paymentMethod, o.paymentStatus, o.status, date(o.createdAt)];
     });
     downloadAdminCsv(cancelledOnly ? "enytm-cancelled-orders.csv" : "enytm-orders.csv", headers, rows);
     notify?.(`Exported ${filteredOrders.length} orders to CSV.`);
