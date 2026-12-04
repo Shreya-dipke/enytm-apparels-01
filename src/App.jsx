@@ -3804,6 +3804,45 @@ function Checkout() {
       return { name: "", phone: "", address: "", city: "", state: "", pincode: "" };
     }
   });
+  const [savedAddresses, setSavedAddresses] = useState(() => {
+    try {
+      const u = cachedUser || JSON.parse(localStorage.getItem("enytm-user") || "null");
+      if (Array.isArray(u?.addresses) && u.addresses.length) return u.addresses;
+      if (u?.address && (u.address.address || u.address.pincode)) {
+        return [{
+          id: "legacy-address",
+          label: u.address.label || "Home",
+          name: u.address.name || u.name || "",
+          phone: u.address.phone || u.phone || "",
+          address: u.address.address || "",
+          city: u.address.city || "",
+          state: u.address.state || "",
+          pincode: u.address.pincode || "",
+          isDefault: true
+        }];
+      }
+    } catch {}
+    return [];
+  });
+  const [selectedAddressId, setSelectedAddressId] = useState(() => {
+    try {
+      const u = cachedUser || JSON.parse(localStorage.getItem("enytm-user") || "null");
+      const list = Array.isArray(u?.addresses) ? u.addresses : [];
+      const def = list.find(x => x.isDefault) || list[0];
+      return def?.id || (u?.address?.address ? "legacy-address" : "new");
+    } catch { return "new"; }
+  });
+  const [addressLabel, setAddressLabel] = useState(() => {
+    try {
+      const u = cachedUser || JSON.parse(localStorage.getItem("enytm-user") || "null");
+      const list = Array.isArray(u?.addresses) ? u.addresses : [];
+      const def = list.find(x => x.isDefault) || list[0] || u?.address;
+      return def?.label || "Home";
+    } catch { return "Home"; }
+  });
+  const [saveAddressToProfile, setSaveAddressToProfile] = useState(true);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressNotice, setAddressNotice] = useState("");
   const [error, setError] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -3869,7 +3908,29 @@ function Checkout() {
         if (u && typeof u === "object") {
           setUser(u);
           try { localStorage.setItem("enytm-user", JSON.stringify(u)); } catch { }
-          const a = Array.isArray(u.addresses) ? u.addresses.find((x) => x.isDefault) || u.addresses[0] : u.address;
+          const list = Array.isArray(u.addresses) && u.addresses.length
+            ? u.addresses
+            : (u.address && (u.address.address || u.address.pincode)
+              ? [{
+                  id: "legacy-address",
+                  label: u.address.label || "Home",
+                  name: u.address.name || u.name || "",
+                  phone: u.address.phone || u.phone || "",
+                  address: u.address.address || "",
+                  city: u.address.city || "",
+                  state: u.address.state || "",
+                  pincode: u.address.pincode || "",
+                  isDefault: true
+                }]
+              : []);
+          setSavedAddresses(list);
+          const a = list.find((x) => x.isDefault) || list[0];
+          if (a) {
+            setSelectedAddressId(a.id);
+            setAddressLabel(a.label || "Home");
+          } else {
+            setSelectedAddressId("new");
+          }
           setForm(prev => ({
             name: a?.name || u.name || prev.name || "",
             phone: String(a?.phone || u.phone || prev.phone || "").replace(/\D/g, "").slice(-10),
@@ -4061,8 +4122,99 @@ function Checkout() {
       return;
     }
 
+  const selectSavedAddress = (addr) => {
+    if (!addr) return;
+    setSelectedAddressId(addr.id);
+    setAddressLabel(addr.label || "Home");
+    setForm({
+      name: addr.name || user?.name || "",
+      phone: String(addr.phone || user?.phone || "").replace(/\D/g, "").slice(-10),
+      address: addr.address || "",
+      city: addr.city || "",
+      state: addr.state || "",
+      pincode: String(addr.pincode || "").replace(/\D/g, "").slice(0, 6)
+    });
+    setError("");
+    setAddressNotice("");
+  };
+
+  const startNewCheckoutAddress = () => {
+    const used = new Set(savedAddresses.map(a => String(a.label || "").toLowerCase()));
+    const nextLabel = !used.has("home") ? "Home" : !used.has("work") ? "Work" : "Other";
+    setSelectedAddressId("new");
+    setAddressLabel(nextLabel);
+    setSaveAddressToProfile(true);
+    setForm({
+      name: user?.name || "",
+      phone: String(user?.phone || "").replace(/\D/g, "").slice(-10),
+      address: "",
+      city: "",
+      state: "",
+      pincode: ""
+    });
+    setError("");
+    setAddressNotice("");
+  };
+
+  const syncSavedAddressesToStorage = (nextAddresses, defaultId = null) => {
+    if (!Array.isArray(nextAddresses)) return;
+    setSavedAddresses(nextAddresses);
+    try {
+      const existingUser = JSON.parse(localStorage.getItem("enytm-user") || "null") || user || {};
+      const updatedUser = {
+        ...existingUser,
+        addresses: nextAddresses,
+        ...(defaultId ? { defaultAddressId: defaultId } : {})
+      };
+      localStorage.setItem("enytm-user", JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    } catch {}
+  };
+
+  const saveCheckoutAddressNow = async () => {
+    const name = String(form.name || "").trim();
+    const digits = String(form.phone || "").replace(/\D/g, "");
+    const address = String(form.address || "").trim();
+    const city = String(form.city || "").trim();
+    const state = String(form.state || "").trim();
+    const pincode = String(form.pincode || "").replace(/\D/g, "").slice(0, 6);
+    if (name.length < 2) { setError("Please enter your full name before saving."); return; }
+    if (digits.length !== 10) { setError("Please enter a valid 10-digit phone number before saving."); return; }
+    if (pincode.length !== 6) { setError("Please enter a valid 6-digit pincode before saving."); return; }
+    if (!address || !city || !state) { setError("Complete state, city, pincode, and delivery address to save."); return; }
+
+    setSavingAddress(true);
+    setError("");
+    setAddressNotice("");
+    try {
+      const data = await api("/auth/addresses", {
+        method: "POST",
+        body: JSON.stringify({
+          label: addressLabel,
+          name,
+          phone: digits,
+          address,
+          city,
+          state,
+          pincode,
+          isDefault: savedAddresses.length === 0
+        })
+      });
+      if (Array.isArray(data?.addresses)) {
+        syncSavedAddressesToStorage(data.addresses, data.defaultAddressId);
+        if (data.address?.id) setSelectedAddressId(data.address.id);
+      }
+      setAddressNotice(`✓ Saved under "${addressLabel}" for future checkouts.`);
+    } catch (e) {
+      setError(e?.message || "Could not save address.");
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
     const normalizedAddress = {
       ...form,
+      label: addressLabel,
       name,
       phone: digits,
       address,
@@ -4080,10 +4232,15 @@ function Checkout() {
         body: JSON.stringify({
           items: checkoutItems,
           shippingAddress: normalizedAddress,
+          addressLabel,
+          saveAddress: saveAddressToProfile,
           couponCode: appliedCoupon?.code || "",
           paymentMethod
         })
       });
+      if (Array.isArray(data?.savedAddresses)) {
+        syncSavedAddressesToStorage(data.savedAddresses);
+      }
       if (payAttemptRef.current !== attemptId) return;
 
       // Instant Cash on Delivery (COD) confirmation — no Razorpay gateway required
@@ -4431,8 +4588,87 @@ function Checkout() {
 
         <form className="checkout-form" onSubmit={pay}>
           <h2>1. DELIVERY DETAILS</h2>
+
+          {savedAddresses.length > 0 && (
+            <div className="checkout-saved-addresses">
+              <div className="checkout-saved-head">
+                <span>USE A SAVED ADDRESS</span>
+                <button
+                  type="button"
+                  className={`checkout-new-addr-btn ${selectedAddressId === "new" ? "active" : ""}`}
+                  onClick={startNewCheckoutAddress}
+                >
+                  + NEW ADDRESS
+                </button>
+              </div>
+              <div className="checkout-saved-addr-grid">
+                {savedAddresses.map(addr => {
+                  const isSelected = String(selectedAddressId) === String(addr.id);
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      className={`checkout-saved-addr-card ${isSelected ? "selected" : ""}`}
+                      onClick={() => selectSavedAddress(addr)}
+                    >
+                      <div className="checkout-saved-addr-top">
+                        <span className="checkout-addr-type-pill">{String(addr.label || "Home").toUpperCase()}</span>
+                        {addr.isDefault && <span className="checkout-addr-default-tag">DEFAULT</span>}
+                      </div>
+                      <strong>{addr.name}</strong>
+                      <p>{addr.address}</p>
+                      <p>{addr.city}, {addr.state} — {addr.pincode}</p>
+                      <small>{addr.phone}</small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="form-grid">
             <AddressLookupFields form={form} setForm={setForm} setError={setError} />
+          </div>
+
+          <div className="checkout-addr-save-box">
+            <div className="checkout-label-picker-row">
+              <span className="checkout-label-heading">ADDRESS TITLE</span>
+              <div className="checkout-label-pills" role="group" aria-label="Address Title">
+                {["Home", "Work", "Other"].map(lbl => (
+                  <button
+                    key={lbl}
+                    type="button"
+                    className={`checkout-label-pill ${addressLabel === lbl ? "active" : ""}`}
+                    onClick={() => {
+                      setAddressLabel(lbl);
+                      setAddressNotice("");
+                    }}
+                  >
+                    {lbl.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="checkout-save-addr-actions">
+              <label className="checkout-save-addr-check">
+                <input
+                  type="checkbox"
+                  checked={saveAddressToProfile}
+                  onChange={e => setSaveAddressToProfile(e.target.checked)}
+                />
+                <span>Save this address as <strong>{addressLabel}</strong> for next checkout</span>
+              </label>
+              <button
+                type="button"
+                className="btn outline checkout-save-now-btn"
+                disabled={savingAddress}
+                onClick={saveCheckoutAddressNow}
+              >
+                {savingAddress ? "SAVING..." : "SAVE ADDRESS"}
+              </button>
+            </div>
+            {addressNotice && <p className="checkout-addr-notice">{addressNotice}</p>}
           </div>
 
           <h2>2. PROMOTIONAL COUPON</h2>

@@ -1715,11 +1715,70 @@ app.post("/api/auth/google", async (req, res) => {
 });
 
 app.get("/api/auth/me", auth, async (req, res) => {
-  try { await db.read(["users"]); } catch(e) {}
+  try { await db.read(["users"], true); } catch(e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(401).json({ message: "User not found or session expired." });
   res.json(publicUser(user));
 });
+
+function normalizeAddressLabel(rawLabel) {
+  const cleaned = String(rawLabel || "").trim().toLowerCase();
+  if (cleaned === "work" || cleaned === "office") return "Work";
+  if (cleaned === "other") return "Other";
+  return "Home";
+}
+
+function upsertUserSavedAddress(user, rawAddr, { makeDefault = false } = {}) {
+  if (!user || !rawAddr) return null;
+  user.addresses ||= [];
+  const label = normalizeAddressLabel(rawAddr.label);
+  const name = String(rawAddr.name || user.name || "").trim();
+  const phone = String(rawAddr.phone || user.phone || "").replace(/\D/g, "").slice(-10);
+  const address = String(rawAddr.address || "").trim();
+  const city = String(rawAddr.city || "").trim();
+  const state = String(rawAddr.state || "").trim();
+  const pincode = String(rawAddr.pincode || "").replace(/\D/g, "").slice(0, 6);
+  if (!address || pincode.length !== 6) return null;
+
+  const existing = user.addresses.find(a =>
+    String(a.address || "").trim().toLowerCase() === address.toLowerCase() &&
+    String(a.pincode || "").trim() === pincode &&
+    normalizeAddressLabel(a.label) === label
+  );
+
+  if (existing) {
+    existing.label = label;
+    existing.name = name || existing.name;
+    existing.phone = phone || existing.phone;
+    existing.city = city || existing.city;
+    existing.state = state || existing.state;
+    if (makeDefault) {
+      user.addresses.forEach(a => { a.isDefault = a.id === existing.id; });
+      user.defaultAddressId = existing.id;
+    }
+    return existing;
+  }
+
+  const isDefault = Boolean(makeDefault) || user.addresses.length === 0;
+  const newAddr = {
+    id: crypto.randomUUID(),
+    label,
+    name,
+    phone,
+    address,
+    city,
+    state,
+    pincode,
+    isDefault
+  };
+  if (isDefault) {
+    user.addresses.forEach(a => { a.isDefault = false; });
+    user.defaultAddressId = newAddr.id;
+  }
+  user.addresses.push(newAddr);
+  if (!user.defaultAddressId) user.defaultAddressId = newAddr.id;
+  return newAddr;
+}
 
 app.put("/api/auth/profile", auth, async (req, res) => {
   try { await db.read("users"); } catch (e) {}
@@ -1736,14 +1795,14 @@ app.put("/api/auth/profile", auth, async (req, res) => {
 });
 
 app.get("/api/auth/addresses", auth, async (req, res) => {
-  try { await db.read(["users"]); } catch(e) {}
+  try { await db.read(["users"], true); } catch(e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(401).json({ message: "User not found." });
   user.addresses ||= [];
   if (!user.addresses.length && user.address) {
     user.addresses.push({
       id: "legacy-address",
-      label: user.address.label || "Home",
+      label: normalizeAddressLabel(user.address.label),
       name: user.address.name || user.name || "",
       phone: user.address.phone || user.phone || "",
       address: user.address.address || "",
@@ -1758,29 +1817,15 @@ app.get("/api/auth/addresses", auth, async (req, res) => {
 });
 
 app.post("/api/auth/addresses", auth, async (req, res) => {
-  try { await db.read("users"); } catch (e) {}
+  try { await db.read("users", true); } catch (e) {}
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
-  user.addresses ||= [];
-  const newAddr = {
-    id: crypto.randomUUID(),
-    label: req.body.label || "Home",
-    name: req.body.name || user.name || "",
-    phone: req.body.phone || user.phone || "",
-    address: req.body.address || "",
-    city: req.body.city || "",
-    state: req.body.state || "",
-    pincode: req.body.pincode || "",
-    isDefault: Boolean(req.body.isDefault) || user.addresses.length === 0
-  };
-  if (newAddr.isDefault) {
-    user.addresses.forEach(a => a.isDefault = false);
-    user.defaultAddressId = newAddr.id;
+  const saved = upsertUserSavedAddress(user, req.body || {}, { makeDefault: Boolean(req.body?.isDefault) });
+  if (!saved) {
+    return res.status(400).json({ message: "Please provide street address and valid 6-digit pincode." });
   }
-  user.addresses.push(newAddr);
-  if (!user.defaultAddressId) user.defaultAddressId = newAddr.id;
   await db.saveDoc("users", user);
-  res.json({ addresses: user.addresses, defaultAddressId: user.defaultAddressId });
+  res.json({ addresses: user.addresses, defaultAddressId: user.defaultAddressId, address: saved });
 });
 
 app.put("/api/auth/addresses/:id", auth, async (req, res) => {
@@ -1979,6 +2024,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   const rawAddr = req.body.shippingAddress || {};
   const shippingAddress = {
     ...rawAddr,
+    label: normalizeAddressLabel(req.body?.addressLabel || rawAddr.label),
     name: String(rawAddr.name || "").trim(),
     phone: String(rawAddr.phone || "").replace(/\D/g, "").slice(-10),
     address: String(rawAddr.address || "").trim(),
@@ -2091,6 +2137,11 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   let paymentPlan = isOnline ? "full" : "cod";
 
   const customerUser = findUserById(req.user.id, req.user.email);
+  let userAddressSaved = false;
+  if (customerUser && req.body?.saveAddress !== false) {
+    const savedAddr = upsertUserSavedAddress(customerUser, shippingAddress);
+    if (savedAddr) userAddressSaved = true;
+  }
 
   if (isOnline) {
     // Online payment: Full payment with extra 5% off! Zero COD fee.
@@ -2128,7 +2179,10 @@ app.post("/api/checkout/order", auth, async (req, res) => {
       status: "payment_pending", stockDeducted: false, createdAt: Date.now(), updatedAt: Date.now()
     };
     db.data.orders.push(order);
-    await db.saveDoc("orders", order);
+    await Promise.all([
+      db.saveDoc("orders", order),
+      ...(userAddressSaved ? [db.saveDoc("users", customerUser)] : [])
+    ]);
     return res.json({
       orderId: order.id,
       razorpayOrderId: rpOrder.id,
@@ -2144,7 +2198,8 @@ app.post("/api/checkout/order", auth, async (req, res) => {
       total: order.total,
       discount: order.discount,
       fullPaymentDiscount,
-      couponCode: order.couponCode
+      couponCode: order.couponCode,
+      savedAddresses: customerUser?.addresses || []
     });
   }
 
@@ -2200,6 +2255,7 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     : null;
   await Promise.all([
     db.saveDoc("orders", order),
+    ...(userAddressSaved ? [db.saveDoc("users", customerUser)] : []),
     ...(cart ? [db.saveDoc("carts", cart)] : []),
     ...touchedProducts.map(p => db.saveDoc("products", p)),
     ...(touchedCoupon ? [db.saveDoc("coupons", touchedCoupon)] : [])
@@ -2225,7 +2281,8 @@ app.post("/api/checkout/order", auth, async (req, res) => {
     total: order.total,
     discount: order.discount,
     fullPaymentDiscount: 0,
-    couponCode: order.couponCode
+    couponCode: order.couponCode,
+    savedAddresses: customerUser?.addresses || []
   });
 });
 
