@@ -4086,42 +4086,6 @@ function Checkout() {
     }, 50);
   };
 
-  const pay = async (e) => {
-    e.preventDefault();
-    if (paymentStage || paymentProcessing) return;
-    setError("");
-    const name = String(form.name || "").trim();
-    const digits = String(form.phone || "").replace(/\D/g, "").slice(-10);
-    const address = String(form.address || "").trim();
-    const city = String(form.city || "").trim();
-    const state = String(form.state || "").trim();
-    const pincode = String(form.pincode || "").replace(/\D/g, "");
-
-    if (name.length < 2) {
-      setError("Please enter your full name.");
-      return;
-    }
-    if (digits.length !== 10) {
-      setError("Please enter a valid 10-digit phone number.");
-      return;
-    }
-    if (!address) {
-      setError("Please enter your delivery address.");
-      return;
-    }
-    if (city.length < 2) {
-      setError("Please enter your city.");
-      return;
-    }
-    if (!state) {
-      setError("Please enter your state.");
-      return;
-    }
-    if (pincode.length !== 6) {
-      setError("Please enter a valid 6-digit pincode.");
-      return;
-    }
-
   const selectSavedAddress = (addr) => {
     if (!addr) return;
     setSelectedAddressId(addr.id);
@@ -4173,7 +4137,7 @@ function Checkout() {
 
   const saveCheckoutAddressNow = async () => {
     const name = String(form.name || "").trim();
-    const digits = String(form.phone || "").replace(/\D/g, "");
+    const digits = String(form.phone || "").replace(/\D/g, "").slice(-10);
     const address = String(form.address || "").trim();
     const city = String(form.city || "").trim();
     const state = String(form.state || "").trim();
@@ -4211,6 +4175,42 @@ function Checkout() {
       setSavingAddress(false);
     }
   };
+
+  const pay = async (e) => {
+    e.preventDefault();
+    if (paymentStage || paymentProcessing) return;
+    setError("");
+    const name = String(form.name || "").trim();
+    const digits = String(form.phone || "").replace(/\D/g, "").slice(-10);
+    const address = String(form.address || "").trim();
+    const city = String(form.city || "").trim();
+    const state = String(form.state || "").trim();
+    const pincode = String(form.pincode || "").replace(/\D/g, "");
+
+    if (name.length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
+    if (digits.length !== 10) {
+      setError("Please enter a valid 10-digit phone number.");
+      return;
+    }
+    if (!address) {
+      setError("Please enter your delivery address.");
+      return;
+    }
+    if (city.length < 2) {
+      setError("Please enter your city.");
+      return;
+    }
+    if (!state) {
+      setError("Please enter your state.");
+      return;
+    }
+    if (pincode.length !== 6) {
+      setError("Please enter a valid 6-digit pincode.");
+      return;
+    }
 
     const normalizedAddress = {
       ...form,
