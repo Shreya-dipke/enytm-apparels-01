@@ -913,7 +913,7 @@ function Home() {
               src="/enytm-hero-desktop.jpg"
               alt="ENYTM - Your Everyday. Redefined."
               className="hero-main-bg-img"
-              fetchPriority="high"
+              fetchpriority="high"
               decoding="async"
             />
           </picture>
