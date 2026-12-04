@@ -375,12 +375,12 @@ function Navbar({ onSearch }) {
       <div className="announcement-ticker-track">
         <div className="ticker-group">
           {TICKER_GROUP_ITEMS.map((item, idx) => (
-            <span key={`g1-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">âœ³</b></span>
+            <span key={`g1-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">✳</b></span>
           ))}
         </div>
         <div className="ticker-group" aria-hidden="true">
           {TICKER_GROUP_ITEMS.map((item, idx) => (
-            <span key={`g2-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">âœ³</b></span>
+            <span key={`g2-${idx}`}>{item.highlight ? (<strong className="ticker-highlight">{item.text}</strong>) : (item.text)}<b className="ticker-star" aria-hidden="true">✳</b></span>
           ))}
         </div>
       </div>
@@ -750,7 +750,7 @@ function ProductCard({ product }) {
           >
             <ShoppingCart size={14} className="btn-cart-icon" />
             <span className="btn-cart-text">
-              {outOfStock ? "OUT OF STOCK" : added ? "ADDED TO CART âœ“" : "ADD TO CART"}
+              {outOfStock ? "OUT OF STOCK" : added ? "ADDED TO CART ✓" : "ADD TO CART"}
             </span>
             {!outOfStock && !added && <ArrowRight size={13} className="btn-cart-arrow" />}
           </button>
@@ -1565,7 +1565,7 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
           userName: userName.trim()
         })
       });
-      setSuccessMsg("âœ“ Thank you! Your verified review has been published.");
+      setSuccessMsg("✓ Thank you! Your verified review has been published.");
       if (onReviewSubmitted) onReviewSubmitted(res.review);
       setTimeout(() => {
         onClose();
@@ -1919,14 +1919,14 @@ function ProductReviewsSection({ productId, productName, productImage, onStatsLo
                 className={`pdp-filter-chip ${filter === "5" ? "active" : ""}`}
                 onClick={() => setFilter("5")}
               >
-                â˜… 5 Stars ({breakdown[5] || 0})
+                ★ 5 Stars ({breakdown[5] || 0})
               </button>
               <button
                 type="button"
                 className={`pdp-filter-chip ${filter === "4" ? "active" : ""}`}
                 onClick={() => setFilter("4")}
               >
-                â˜… 4 Stars ({breakdown[4] || 0})
+                ★ 4 Stars ({breakdown[4] || 0})
               </button>
               <button
                 type="button"
@@ -1950,7 +1950,7 @@ function ProductReviewsSection({ productId, productName, productImage, onStatsLo
                     <div className="pdp-review-top-row">
                       <div className="pdp-review-rating-block">
                         <span className={`pdp-star-badge rating-${Math.round(rev.rating)}`}>
-                          {rev.rating} â˜…
+                          {rev.rating} ★
                         </span>
                         {rev.title ? <h3 className="pdp-review-headline">{rev.title}</h3> : null}
                       </div>
@@ -2599,7 +2599,7 @@ function ProductPage() {
                 className="pdp-size-guide-link"
                 onClick={() => setShowSizeGuide(prev => !prev)}
               >
-                Size Guide {showSizeGuide ? "âœ•" : <ArrowUpRight size={14} />}
+                Size Guide {showSizeGuide ? "✕" : <ArrowUpRight size={14} />}
               </button>
             </div>
 
@@ -2716,7 +2716,7 @@ function ProductPage() {
           {added && (
             <div className="detail-added">
               <CheckCircle size={15} />
-              <span>Added {qty} Ã— {product.name} (Size {size}) to your bag</span>
+              <span>Added {qty} × {product.name} (Size {size}) to your bag</span>
               <Link to="/cart">VIEW BAG →</Link>
             </div>
           )}
@@ -3607,7 +3607,7 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
       const d = await api(`/pincode/${pin}`);
       if (!d.valid) throw new Error(d.message || "Pincode not found. Enter the city and choose a PIN.");
       setForm(f => ({ ...f, pincode: pin, city: d.city || d.district || f.city, state: d.state || f.state, district: d.district || "", postOffice: d.postOffice || "" }));
-      setLookupMessage(`âœ“ ${d.city || d.district || "Location found"}${d.state ? `, ${d.state}` : ""}`);
+      setLookupMessage(`✓ ${d.city || d.district || "Location found"}${d.state ? `, ${d.state}` : ""}`);
     } catch (e) { setLookupMessage(e.message || "Could not find this pincode. You can enter city/state manually."); }
     finally { setPincodeBusy(false); }
   };
@@ -3718,7 +3718,7 @@ function AddressLookupFields({ form, setForm, setError, compact = false }) {
         {pincodeBusy && <span>LOOKING UP…</span>}
       </div>
     </div>
-    {lookupMessage && <div className={`wide lookup-message ${lookupMessage.startsWith("âœ“") ? "success" : ""}`}>{lookupMessage}</div>}
+    {lookupMessage && <div className={`wide lookup-message ${lookupMessage.startsWith("✓") ? "success" : ""}`}>{lookupMessage}</div>}
     <div className="checkout-field wide">
       <label htmlFor="checkout-address">DELIVERY ADDRESS <span className="req-star" aria-hidden="true">*</span></label>
       <input
@@ -4342,7 +4342,7 @@ function Checkout() {
           <div className="cart-oos-banner-header">
             <Heart size={16} style={{ color: "#cbb89a" }} />
             <strong>OUT OF STOCK ITEMS MOVED TO WISHLIST</strong>
-            <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">âœ•</button>
+            <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">✕</button>
           </div>
           <p>
             {oosMovedItems.map(m => `"${m.name}" (Size ${m.size})`).join(", ")} {oosMovedItems.length === 1 ? "is" : "are"} currently sold out and {oosMovedItems.length === 1 ? "has" : "have"} been automatically moved to your <Link to="/wishlist" className="cart-oos-wishlist-link">Wishlist</Link>.
@@ -4501,7 +4501,7 @@ function Checkout() {
                   <div className="plan-title-group">
                     <div className="plan-title-row">
                       <strong className="plan-title">ONLINE PAYMENT (PREPAID)</strong>
-                      <span className="plan-save-pill">âš¡ EXTRA 5% OFF</span>
+                      <span className="plan-save-pill">⚡ EXTRA 5% OFF</span>
                     </div>
                     <span className="plan-subtitle">Pay 100% online now (UPI, Cards, NetBanking, Cred) · No advance needed</span>
                   </div>
@@ -5670,7 +5670,7 @@ function Cart() {
                 <div className="cart-oos-banner-header">
                   <Heart size={16} style={{ color: "#cbb89a" }} />
                   <strong>OUT OF STOCK ITEM MOVED TO WISHLIST</strong>
-                  <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">âœ•</button>
+                  <button className="cart-oos-close" onClick={() => setOosMovedItems([])} aria-label="Dismiss">✕</button>
                 </div>
                 <p>
                   {oosMovedItems.map(m => `"${m.name}" (Size ${m.size})`).join(", ")} {oosMovedItems.length === 1 ? "is" : "are"} currently out of stock and {oosMovedItems.length === 1 ? "has" : "have"} been automatically moved to your <Link to="/wishlist" className="cart-oos-wishlist-link">Wishlist</Link>.
@@ -7350,23 +7350,23 @@ function TrackOrderPage() {
             <p className="track-note">{statusResult.note || "Garment is currently in production stage."}</p>
             <div className="track-timeline">
               <div className="timeline-step completed">
-                <div className="dot">âœ“</div>
+                <div className="dot">✓</div>
                 <span>Order Placed & Confirmed</span>
               </div>
               <div className="timeline-step active">
-                <div className="dot">â—</div>
+                <div className="dot">●</div>
                 <span>Production & Tailoring (~2.5 weeks)</span>
               </div>
               <div className="timeline-step">
-                <div className="dot">â—‹</div>
+                <div className="dot">○</div>
                 <span>Quality Inspection</span>
               </div>
               <div className="timeline-step">
-                <div className="dot">â—‹</div>
+                <div className="dot">○</div>
                 <span>Dispatched (7–10 days transit)</span>
               </div>
               <div className="timeline-step">
-                <div className="dot">â—‹</div>
+                <div className="dot">○</div>
                 <span>Delivered</span>
               </div>
             </div>
@@ -9149,7 +9149,7 @@ Here are my preferences:
 *🎨 Customization*
 ${customizationDetailsText}
 
-*âœ¨ T-shirt Preview*
+*✨ T-shirt Preview*
 ${previewLinksText ? `${previewLinksText}\n` : ""}Could you please share how my T-shirt will look from the front, back, left and right sides? I'd love to have a look before confirming.
 
 *💰 Price Details*
@@ -10024,7 +10024,7 @@ Can't wait to wear my ENYTM!
               {/* ROW 5: DETAILED ORDER SUMMARY BREAKDOWN */}
               <div className="order-summary-breakdown-card">
                 <div className="summary-line-item">
-                  <span>Base {currentColorObj.name} Boxy Fit Tee Ã— {numTees}</span>
+                  <span>Base {currentColorObj.name} Boxy Fit Tee × {numTees}</span>
                   <span>₹{baseTeePrice * numTees}</span>
                 </div>
                 <div className="summary-line-item">
