@@ -782,7 +782,6 @@ const PRELAUNCH_STYLES = `
       @keyframes enytmSpotSweep{0%{transform:translate(-50%,-50%) rotate(0deg)}100%{transform:translate(-50%,-50%) rotate(360deg)}}
       @keyframes enytmDigitTick{0%{opacity:.45;transform:translateY(-10px) scale(.9);filter:blur(3px)}60%{opacity:1;transform:translateY(2px) scale(1.06);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
       @keyframes enytmRaySpin{0%{opacity:0;transform:scale(.6) rotate(0deg)}35%{opacity:.42}100%{opacity:.22;transform:scale(1.18) rotate(32deg)}}
-      @keyframes enytmDiamondIn{0%{opacity:0;transform:rotate(0deg) scale(.4)}60%{opacity:.9;transform:rotate(45deg) scale(1.08)}100%{opacity:.65;transform:rotate(45deg) scale(1)}}
       @keyframes enytmHaloBloom{0%{opacity:0;transform:scale(.35)}55%{opacity:1;transform:scale(1.18)}100%{opacity:.85;transform:scale(1)}}
       @keyframes enytmShockwaveRing{0%{opacity:.9;transform:scale(.22)}100%{opacity:0;transform:scale(2.3)}}
       @keyframes enytmOrbSpin{0%{opacity:0;transform:rotate(-45deg) scale(.65)}30%{opacity:.8}100%{opacity:.55;transform:rotate(140deg) scale(1.08)}}
@@ -801,10 +800,9 @@ const PRELAUNCH_STYLES = `
       @keyframes enytmSiteReveal{0%{opacity:.2;transform:scale(1.048);filter:blur(8px) brightness(.5)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
       .countdown-spotlight{position:absolute;top:50%;left:50%;width:140vmax;height:140vmax;background:conic-gradient(from 0deg,transparent 0deg,rgba(230,198,156,.08) 28deg,transparent 65deg,transparent 180deg,rgba(230,198,156,.06) 210deg,transparent 245deg);pointer-events:none;animation:enytmSpotSweep 18s linear infinite}
       .countdown-grid-floor{position:absolute;inset:0;background-image:linear-gradient(rgba(230,198,156,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(230,198,156,.055) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);pointer-events:none}
-      .countdown-inner.is-fading{opacity:0;transform:scale(.91);filter:blur(10px);transition:opacity .7s ease,transform .7s ease,filter .7s ease;pointer-events:none}
-      .countdown-reveal-stage{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;overflow:hidden}
+      .countdown-inner.is-fading{opacity:0;transform:scale(.94);filter:blur(8px);transition:opacity .38s ease,transform .38s ease,filter .38s ease;pointer-events:none}
+      .countdown-reveal-stage{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;overflow:hidden;background:radial-gradient(circle at 50% 50%,rgba(7,7,6,.72) 0%,rgba(7,7,6,.9) 70%)}
       .countdown-reveal-rays{position:absolute;width:min(760px,130vw);height:min(760px,130vw);border-radius:50%;background:conic-gradient(from 15deg,transparent 0deg,rgba(245,228,200,.24) 16deg,transparent 36deg,transparent 90deg,rgba(230,198,156,.18) 108deg,transparent 128deg,transparent 180deg,rgba(245,228,200,.22) 196deg,transparent 216deg,transparent 270deg,rgba(230,198,156,.16) 288deg,transparent 308deg);filter:blur(14px);animation:enytmRaySpin 2.2s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-diamond{position:absolute;width:min(200px,46vw);height:min(200px,46vw);border:1px solid rgba(235,204,160,.34);background:linear-gradient(135deg,rgba(235,204,160,.07) 0%,transparent 60%);box-shadow:inset 0 0 32px rgba(235,204,160,.08);animation:enytmDiamondIn 1.8s cubic-bezier(.16,1,.3,1) forwards}
       .countdown-reveal-halo{position:absolute;width:min(540px,90vw);height:min(540px,90vw);border-radius:50%;background:radial-gradient(circle,rgba(235,204,160,.36) 0%,rgba(200,163,108,.14) 42%,transparent 72%);filter:blur(10px);animation:enytmHaloBloom 1.9s cubic-bezier(.16,1,.3,1) forwards}
       .countdown-reveal-ring{position:absolute;width:min(360px,74vw);height:min(360px,74vw);border-radius:50%;border:1px solid rgba(230,198,156,.54);box-shadow:0 0 30px rgba(230,198,156,.28);animation:enytmShockwaveRing 1.95s cubic-bezier(.16,1,.3,1) forwards}
       .countdown-reveal-ring.delay{animation-delay:.32s;border-color:rgba(245,228,200,.38)}
@@ -821,9 +819,6 @@ const PRELAUNCH_STYLES = `
       .enytm-curtain-half{position:absolute;left:0;right:0;height:50%;background:radial-gradient(ellipse at 50% 100%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);overflow:hidden}
       .enytm-curtain-half.top{top:0;border-bottom:1.5px solid rgba(240,210,165,.7);box-shadow:0 20px 64px rgba(0,0,0,.88);animation:enytmCurtainTop 1.85s cubic-bezier(.83,0,.17,1) forwards}
       .enytm-curtain-half.bottom{bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);border-top:1.5px solid rgba(240,210,165,.7);box-shadow:0 -20px 64px rgba(0,0,0,.88);animation:enytmCurtainBottom 1.85s cubic-bezier(.83,0,.17,1) forwards}
-      .enytm-curtain-crest{position:absolute;left:50%;width:18px;height:18px;margin-left:-9px;border:1.5px solid rgba(245,228,200,.8);background:#120f0b;transform:rotate(45deg)}
-      .enytm-curtain-half.top .enytm-curtain-crest{bottom:-10px}
-      .enytm-curtain-half.bottom .enytm-curtain-crest{top:-10px}
       .enytm-curtain-seam{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent 0%,#fff4de 50%,transparent 100%);box-shadow:0 0 36px rgba(240,210,165,1);animation:enytmCurtainSeam 1.25s cubic-bezier(.16,1,.3,1) forwards}
       .enytm-curtain-flash{position:absolute;top:50%;left:50%;width:min(460px,94vw);height:140px;margin-left:calc(min(460px,94vw) / -2);margin-top:-70px;background:radial-gradient(ellipse,rgba(245,228,200,.52) 0%,rgba(230,198,156,.14) 45%,transparent 75%);filter:blur(16px);animation:enytmCurtainFlash 1.4s ease-out forwards}
       .enytm-site-unveiling{animation:enytmSiteReveal 1.85s cubic-bezier(.16,1,.3,1) both}
@@ -893,7 +888,7 @@ const PRELAUNCH_STYLES = `
         .countdown-footer{font-size:8px;line-height:1.5}
         .countdown-footer span:last-child{text-align:right}
       }
-      @media(prefers-reduced-motion:reduce){.prelaunch-hero-img,.countdown-inner,.prelaunch-copy,.prelaunch-pulse-dot,.countdown-progress-fill,.countdown-spotlight,.countdown-number,.countdown-reveal-rays,.countdown-reveal-diamond,.countdown-reveal-halo,.countdown-reveal-ring,.countdown-reveal-orb,.countdown-reveal-ember,.countdown-reveal-logo,.countdown-reveal-beam,.countdown-reveal-kicker,.countdown-reveal-sub,.enytm-curtain-half,.enytm-curtain-seam,.enytm-curtain-flash,.enytm-curtain-vignette,.enytm-site-unveiling{animation:none!important}}
+      @media(prefers-reduced-motion:reduce){.prelaunch-hero-img,.countdown-inner,.prelaunch-copy,.prelaunch-pulse-dot,.countdown-progress-fill,.countdown-spotlight,.countdown-number,.countdown-reveal-rays,.countdown-reveal-halo,.countdown-reveal-ring,.countdown-reveal-orb,.countdown-reveal-ember,.countdown-reveal-logo,.countdown-reveal-beam,.countdown-reveal-kicker,.countdown-reveal-sub,.enytm-curtain-half,.enytm-curtain-seam,.enytm-curtain-flash,.enytm-curtain-vignette,.enytm-site-unveiling{animation:none!important}}
 `;
 
 function PrelaunchHome() {
@@ -997,17 +992,41 @@ function PrelaunchHome() {
   );
 }
 
+const ENYTM_COUNTDOWN_DURATION_SECONDS = 300;
+const ENYTM_COUNTDOWN_TARGET_KEY = "enytm-drop-countdown-5m-target-v1";
+const ENYTM_COUNTDOWN_UNLOCKED_KEY = "enytm-drop-countdown-5m-unlocked-v1";
+
+function readStoredCountdownUnlocked() {
+  try {
+    return window.localStorage.getItem(ENYTM_COUNTDOWN_UNLOCKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getOrCreateCountdownTarget(persist) {
+  const fallback = Date.now() + ENYTM_COUNTDOWN_DURATION_SECONDS * 1000;
+  if (!persist) return fallback;
+  try {
+    const raw = window.localStorage.getItem(ENYTM_COUNTDOWN_TARGET_KEY);
+    const saved = Number(raw);
+    if (Number.isFinite(saved) && saved > 0) return saved;
+    window.localStorage.setItem(ENYTM_COUNTDOWN_TARGET_KEY, String(fallback));
+  } catch {}
+  return fallback;
+}
+
+function getRemainingCountdownSeconds(targetMs) {
+  return Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+}
+
 function LaunchCurtainOverlay() {
   return (
     <div className="enytm-unlock-curtain" aria-hidden="true">
       <style>{PRELAUNCH_STYLES}</style>
       <div className="enytm-curtain-vignette" />
-      <div className="enytm-curtain-half top">
-        <span className="enytm-curtain-crest" />
-      </div>
-      <div className="enytm-curtain-half bottom">
-        <span className="enytm-curtain-crest" />
-      </div>
+      <div className="enytm-curtain-half top" />
+      <div className="enytm-curtain-half bottom" />
       <div className="enytm-curtain-flash" />
       <div className="enytm-curtain-seam" />
     </div>
@@ -1015,21 +1034,28 @@ function LaunchCurtainOverlay() {
 }
 
 function LaunchCountdown({ onUnlock }) {
-  const [secondsLeft, setSecondsLeft] = useState(1);
-  const [unlockStage, setUnlockStage] = useState("counting");
+  const persistTarget = typeof onUnlock === "function";
+  const targetAtRef = useRef(null);
+  if (targetAtRef.current === null) {
+    targetAtRef.current = getOrCreateCountdownTarget(persistTarget);
+  }
+  const [secondsLeft, setSecondsLeft] = useState(() => getRemainingCountdownSeconds(targetAtRef.current));
+  const [unlockStage, setUnlockStage] = useState(() => (secondsLeft <= 0 ? "emblem" : "counting"));
   const onUnlockRef = useRef(onUnlock);
   onUnlockRef.current = onUnlock;
 
   useEffect(() => {
+    const syncRemaining = () => {
+      const next = getRemainingCountdownSeconds(targetAtRef.current);
+      setSecondsLeft((prev) => (prev === next ? prev : next));
+      return next;
+    };
+    if (syncRemaining() <= 0) return;
     const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+      if (syncRemaining() <= 0) {
+        window.clearInterval(timer);
+      }
+    }, 250);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -1047,9 +1073,13 @@ function LaunchCountdown({ onUnlock }) {
     return <PrelaunchHome />;
   }
 
-  const time = { days: 0, hours: 0, minutes: 0, seconds: secondsLeft };
+  const time = { days: 0, hours: 0, minutes: Math.floor(secondsLeft / 60), seconds: secondsLeft % 60 };
   const units = [["days", "DAYS"], ["hours", "HOURS"], ["minutes", "MINUTES"], ["seconds", "SECONDS"]];
   const isRevealing = unlockStage === "emblem";
+  const progressRatio = Math.min(
+    1,
+    Math.max(0, (ENYTM_COUNTDOWN_DURATION_SECONDS - secondsLeft) / ENYTM_COUNTDOWN_DURATION_SECONDS)
+  );
 
   return (
     <main className="enytm-countdown-page">
@@ -1094,7 +1124,14 @@ function LaunchCountdown({ onUnlock }) {
             ))}
           </div>
           <div className="countdown-progress-track" aria-hidden="true">
-            <div className="countdown-progress-fill" />
+            <div
+              className="countdown-progress-fill"
+              style={{
+                animation: "none",
+                transform: `scaleX(${progressRatio})`,
+                transition: "transform 0.4s linear",
+              }}
+            />
           </div>
           <p className="countdown-launch-date">UNLOCKING ENYTM STORE · ENYTM.CO.IN</p>
         </div>
@@ -1103,7 +1140,6 @@ function LaunchCountdown({ onUnlock }) {
         <div className="countdown-reveal-stage" aria-live="polite">
           <div className="countdown-reveal-rays" aria-hidden="true" />
           <div className="countdown-reveal-halo" aria-hidden="true" />
-          <div className="countdown-reveal-diamond" aria-hidden="true" />
           <div className="countdown-reveal-ring" aria-hidden="true" />
           <div className="countdown-reveal-ring delay" aria-hidden="true" />
           <div className="countdown-reveal-orb" aria-hidden="true" />
@@ -14386,7 +14422,7 @@ const PRELAUNCH_LOCK_ENABLED = true;
 
 function App() {
   const [search, setSearch] = useState(false);
-  const [countdownUnlocked, setCountdownUnlocked] = useState(false);
+  const [countdownUnlocked, setCountdownUnlocked] = useState(readStoredCountdownUnlocked);
   const [showUnlockCurtain, setShowUnlockCurtain] = useState(false);
   const route = useLocation();
   const isAdminRoute = route.pathname.startsWith("/admin");
@@ -14394,6 +14430,9 @@ function App() {
   const immersive = isLocked || route.pathname === "/launch";
 
   const handleCountdownUnlock = () => {
+    try {
+      window.localStorage.setItem(ENYTM_COUNTDOWN_UNLOCKED_KEY, "1");
+    } catch {}
     setShowUnlockCurtain(true);
     setCountdownUnlocked(true);
   };
