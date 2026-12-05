@@ -992,31 +992,22 @@ function PrelaunchHome() {
   );
 }
 
-const ENYTM_COUNTDOWN_DURATION_SECONDS = 300;
-const ENYTM_COUNTDOWN_TARGET_KEY = "enytm-drop-countdown-5m-target-v1";
-const ENYTM_COUNTDOWN_UNLOCKED_KEY = "enytm-drop-countdown-5m-unlocked-v1";
+const ENYTM_DROP_TARGET_MS = Date.parse("2026-12-06T19:00:00+05:30");
+const ENYTM_DROP_START_MS = Date.parse("2026-12-06T00:40:00+05:30");
+const ENYTM_COUNTDOWN_UNLOCKED_KEY = "enytm-drop-dec06-7pm-unlocked-v1";
 
 function readStoredCountdownUnlocked() {
   try {
-    return window.localStorage.getItem(ENYTM_COUNTDOWN_UNLOCKED_KEY) === "1";
+    return (
+      Date.now() >= ENYTM_DROP_TARGET_MS &&
+      window.localStorage.getItem(ENYTM_COUNTDOWN_UNLOCKED_KEY) === "1"
+    );
   } catch {
     return false;
   }
 }
 
-function getOrCreateCountdownTarget(persist) {
-  const fallback = Date.now() + ENYTM_COUNTDOWN_DURATION_SECONDS * 1000;
-  if (!persist) return fallback;
-  try {
-    const raw = window.localStorage.getItem(ENYTM_COUNTDOWN_TARGET_KEY);
-    const saved = Number(raw);
-    if (Number.isFinite(saved) && saved > 0) return saved;
-    window.localStorage.setItem(ENYTM_COUNTDOWN_TARGET_KEY, String(fallback));
-  } catch {}
-  return fallback;
-}
-
-function getRemainingCountdownSeconds(targetMs) {
+function getRemainingCountdownSeconds(targetMs = ENYTM_DROP_TARGET_MS) {
   return Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
 }
 
@@ -1034,19 +1025,14 @@ function LaunchCurtainOverlay() {
 }
 
 function LaunchCountdown({ onUnlock }) {
-  const persistTarget = typeof onUnlock === "function";
-  const targetAtRef = useRef(null);
-  if (targetAtRef.current === null) {
-    targetAtRef.current = getOrCreateCountdownTarget(persistTarget);
-  }
-  const [secondsLeft, setSecondsLeft] = useState(() => getRemainingCountdownSeconds(targetAtRef.current));
+  const [secondsLeft, setSecondsLeft] = useState(() => getRemainingCountdownSeconds(ENYTM_DROP_TARGET_MS));
   const [unlockStage, setUnlockStage] = useState(() => (secondsLeft <= 0 ? "emblem" : "counting"));
   const onUnlockRef = useRef(onUnlock);
   onUnlockRef.current = onUnlock;
 
   useEffect(() => {
     const syncRemaining = () => {
-      const next = getRemainingCountdownSeconds(targetAtRef.current);
+      const next = getRemainingCountdownSeconds(ENYTM_DROP_TARGET_MS);
       setSecondsLeft((prev) => (prev === next ? prev : next));
       return next;
     };
@@ -1073,12 +1059,18 @@ function LaunchCountdown({ onUnlock }) {
     return <PrelaunchHome />;
   }
 
-  const time = { days: 0, hours: 0, minutes: Math.floor(secondsLeft / 60), seconds: secondsLeft % 60 };
+  const time = {
+    days: Math.floor(secondsLeft / 86400),
+    hours: Math.floor((secondsLeft % 86400) / 3600),
+    minutes: Math.floor((secondsLeft % 3600) / 60),
+    seconds: secondsLeft % 60,
+  };
   const units = [["days", "DAYS"], ["hours", "HOURS"], ["minutes", "MINUTES"], ["seconds", "SECONDS"]];
   const isRevealing = unlockStage === "emblem";
+  const totalSpanSeconds = Math.max(1, Math.round((ENYTM_DROP_TARGET_MS - ENYTM_DROP_START_MS) / 1000));
   const progressRatio = Math.min(
     1,
-    Math.max(0, (ENYTM_COUNTDOWN_DURATION_SECONDS - secondsLeft) / ENYTM_COUNTDOWN_DURATION_SECONDS)
+    Math.max(0.02, (totalSpanSeconds - secondsLeft) / totalSpanSeconds)
   );
 
   return (
@@ -1133,7 +1125,7 @@ function LaunchCountdown({ onUnlock }) {
               }}
             />
           </div>
-          <p className="countdown-launch-date">UNLOCKING ENYTM STORE · ENYTM.CO.IN</p>
+          <p className="countdown-launch-date">DROPS 06 DEC 2026 · 7:00 PM IST · ENYTM.CO.IN</p>
         </div>
       </section>
       {isRevealing && (
