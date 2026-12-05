@@ -801,32 +801,32 @@ const PRELAUNCH_STYLES = `
       @keyframes enytmSiteReveal{0%{opacity:.2;transform:scale(1.048);filter:blur(8px) brightness(.5)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
       .countdown-spotlight{position:absolute;top:50%;left:50%;width:140vmax;height:140vmax;background:conic-gradient(from 0deg,transparent 0deg,rgba(230,198,156,.08) 28deg,transparent 65deg,transparent 180deg,rgba(230,198,156,.06) 210deg,transparent 245deg);pointer-events:none;animation:enytmSpotSweep 18s linear infinite}
       .countdown-grid-floor{position:absolute;inset:0;background-image:linear-gradient(rgba(230,198,156,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(230,198,156,.055) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);pointer-events:none}
-      .countdown-inner.is-fading{opacity:0;transform:scale(.91);filter:blur(10px);transition:opacity .44s ease,transform .44s ease,filter .44s ease;pointer-events:none}
+      .countdown-inner.is-fading{opacity:0;transform:scale(.91);filter:blur(10px);transition:opacity .7s ease,transform .7s ease,filter .7s ease;pointer-events:none}
       .countdown-reveal-stage{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;overflow:hidden}
-      .countdown-reveal-rays{position:absolute;width:min(760px,130vw);height:min(760px,130vw);border-radius:50%;background:conic-gradient(from 15deg,transparent 0deg,rgba(245,228,200,.24) 16deg,transparent 36deg,transparent 90deg,rgba(230,198,156,.18) 108deg,transparent 128deg,transparent 180deg,rgba(245,228,200,.22) 196deg,transparent 216deg,transparent 270deg,rgba(230,198,156,.16) 288deg,transparent 308deg);filter:blur(14px);animation:enytmRaySpin 1.3s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-diamond{position:absolute;width:min(200px,46vw);height:min(200px,46vw);border:1px solid rgba(235,204,160,.34);background:linear-gradient(135deg,rgba(235,204,160,.07) 0%,transparent 60%);box-shadow:inset 0 0 32px rgba(235,204,160,.08);animation:enytmDiamondIn 1.1s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-halo{position:absolute;width:min(540px,90vw);height:min(540px,90vw);border-radius:50%;background:radial-gradient(circle,rgba(235,204,160,.36) 0%,rgba(200,163,108,.14) 42%,transparent 72%);filter:blur(10px);animation:enytmHaloBloom 1.15s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-ring{position:absolute;width:min(360px,74vw);height:min(360px,74vw);border-radius:50%;border:1px solid rgba(230,198,156,.54);box-shadow:0 0 30px rgba(230,198,156,.28);animation:enytmShockwaveRing 1.18s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-ring.delay{animation-delay:.18s;border-color:rgba(245,228,200,.38)}
-      .countdown-reveal-orb{position:absolute;width:min(300px,66vw);height:min(300px,66vw);border-radius:50%;border:1px solid rgba(230,198,156,.34);border-top-color:#fff2da;border-bottom-color:transparent;animation:enytmOrbSpin 1.3s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-orb.inner{width:min(230px,52vw);height:min(230px,52vw);border:1px dashed rgba(230,198,156,.35);animation:enytmOrbSpinRev 1.3s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff2da;box-shadow:0 0 12px rgba(245,228,200,.95);animation:enytmEmberFloat 1.25s cubic-bezier(.16,1,.3,1) both}
-      .countdown-reveal-logo{position:relative;z-index:2;animation:enytmLogoUnveil .75s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-rays{position:absolute;width:min(760px,130vw);height:min(760px,130vw);border-radius:50%;background:conic-gradient(from 15deg,transparent 0deg,rgba(245,228,200,.24) 16deg,transparent 36deg,transparent 90deg,rgba(230,198,156,.18) 108deg,transparent 128deg,transparent 180deg,rgba(245,228,200,.22) 196deg,transparent 216deg,transparent 270deg,rgba(230,198,156,.16) 288deg,transparent 308deg);filter:blur(14px);animation:enytmRaySpin 2.2s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-diamond{position:absolute;width:min(200px,46vw);height:min(200px,46vw);border:1px solid rgba(235,204,160,.34);background:linear-gradient(135deg,rgba(235,204,160,.07) 0%,transparent 60%);box-shadow:inset 0 0 32px rgba(235,204,160,.08);animation:enytmDiamondIn 1.8s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-halo{position:absolute;width:min(540px,90vw);height:min(540px,90vw);border-radius:50%;background:radial-gradient(circle,rgba(235,204,160,.36) 0%,rgba(200,163,108,.14) 42%,transparent 72%);filter:blur(10px);animation:enytmHaloBloom 1.9s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ring{position:absolute;width:min(360px,74vw);height:min(360px,74vw);border-radius:50%;border:1px solid rgba(230,198,156,.54);box-shadow:0 0 30px rgba(230,198,156,.28);animation:enytmShockwaveRing 1.95s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ring.delay{animation-delay:.32s;border-color:rgba(245,228,200,.38)}
+      .countdown-reveal-orb{position:absolute;width:min(300px,66vw);height:min(300px,66vw);border-radius:50%;border:1px solid rgba(230,198,156,.34);border-top-color:#fff2da;border-bottom-color:transparent;animation:enytmOrbSpin 2.2s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-orb.inner{width:min(230px,52vw);height:min(230px,52vw);border:1px dashed rgba(230,198,156,.35);animation:enytmOrbSpinRev 2.2s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff2da;box-shadow:0 0 12px rgba(245,228,200,.95);animation:enytmEmberFloat 2.1s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-logo{position:relative;z-index:2;animation:enytmLogoUnveil 1.2s cubic-bezier(.16,1,.3,1) both}
       .countdown-reveal-logo .brand-logo-img{height:clamp(28px,4.5vw,44px)!important;width:auto;filter:drop-shadow(0 0 26px rgba(230,198,156,.55))}
-      .countdown-reveal-beam{position:relative;z-index:2;width:min(360px,78vw);height:2px;margin:24px 0 18px;background:linear-gradient(90deg,transparent 0%,#fff2da 50%,transparent 100%);box-shadow:0 0 22px rgba(230,198,156,.9);animation:enytmGoldBeam .72s .08s cubic-bezier(.16,1,.3,1) both}
-      .countdown-reveal-kicker{position:relative;z-index:2;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;background:linear-gradient(110deg,#b8925a 0%,#fff4de 45%,#e6c69c 65%,#b8925a 100%);background-size:220% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:enytmRevealText .58s .16s cubic-bezier(.16,1,.3,1) both,enytmSheenPass 1.15s .2s ease-out forwards}
-      .countdown-reveal-sub{position:relative;z-index:2;margin:10px 0 0;font-size:13px;letter-spacing:.18em;color:#e0d9ce;text-transform:uppercase;animation:enytmRevealSub .55s .26s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-beam{position:relative;z-index:2;width:min(360px,78vw);height:2px;margin:24px 0 18px;background:linear-gradient(90deg,transparent 0%,#fff2da 50%,transparent 100%);box-shadow:0 0 22px rgba(230,198,156,.9);animation:enytmGoldBeam 1.15s .15s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-kicker{position:relative;z-index:2;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;background:linear-gradient(110deg,#b8925a 0%,#fff4de 45%,#e6c69c 65%,#b8925a 100%);background-size:220% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:enytmRevealText .95s .28s cubic-bezier(.16,1,.3,1) both,enytmSheenPass 1.75s .35s ease-out forwards}
+      .countdown-reveal-sub{position:relative;z-index:2;margin:10px 0 0;font-size:13px;letter-spacing:.18em;color:#e0d9ce;text-transform:uppercase;animation:enytmRevealSub .9s .42s cubic-bezier(.16,1,.3,1) both}
       .enytm-unlock-curtain{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden}
-      .enytm-curtain-vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(235,204,160,.25) 0%,transparent 65%);animation:enytmCurtainVignetteOut 1.15s ease-out forwards}
+      .enytm-curtain-vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(235,204,160,.25) 0%,transparent 65%);animation:enytmCurtainVignetteOut 1.85s ease-out forwards}
       .enytm-curtain-half{position:absolute;left:0;right:0;height:50%;background:radial-gradient(ellipse at 50% 100%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);overflow:hidden}
-      .enytm-curtain-half.top{top:0;border-bottom:1.5px solid rgba(240,210,165,.7);box-shadow:0 20px 64px rgba(0,0,0,.88);animation:enytmCurtainTop 1.14s cubic-bezier(.83,0,.17,1) forwards}
-      .enytm-curtain-half.bottom{bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);border-top:1.5px solid rgba(240,210,165,.7);box-shadow:0 -20px 64px rgba(0,0,0,.88);animation:enytmCurtainBottom 1.14s cubic-bezier(.83,0,.17,1) forwards}
+      .enytm-curtain-half.top{top:0;border-bottom:1.5px solid rgba(240,210,165,.7);box-shadow:0 20px 64px rgba(0,0,0,.88);animation:enytmCurtainTop 1.85s cubic-bezier(.83,0,.17,1) forwards}
+      .enytm-curtain-half.bottom{bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);border-top:1.5px solid rgba(240,210,165,.7);box-shadow:0 -20px 64px rgba(0,0,0,.88);animation:enytmCurtainBottom 1.85s cubic-bezier(.83,0,.17,1) forwards}
       .enytm-curtain-crest{position:absolute;left:50%;width:18px;height:18px;margin-left:-9px;border:1.5px solid rgba(245,228,200,.8);background:#120f0b;transform:rotate(45deg)}
       .enytm-curtain-half.top .enytm-curtain-crest{bottom:-10px}
       .enytm-curtain-half.bottom .enytm-curtain-crest{top:-10px}
-      .enytm-curtain-seam{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent 0%,#fff4de 50%,transparent 100%);box-shadow:0 0 36px rgba(240,210,165,1);animation:enytmCurtainSeam .78s cubic-bezier(.16,1,.3,1) forwards}
-      .enytm-curtain-flash{position:absolute;top:50%;left:50%;width:min(460px,94vw);height:140px;margin-left:calc(min(460px,94vw) / -2);margin-top:-70px;background:radial-gradient(ellipse,rgba(245,228,200,.52) 0%,rgba(230,198,156,.14) 45%,transparent 75%);filter:blur(16px);animation:enytmCurtainFlash .9s ease-out forwards}
-      .enytm-site-unveiling{animation:enytmSiteReveal 1.15s cubic-bezier(.16,1,.3,1) both}
+      .enytm-curtain-seam{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent 0%,#fff4de 50%,transparent 100%);box-shadow:0 0 36px rgba(240,210,165,1);animation:enytmCurtainSeam 1.25s cubic-bezier(.16,1,.3,1) forwards}
+      .enytm-curtain-flash{position:absolute;top:50%;left:50%;width:min(460px,94vw);height:140px;margin-left:calc(min(460px,94vw) / -2);margin-top:-70px;background:radial-gradient(ellipse,rgba(245,228,200,.52) 0%,rgba(230,198,156,.14) 45%,transparent 75%);filter:blur(16px);animation:enytmCurtainFlash 1.4s ease-out forwards}
+      .enytm-site-unveiling{animation:enytmSiteReveal 1.85s cubic-bezier(.16,1,.3,1) both}
       .enytm-prelaunch-home,.enytm-countdown-page{min-height:100svh;background:#070706;color:#f5f2ed;font-family:"Inter",Arial,Helvetica,sans-serif;position:relative;overflow-x:hidden}
       .enytm-countdown-page{display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
       .prelaunch-top,.countdown-top{position:fixed;z-index:20;top:0;left:0;right:0;padding:14px clamp(18px,4vw,52px);display:flex;justify-content:space-between;align-items:center;background:rgba(7,7,6,.56);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(230,198,156,.16);box-sizing:border-box}
@@ -1039,7 +1039,7 @@ function LaunchCountdown({ onUnlock }) {
     if (typeof onUnlockRef.current !== "function") return;
     const unlockTimer = window.setTimeout(() => {
       onUnlockRef.current?.();
-    }, 1180);
+    }, 2200);
     return () => window.clearTimeout(unlockTimer);
   }, [secondsLeft]);
 
@@ -14400,7 +14400,7 @@ function App() {
 
   useEffect(() => {
     if (!showUnlockCurtain) return;
-    const t = window.setTimeout(() => setShowUnlockCurtain(false), 1200);
+    const t = window.setTimeout(() => setShowUnlockCurtain(false), 1920);
     return () => window.clearTimeout(t);
   }, [showUnlockCurtain]);
 
