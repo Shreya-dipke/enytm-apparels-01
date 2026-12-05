@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import {
   ArrowRight,
   Search,
@@ -774,53 +774,344 @@ function ProductCard({ product }) {
     </article>
   );
 }
-function PrelaunchHome() {
-  return <main className="enytm-prelaunch-home">
-    <style>{`
-      .enytm-prelaunch-home{min-height:100svh;background:#080808;color:#f5f2ed;font-family:Arial,Helvetica,sans-serif;position:relative}
-      .enytm-countdown-page{min-height:100svh;background:#080808;color:#f5f2ed;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-      .prelaunch-top{position:absolute;z-index:10;top:0;left:0;right:0;padding:12px clamp(16px,4vw,48px);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.16);box-sizing:border-box}
-      .prelaunch-logo{font-size:clamp(16px,2vh,20px);font-weight:800;letter-spacing:.18em;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
-      .prelaunch-logo .brand-logo-img{height:clamp(16px,2.2vw,20px);width:auto;object-fit:contain}
-      .prelaunch-top-note{font-size:clamp(7.5px,1.1vh,9px);letter-spacing:.2em;color:#d0c6b8;text-align:right;line-height:1.4}
-      .prelaunch-hero{position:relative;height:100vh;height:100svh;height:100dvh;min-height:100vh;min-height:100svh;min-height:100dvh;max-height:100vh;max-height:100svh;max-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:clamp(65px,10vh,95px) clamp(24px,7vw,110px) clamp(55px,8vh,75px);background:linear-gradient(90deg,rgba(0,0,0,.84) 0%,rgba(0,0,0,.54) 48%,rgba(0,0,0,.15) 100%),linear-gradient(0deg,rgba(0,0,0,.45),transparent 55%),url('https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=2200&q=90') center 38%/cover no-repeat}
-      .prelaunch-copy{max-width:min(760px,86vw);position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
-      .prelaunch-kicker{font-size:clamp(8.5px,min(0.9vw,1.3vh),10.5px);letter-spacing:.3em;color:#d1bfa2;margin:0 0 clamp(8px,1.8vh,20px);font-weight:600;text-transform:uppercase}
-      .prelaunch-title{font-size:clamp(34px,min(7.5vw,10.2vh),96px);line-height:.88;letter-spacing:-.07em;font-weight:800;margin:0;text-transform:uppercase;color:#fff}
-      .prelaunch-title em{font-style:normal;color:#c8b69a}
-      .prelaunch-description{max-width:clamp(280px,32vw,430px);color:#dedbd5;line-height:clamp(1.5,1.65,1.75);font-size:clamp(12px,min(1.1vw,1.7vh),15.5px);margin:clamp(12px,2vh,24px) 0 clamp(16px,2.6vh,28px)}
-      .prelaunch-explore{display:inline-flex!important;align-items:center!important;gap:clamp(18px,2vw,28px)!important;background:linear-gradient(115deg,#f5f2ed 0%,#e3d1b5 48%,#f5f2ed 100%)!important;color:#080808!important;padding:clamp(11px,1.6vh,17px) clamp(20px,2vw,28px)!important;min-height:clamp(44px,5.2vh,56px)!important;text-decoration:none!important;font-size:clamp(10px,1.1vh,11px)!important;font-weight:800!important;letter-spacing:.18em!important;transition:background .2s,transform .2s,box-shadow .25s!important}
-      .prelaunch-explore:hover{background:#c8b69a!important;transform:translateY(-2px)!important}
-      .prelaunch-bottom{position:absolute;z-index:2;bottom:clamp(14px,2.4vh,24px);left:clamp(20px,5vw,76px);right:clamp(20px,5vw,76px);display:flex;justify-content:space-between;align-items:center;gap:20px;color:#c8c2b8;font-size:clamp(8px,1.15vh,9.5px);letter-spacing:.2em}
-      .prelaunch-bottom span:last-child{text-align:right}
-      @media(max-height:680px){
-        .prelaunch-hero{padding-top:55px;padding-bottom:45px}
-        .prelaunch-title{font-size:clamp(28px,9.5vh,58px)}
-        .prelaunch-description{margin:8px 0 14px;font-size:11.5px;line-height:1.45}
-        .prelaunch-kicker{margin-bottom:8px}
-        .prelaunch-explore{min-height:38px!important;padding:8px 18px!important;gap:16px!important}
+const PRELAUNCH_STYLES = `
+      @keyframes enytmPrelaunchFadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+      @keyframes enytmPrelaunchZoom{0%{transform:scale(1.02)}100%{transform:scale(1.08)}}
+      @keyframes enytmPrelaunchPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+      @keyframes enytmPrelaunchBar{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+      @keyframes enytmHaloBloom{0%{opacity:0;transform:scale(.35)}55%{opacity:1;transform:scale(1.16)}100%{opacity:.8;transform:scale(1)}}
+      @keyframes enytmShockwaveRing{0%{opacity:.85;transform:scale(.22)}100%{opacity:0;transform:scale(2.15)}}
+      @keyframes enytmOrbSpin{0%{opacity:0;transform:rotate(-45deg) scale(.65)}30%{opacity:.75}100%{opacity:.5;transform:rotate(135deg) scale(1.06)}}
+      @keyframes enytmOrbSpinRev{0%{opacity:0;transform:rotate(30deg) scale(.72)}30%{opacity:.55}100%{opacity:.35;transform:rotate(-120deg) scale(1.12)}}
+      @keyframes enytmEmberFloat{0%{opacity:0;transform:translate3d(0,18px,0) scale(.4)}25%{opacity:.95}100%{opacity:0;transform:translate3d(var(--dx,12px),-120px,0) scale(1.1)}}
+      @keyframes enytmLogoUnveil{0%{opacity:0;transform:scale(.76) translateY(8px);filter:blur(10px) brightness(1.6)}55%{opacity:1;filter:blur(0) brightness(1.25)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0) brightness(1)}}
+      @keyframes enytmGoldBeam{0%{transform:scaleX(0);opacity:0}40%{opacity:1}100%{transform:scaleX(1);opacity:.95}}
+      @keyframes enytmSheenPass{0%{background-position:200% 50%}100%{background-position:-100% 50%}}
+      @keyframes enytmRevealText{0%{opacity:0;transform:translateY(16px);letter-spacing:.42em}100%{opacity:1;transform:translateY(0);letter-spacing:.34em}}
+      @keyframes enytmRevealSub{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
+      @keyframes enytmCurtainTop{0%{transform:translateY(0)}100%{transform:translateY(-106%)}}
+      @keyframes enytmCurtainBottom{0%{transform:translateY(0)}100%{transform:translateY(106%)}}
+      @keyframes enytmCurtainSeam{0%{opacity:1;transform:scaleX(.25)}30%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.35)}}
+      @keyframes enytmCurtainFlash{0%{opacity:.9;transform:scale(.5)}45%{opacity:.75;transform:scale(1.15)}100%{opacity:0;transform:scale(1.8)}}
+      @keyframes enytmSiteReveal{0%{opacity:.25;transform:scale(1.045);filter:blur(7px) brightness(.55)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
+      .countdown-inner.is-fading{opacity:0;transform:scale(.92);filter:blur(10px);transition:opacity .42s ease,transform .42s ease,filter .42s ease;pointer-events:none}
+      .countdown-reveal-stage{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;overflow:hidden}
+      .countdown-reveal-halo{position:absolute;width:min(520px,88vw);height:min(520px,88vw);border-radius:50%;background:radial-gradient(circle,rgba(235,204,160,.34) 0%,rgba(200,163,108,.12) 42%,transparent 72%);filter:blur(10px);animation:enytmHaloBloom 1.15s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ring{position:absolute;width:min(360px,74vw);height:min(360px,74vw);border-radius:50%;border:1px solid rgba(230,198,156,.5);box-shadow:0 0 28px rgba(230,198,156,.25);animation:enytmShockwaveRing 1.15s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ring.delay{animation-delay:.18s;border-color:rgba(245,228,200,.35)}
+      .countdown-reveal-orb{position:absolute;width:min(280px,64vw);height:min(280px,64vw);border-radius:50%;border:1px solid rgba(230,198,156,.34);border-top-color:#f5e4c8;border-bottom-color:transparent;animation:enytmOrbSpin 1.3s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-orb.inner{width:min(220px,50vw);height:min(220px,50vw);border:1px dashed rgba(230,198,156,.32);animation:enytmOrbSpinRev 1.3s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#f5e4c8;box-shadow:0 0 10px rgba(245,228,200,.9);animation:enytmEmberFloat 1.25s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-logo{position:relative;z-index:2;animation:enytmLogoUnveil .72s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-logo .brand-logo-img{height:clamp(28px,4.4vw,42px)!important;width:auto;filter:drop-shadow(0 0 22px rgba(230,198,156,.45))}
+      .countdown-reveal-beam{position:relative;z-index:2;width:min(360px,78vw);height:2px;margin:24px 0 18px;background:linear-gradient(90deg,transparent 0%,#f5e4c8 50%,transparent 100%);box-shadow:0 0 20px rgba(230,198,156,.85);animation:enytmGoldBeam .72s .08s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-kicker{position:relative;z-index:2;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;background:linear-gradient(110deg,#b8925a 0%,#fff2da 45%,#e6c69c 65%,#b8925a 100%);background-size:220% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:enytmRevealText .58s .16s cubic-bezier(.16,1,.3,1) both,enytmSheenPass 1.1s .2s ease-out forwards}
+      .countdown-reveal-sub{position:relative;z-index:2;margin:10px 0 0;font-size:13px;letter-spacing:.16em;color:#dcd5ca;text-transform:uppercase;animation:enytmRevealSub .55s .26s cubic-bezier(.16,1,.3,1) both}
+      .enytm-unlock-curtain{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden}
+      .enytm-curtain-half{position:absolute;left:0;right:0;height:50%;background:linear-gradient(180deg,#070706 0%,#110e0a 100%)}
+      .enytm-curtain-half.top{top:0;border-bottom:1.5px solid rgba(235,204,160,.62);box-shadow:0 16px 60px rgba(0,0,0,.82);animation:enytmCurtainTop 1.12s cubic-bezier(.83,0,.17,1) forwards}
+      .enytm-curtain-half.bottom{bottom:0;border-top:1.5px solid rgba(235,204,160,.62);box-shadow:0 -16px 60px rgba(0,0,0,.82);animation:enytmCurtainBottom 1.12s cubic-bezier(.83,0,.17,1) forwards}
+      .enytm-curtain-seam{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent 0%,#fff2da 50%,transparent 100%);box-shadow:0 0 32px rgba(235,204,160,.95);animation:enytmCurtainSeam .78s cubic-bezier(.16,1,.3,1) forwards}
+      .enytm-curtain-flash{position:absolute;top:50%;left:50%;width:min(420px,90vw);height:120px;margin-left:calc(min(420px,90vw) / -2);margin-top:-60px;background:radial-gradient(ellipse,rgba(245,228,200,.42) 0%,rgba(230,198,156,.1) 45%,transparent 75%);filter:blur(14px);animation:enytmCurtainFlash .85s ease-out forwards}
+      .enytm-site-unveiling{animation:enytmSiteReveal 1.12s cubic-bezier(.16,1,.3,1) both}
+      .enytm-prelaunch-home,.enytm-countdown-page{min-height:100svh;background:#070706;color:#f5f2ed;font-family:"Inter",Arial,Helvetica,sans-serif;position:relative;overflow-x:hidden}
+      .enytm-countdown-page{display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+      .prelaunch-top,.countdown-top{position:fixed;z-index:20;top:0;left:0;right:0;padding:14px clamp(18px,4vw,52px);display:flex;justify-content:space-between;align-items:center;background:rgba(7,7,6,.56);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(230,198,156,.16);box-sizing:border-box}
+      .prelaunch-logo{display:inline-flex;align-items:center;user-select:none}
+      .prelaunch-logo .brand-logo-img{height:clamp(16px,2.2vw,20px)!important;width:auto;object-fit:contain}
+      .prelaunch-status-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(230,198,156,.08);border:1px solid rgba(230,198,156,.3);color:#e6c69c;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
+      .prelaunch-pulse-dot{width:6px;height:6px;border-radius:50%;background:#e6c69c;box-shadow:0 0 10px rgba(230,198,156,.85);animation:enytmPrelaunchPulse 1.6s ease-in-out infinite}
+      .countdown-bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.34;filter:contrast(1.06) brightness(.72);pointer-events:none}
+      .countdown-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(28,22,15,.48) 0%,rgba(7,7,6,.86) 60%,#070706 100%);pointer-events:none}
+      .countdown-main{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:92px 20px 72px;position:relative;z-index:2}
+      .countdown-inner{width:min(100%,860px);animation:enytmPrelaunchFadeUp .55s cubic-bezier(.16,1,.3,1) both}
+      .countdown-overline{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;border:1px solid rgba(230,198,156,.28);background:rgba(230,198,156,.06);font-size:10px;letter-spacing:.28em;color:#e6c69c;margin:0 0 22px;font-weight:700;text-transform:uppercase}
+      .countdown-title{font-size:clamp(38px,7.5vw,92px);letter-spacing:-.05em;line-height:.92;text-transform:uppercase;margin:0;font-weight:800;color:#ffffff}
+      .countdown-title em{font-style:normal;background:linear-gradient(120deg,#f5e4c8 0%,#d2ae7a 55%,#f6ebd9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+      .countdown-subtitle{color:#cfc9bf;line-height:1.7;margin:18px auto 34px;max-width:480px;font-size:14px}
+      .countdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,18px);max-width:720px;margin:0 auto}
+      .countdown-unit{position:relative;border-radius:14px;border:1px solid rgba(230,198,156,.28);background:linear-gradient(180deg,rgba(255,255,255,.045) 0%,rgba(14,12,10,.88) 100%);backdrop-filter:blur(12px);padding:clamp(18px,3.2vw,32px) 6px;box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,232,198,.12)}
+      .countdown-number{font-variant-numeric:tabular-nums;font-size:clamp(30px,6.2vw,68px);font-weight:800;letter-spacing:-.05em;line-height:1;color:#f7f3ec}
+      .countdown-label{margin-top:10px;color:#d6b88e;font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
+      .countdown-progress-track{width:min(260px,70%);height:2px;margin:28px auto 0;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden}
+      .countdown-progress-fill{height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#c8a36c,#f3dfbe);animation:enytmPrelaunchBar 1s linear forwards}
+      .countdown-launch-date{font-size:10px;letter-spacing:.24em;color:#a9a196;margin:14px 0 0;text-transform:uppercase}
+      .countdown-footer{position:relative;z-index:2;padding:16px clamp(18px,4vw,52px);display:flex;justify-content:space-between;align-items:center;gap:14px;color:#9b948b;font-size:9.5px;letter-spacing:.2em;border-top:1px solid rgba(255,255,255,.1);background:rgba(7,7,6,.72)}
+      .prelaunch-hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:clamp(92px,13vh,130px) clamp(20px,6vw,96px) clamp(76px,11vh,108px);box-sizing:border-box;overflow:hidden}
+      .prelaunch-hero-media{position:absolute;inset:0;z-index:0;overflow:hidden}
+      .prelaunch-hero-img{width:100%;height:100%;object-fit:cover;object-position:center 22%;animation:enytmPrelaunchZoom 18s ease-out forwards}
+      .prelaunch-hero-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,7,6,.92) 0%,rgba(7,7,6,.72) 48%,rgba(7,7,6,.32) 100%),linear-gradient(0deg,#070706 0%,rgba(7,7,6,.38) 28%,rgba(7,7,6,.45) 100%)}
+      .prelaunch-copy{position:relative;z-index:2;max-width:min(680px,92vw);animation:enytmPrelaunchFadeUp .75s cubic-bezier(.16,1,.3,1) both}
+      .prelaunch-kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(230,198,156,.1);border:1px solid rgba(230,198,156,.34);font-size:10px;letter-spacing:.24em;color:#e6c69c;margin:0 0 22px;font-weight:700;text-transform:uppercase}
+      .prelaunch-title{font-size:clamp(40px,min(7.2vw,9.8vh),88px);line-height:.9;letter-spacing:-.055em;font-weight:800;margin:0;text-transform:uppercase;color:#ffffff}
+      .prelaunch-title em{font-style:normal;display:block;margin-top:6px;background:linear-gradient(120deg,#f5e4c8 0%,#caa26a 55%,#f6ebd9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+      .prelaunch-description{max-width:460px;color:#d8d2c8;line-height:1.7;font-size:clamp(13px,1.25vw,15.5px);margin:20px 0 24px}
+      .prelaunch-pillars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+      .prelaunch-pillar{padding:6px 12px;border-radius:6px;background:rgba(16,15,13,.76);border:1px solid rgba(255,255,255,.14);color:#e4ded4;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+      .prelaunch-explore{display:inline-flex;align-items:center;gap:12px;padding:15px 26px;border-radius:999px;background:linear-gradient(120deg,#f4ead9 0%,#dfc296 52%,#f4ead9 100%);color:#090807;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;box-shadow:0 12px 32px rgba(223,194,150,.22);user-select:none;cursor:default}
+      .prelaunch-lock-note{margin:12px 0 0;font-size:11px;color:#9f978c;letter-spacing:.08em}
+      .prelaunch-capsules{position:relative;z-index:2;padding:clamp(48px,7vw,84px) clamp(20px,6vw,96px);background:#070706;border-top:1px solid rgba(255,255,255,.08)}
+      .prelaunch-capsules-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+      .prelaunch-capsules-head span{display:block;font-size:10px;letter-spacing:.26em;color:#d6b88e;font-weight:700;margin-bottom:8px}
+      .prelaunch-capsules-head h2{margin:0;font-size:clamp(22px,3.2vw,34px);letter-spacing:-.03em;font-weight:800;color:#fff}
+      .prelaunch-capsules-head p{margin:0;font-size:13px;color:#9e968b}
+      .prelaunch-capsule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+      .prelaunch-capsule-card{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#100f0d;aspect-ratio:4/5;display:flex;flex-direction:column;justify-content:flex-end;user-select:none}
+      .prelaunch-capsule-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.16,1,.3,1);filter:brightness(.82)}
+      .prelaunch-capsule-card:hover img{transform:scale(1.05)}
+      .prelaunch-capsule-overlay{position:relative;z-index:2;padding:22px 20px;background:linear-gradient(180deg,transparent 0%,rgba(7,7,6,.75) 45%,rgba(7,7,6,.96) 100%)}
+      .prelaunch-capsule-tag{display:inline-block;padding:4px 9px;border-radius:999px;background:rgba(230,198,156,.14);border:1px solid rgba(230,198,156,.34);color:#e6c69c;font-size:9px;font-weight:700;letter-spacing:.16em;margin-bottom:10px}
+      .prelaunch-capsule-overlay h3{margin:0 0 4px;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#fff}
+      .prelaunch-capsule-overlay p{margin:0;font-size:12px;color:#bfb8ad;line-height:1.5}
+      @media(max-width:860px){
+        .prelaunch-capsule-grid{grid-template-columns:1fr;gap:14px}
+        .prelaunch-capsule-card{aspect-ratio:16/11}
       }
-      .enytm-countdown-page{display:flex;flex-direction:column;position:relative}.countdown-top{padding:12px clamp(16px,4vw,48px);min-height:44px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.14)}.countdown-top .prelaunch-logo .brand-logo-img{height:clamp(16px,2.2vw,20px)!important}.countdown-back{color:#cfcfca;text-decoration:none;font-size:9.5px;letter-spacing:.16em;font-weight:700;opacity:.85;transition:opacity .2s}.countdown-back:hover{opacity:1;color:#fff}.countdown-main{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:70px 22px 90px;position:relative;background:radial-gradient(ellipse at 50% 30%,#25221d 0%,#111 40%,#080808 76%)}.countdown-inner{width:min(100%,900px)}.countdown-overline{font-size:10px;letter-spacing:.34em;color:#c8b69a;margin:0 0 24px}.countdown-title{font-size:clamp(42px,8vw,100px);letter-spacing:-.06em;line-height:.92;text-transform:uppercase;margin:0;font-weight:800}.countdown-title em{font-style:normal;color:#c8b69a}.countdown-subtitle{color:#c5c0b7;line-height:1.8;margin:25px auto 36px;max-width:520px;font-size:14px}.countdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,18px);max-width:740px;margin:0 auto}.countdown-unit{border:1px solid rgba(200,182,154,.45);background:rgba(255,255,255,.025);padding:clamp(14px,3vw,30px) 5px}.countdown-number{font-variant-numeric:tabular-nums;font-size:clamp(30px,6.5vw,70px);font-weight:700;letter-spacing:-.05em;line-height:1}.countdown-label{margin-top:12px;color:#c8b69a;font-size:9px;letter-spacing:.22em;text-transform:uppercase}.countdown-launch-date{font-size:10px;letter-spacing:.22em;color:#a9a39a;margin:27px 0 0}.countdown-footer{padding:14px clamp(16px,4vw,48px);display:flex;justify-content:space-between;gap:15px;color:#9e988f;font-size:9px;letter-spacing:.2em;border-top:1px solid rgba(255,255,255,.12)}.countdown-shop{display:inline-flex;margin-top:30px;padding:17px 24px;background:#f5f2ed;color:#080808;text-decoration:none;font-size:11px;letter-spacing:.16em;font-weight:800}
-      @media(max-width:600px){.prelaunch-top-note{font-size:8px;max-width:125px;line-height:1.5}.prelaunch-hero{background-position:58% center;padding-left:20px;padding-right:20px;padding-top:80px;padding-bottom:60px}.prelaunch-title{font-size:clamp(36px,11vw,64px)}.prelaunch-bottom{font-size:8px;line-height:1.5}.countdown-grid{gap:6px}.countdown-unit{padding:18px 2px}.countdown-label{font-size:7px;letter-spacing:.12em}.countdown-footer{font-size:8px;line-height:1.6}.countdown-footer span:last-child{text-align:right}}
-      @media(prefers-reduced-motion:reduce){.prelaunch-explore{transition:none}}
-    `}</style>
-    <header className="prelaunch-top"><Link className="prelaunch-logo" to="/" aria-label="ENYTM"><BrandLogo /></Link><span className="prelaunch-top-note">MORE THAN A MOMENT<br />PUNE, INDIA · EST. 2026</span></header>
-    <section className="prelaunch-hero"><div className="prelaunch-copy"><p className="prelaunch-kicker">A NEW EVERYDAY IS COMING · 001</p><h1 className="prelaunch-title">NOT JUST<br />CLOTHING.<br /><em>A<br />FEELING.</em></h1><p className="prelaunch-description">Considered fits. Better-feeling fabrics. An everyday uniform made to feel like you. Our first drop is almost here.</p><Link className="prelaunch-explore" to="/launch">EXPLORE THE DROP <ArrowRight size={18} /></Link></div><div className="prelaunch-bottom"><span>ENYTM APPARELS / FIRST DROP</span><span>THE COUNTDOWN STARTS HERE ↗</span></div></section>
-  </main>
-}
-function LaunchCountdown() {
-  const launchAt = new Date("2026-11-08T00:00:00+05:30").getTime();
-  const calculate = () => { const diff = Math.max(0, launchAt - Date.now()); return { days: Math.floor(diff / 86400000), hours: Math.floor((diff % 86400000) / 3600000), minutes: Math.floor((diff % 3600000) / 60000), seconds: Math.floor((diff % 60000) / 1000), live: diff === 0 } };
-  const [time, setTime] = useState(calculate);
-  useEffect(() => { const timer = window.setInterval(() => setTime(calculate()), 1000); return () => window.clearInterval(timer) }, []);
-  const units = [["days", "DAYS"], ["hours", "HOURS"], ["minutes", "MINUTES"], ["seconds", "SECONDS"]];
-  const categories = [
-    { number: "01", name: "OVERSIZED TEES", detail: "Relaxed by design", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=85", query: "Oversized%20Tees" },
-    { number: "02", name: "PREMIUM POLOS", detail: "Everyday, refined", image: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=900&q=85", query: "Premium%20Polos" },
-    { number: "03", name: "OVERSIZED HOODIES", detail: "Comfort with presence", image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=85", query: "Oversized%20Hoodies" },
-    { number: "04", name: "BAGGY LOWER", detail: "Move your way", image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=900&q=85", query: "Baggy%20Lower" }
+      @media(max-width:600px){
+        .prelaunch-status-pill{font-size:8.5px;padding:6px 10px;letter-spacing:.12em}
+        .prelaunch-hero{padding-top:96px;padding-bottom:56px;align-items:flex-end}
+        .prelaunch-hero-scrim{background:linear-gradient(0deg,#070706 10%,rgba(7,7,6,.78) 56%,rgba(7,7,6,.36) 100%)}
+        .countdown-grid{gap:7px}
+        .countdown-unit{border-radius:10px;padding:16px 3px}
+        .countdown-label{font-size:7px;letter-spacing:.12em}
+        .countdown-footer{font-size:8px;line-height:1.5}
+        .countdown-footer span:last-child{text-align:right}
+      }
+      @media(prefers-reduced-motion:reduce){.prelaunch-hero-img,.countdown-inner,.prelaunch-copy,.prelaunch-pulse-dot,.countdown-progress-fill,.countdown-reveal-halo,.countdown-reveal-ring,.countdown-reveal-orb,.countdown-reveal-ember,.countdown-reveal-logo,.countdown-reveal-beam,.countdown-reveal-kicker,.countdown-reveal-sub,.enytm-curtain-half,.enytm-curtain-seam,.enytm-curtain-flash,.enytm-site-unveiling{animation:none!important}}
+`;
+
+function PrelaunchHome() {
+  const capsules = [
+    {
+      num: "01",
+      tag: "260 GSM BOXY FIT · COMING SOON",
+      title: "OVERSIZED TEES",
+      desc: "Structured heavyweight drape with archival prints engineered for everyday rotation.",
+      img: "/categories/tshirts.jpg?v=2",
+    },
+    {
+      num: "02",
+      tag: "ORGANIC PIQUÉ · XS TO 5XL",
+      title: "PREMIUM POLOS",
+      desc: "Refined knit collar and tailored comfort across extended sizing.",
+      img: "/categories/polos.jpg?v=2",
+    },
+    {
+      num: "03",
+      tag: "360° STUDIO · BESPOKE",
+      title: "CUSTOMIZE TEES",
+      desc: "Upload artwork or build multi-angle custom pieces tailored to your vision.",
+      img: "/categories/customize.jpg?v=2",
+    },
   ];
-  return <main className="enytm-countdown-page"><style>{`.enytm-countdown-page a:focus-visible{outline:2px solid #c8b69a;outline-offset:5px}`}</style><header className="countdown-top"><Link className="prelaunch-logo" to="/" aria-label="ENYTM"><BrandLogo /></Link><Link className="countdown-back" to="/">← BACK TO STORE</Link></header><section className="countdown-main"><div className="countdown-inner"><p className="countdown-overline">ENYTM APPARELS · DROP 001</p><h1 className="countdown-title">THE WAIT<br />IS <em>ALMOST OVER.</em></h1><p className="countdown-subtitle">Your new everyday arrives 8 November 2026.</p>{time.live ? <><p className="countdown-overline">WE ARE LIVE</p><Link className="countdown-shop" to="/shop">EXPLORE THE COLLECTION <ArrowRight size={16} /></Link></> : <><div className="countdown-grid" role="timer" aria-label="Countdown until ENYTM launch">{units.map(([key, label]) => <div className="countdown-unit" key={key}><div className="countdown-number">{String(time[key]).padStart(2, "0")}</div><div className="countdown-label">{label}</div></div>)}</div><p className="countdown-launch-date">LAUNCHING · 08 NOVEMBER 2026 · 12:00 AM IST</p></>}</div></section>{!time.live && <section className="countdown-preorder"><div className="countdown-offer-copy"><p className="countdown-overline">DROP 001 · PRE-LAUNCH OFFER</p><h2>YOUR FIRST ENYTM.<br /><em>RESERVE THE DROP.</em></h2><p>Available with Prepaid (Extra 5% Off) or Cash on Delivery (+₹99 COD Fee).</p><div className="countdown-offer-points"><span>EXTRA 5% ON PREPAID</span><span>FREE SHIPPING</span><span>COD AVAILABLE</span></div><Link className="countdown-shop countdown-preorder-cta" to="/shop">SHOP THE PRE-LAUNCH OFFER <ArrowRight size={17} /></Link></div><div className="countdown-category-grid">{categories.map(category => <Link className="countdown-category-card" to={`/shop?category=${category.query}`} key={category.number}><div className="countdown-category-image"><img src={category.image} alt={category.name} loading="lazy" /><span className="countdown-category-number">{category.number}</span><span className="countdown-category-arrow">↗</span></div><div className="countdown-category-info"><div><strong>{category.name}</strong><span>{category.detail}</span></div><span className="countdown-category-link">EXPLORE</span></div></Link>)}</div></section>}<footer className="countdown-footer"><span>MORE THAN A MOMENT</span><span>ENYTM.CO.IN · DROP 001</span></footer></main>
+
+  return (
+    <main className="enytm-prelaunch-home">
+      <style>{PRELAUNCH_STYLES}</style>
+      <header className="prelaunch-top">
+        <span className="prelaunch-logo" aria-label="ENYTM">
+          <BrandLogo />
+        </span>
+        <span className="prelaunch-status-pill">
+          <span className="prelaunch-pulse-dot" aria-hidden="true" />
+          DROP 001 · PRE-LAUNCH
+        </span>
+      </header>
+
+      <section className="prelaunch-hero">
+        <div className="prelaunch-hero-media" aria-hidden="true">
+          <picture>
+            <source media="(max-width: 768px)" srcSet="/enytm-hero-campaign.jpg?v=2" />
+            <img src="/enytm-hero-desktop.jpg" alt="" className="prelaunch-hero-img" />
+          </picture>
+          <div className="prelaunch-hero-scrim" />
+        </div>
+
+        <div className="prelaunch-copy">
+          <p className="prelaunch-kicker">COLLECTION 001 · PRIVATE PRE-LAUNCH</p>
+          <h1 className="prelaunch-title">
+            BUILT FOR TODAY.
+            <em>BEYOND THE MOMENT.</em>
+          </h1>
+          <p className="prelaunch-description">
+            Heavyweight combed cotton silhouettes and refined piqué polos crafted for quiet confidence. Store doors open soon.
+          </p>
+          <div className="prelaunch-pillars" aria-label="Collection Highlights">
+            <span className="prelaunch-pillar">240–260 GSM COTTON</span>
+            <span className="prelaunch-pillar">ORGANIC PIQUÉ POLOS</span>
+            <span className="prelaunch-pillar">4-ANGLE CUSTOM STUDIO</span>
+          </div>
+          <div className="prelaunch-explore" role="status">
+            <LockKeyhole size={14} />
+            <span>PRE-LAUNCH · OPENING SOON</span>
+          </div>
+          <p className="prelaunch-lock-note">
+            Public store access is temporarily paused ahead of Drop 001.
+          </p>
+        </div>
+      </section>
+
+      <section className="prelaunch-capsules" aria-label="Upcoming Drop Preview">
+        <div className="prelaunch-capsules-head">
+          <div>
+            <span>DROP 001 · PREVIEW</span>
+            <h2>WHAT&apos;S ARRIVING</h2>
+          </div>
+          <p>First look at the debut collection — launching shortly.</p>
+        </div>
+        <div className="prelaunch-capsule-grid">
+          {capsules.map((c) => (
+            <div className="prelaunch-capsule-card" key={c.num}>
+              <img src={c.img} alt={c.title} loading="lazy" />
+              <div className="prelaunch-capsule-overlay">
+                <span className="prelaunch-capsule-tag">{c.num} · {c.tag}</span>
+                <h3>{c.title}</h3>
+                <p>{c.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="countdown-footer">
+        <span>MORE THAN A MOMENT · PUNE, INDIA</span>
+        <span>© 2026 ENYTM APPARELS</span>
+      </footer>
+    </main>
+  );
+}
+
+function LaunchCurtainOverlay() {
+  return (
+    <div className="enytm-unlock-curtain" aria-hidden="true">
+      <style>{PRELAUNCH_STYLES}</style>
+      <div className="enytm-curtain-half top" />
+      <div className="enytm-curtain-half bottom" />
+      <div className="enytm-curtain-flash" />
+      <div className="enytm-curtain-seam" />
+    </div>
+  );
+}
+
+function LaunchCountdown({ onUnlock }) {
+  const [secondsLeft, setSecondsLeft] = useState(1);
+  const [unlockStage, setUnlockStage] = useState("counting");
+  const onUnlockRef = useRef(onUnlock);
+  onUnlockRef.current = onUnlock;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (secondsLeft > 0) return;
+    setUnlockStage("emblem");
+    if (typeof onUnlockRef.current !== "function") return;
+    const unlockTimer = window.setTimeout(() => {
+      onUnlockRef.current?.();
+    }, 1180);
+    return () => window.clearTimeout(unlockTimer);
+  }, [secondsLeft]);
+
+  if (secondsLeft <= 0 && typeof onUnlock !== "function") {
+    return <PrelaunchHome />;
+  }
+
+  const time = { days: 0, hours: 0, minutes: 0, seconds: secondsLeft };
+  const units = [["days", "DAYS"], ["hours", "HOURS"], ["minutes", "MINUTES"], ["seconds", "SECONDS"]];
+  const isRevealing = unlockStage === "emblem";
+
+  return (
+    <main className="enytm-countdown-page">
+      <style>{PRELAUNCH_STYLES}</style>
+      <video
+        className="countdown-bg-video"
+        src="/enytm-luxury-film.mp4"
+        poster="/enytm-hero-desktop.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        aria-hidden="true"
+      />
+      <div className="countdown-vignette" aria-hidden="true" />
+      <header className="countdown-top">
+        <span className="prelaunch-logo" aria-label="ENYTM">
+          <BrandLogo />
+        </span>
+        <span className="prelaunch-status-pill">
+          <span className="prelaunch-pulse-dot" aria-hidden="true" />
+          {isRevealing ? "DOORS OPENING" : "PRIVATE ACCESS"}
+        </span>
+      </header>
+      <section className="countdown-main">
+        <div className={`countdown-inner ${isRevealing ? "is-fading" : ""}`}>
+          <p className="countdown-overline">ENYTM APPARELS · COLLECTION 001</p>
+          <h1 className="countdown-title">
+            SOMETHING TIMELESS <em>IS ARRIVING.</em>
+          </h1>
+          <p className="countdown-subtitle">Entering the Drop 001 pre-launch showcase.</p>
+          <div className="countdown-grid" role="timer" aria-label="Countdown until ENYTM prelaunch">
+            {units.map(([key, label]) => (
+              <div className="countdown-unit" key={key}>
+                <div className="countdown-number">{String(time[key]).padStart(2, "0")}</div>
+                <div className="countdown-label">{label}</div>
+              </div>
+            ))}
+          </div>
+          <div className="countdown-progress-track" aria-hidden="true">
+            <div className="countdown-progress-fill" />
+          </div>
+          <p className="countdown-launch-date">UNLOCKING ENYTM STORE · ENYTM.CO.IN</p>
+        </div>
+      </section>
+      {isRevealing && (
+        <div className="countdown-reveal-stage" aria-live="polite">
+          <div className="countdown-reveal-halo" aria-hidden="true" />
+          <div className="countdown-reveal-ring" aria-hidden="true" />
+          <div className="countdown-reveal-ring delay" aria-hidden="true" />
+          <div className="countdown-reveal-orb" aria-hidden="true" />
+          <div className="countdown-reveal-orb inner" aria-hidden="true" />
+          {[
+            { left: "42%", top: "54%", dx: "-26px", delay: "0.05s" },
+            { left: "48%", top: "52%", dx: "18px", delay: "0.12s" },
+            { left: "54%", top: "55%", dx: "30px", delay: "0.08s" },
+            { left: "38%", top: "48%", dx: "-34px", delay: "0.18s" },
+            { left: "58%", top: "47%", dx: "36px", delay: "0.2s" },
+            { left: "46%", top: "45%", dx: "-14px", delay: "0.24s" },
+            { left: "52%", top: "46%", dx: "14px", delay: "0.28s" },
+            { left: "50%", top: "58%", dx: "-8px", delay: "0.15s" }
+          ].map((pt, idx) => (
+            <span
+              key={idx}
+              className="countdown-reveal-ember"
+              style={{ left: pt.left, top: pt.top, "--dx": pt.dx, animationDelay: pt.delay }}
+              aria-hidden="true"
+            />
+          ))}
+          <div className="countdown-reveal-logo">
+            <BrandLogo />
+          </div>
+          <div className="countdown-reveal-beam" aria-hidden="true" />
+          <p className="countdown-reveal-kicker">DROP 001 · NOW UNLOCKED</p>
+          <p className="countdown-reveal-sub">Welcome to ENYTM APPARELS</p>
+        </div>
+      )}
+      <footer className="countdown-footer">
+        <span>MORE THAN A MOMENT</span>
+        <span>ENYTM.CO.IN · DROP 001</span>
+      </footer>
+    </main>
+  );
 }
 
 function storefrontCategoryKey(value) {
@@ -14060,53 +14351,81 @@ function ScrollToTopOnRouteChange() {
 
   return null;
 }
+const PRELAUNCH_LOCK_ENABLED = true;
+
 function App() {
   const [search, setSearch] = useState(false);
+  const [countdownUnlocked, setCountdownUnlocked] = useState(false);
+  const [showUnlockCurtain, setShowUnlockCurtain] = useState(false);
   const route = useLocation();
-  const immersive = route.pathname === "/launch";
+  const isAdminRoute = route.pathname.startsWith("/admin");
+  const isLocked = PRELAUNCH_LOCK_ENABLED && !countdownUnlocked && !isAdminRoute;
+  const immersive = isLocked || route.pathname === "/launch";
+
+  const handleCountdownUnlock = () => {
+    setShowUnlockCurtain(true);
+    setCountdownUnlocked(true);
+  };
+
+  useEffect(() => {
+    if (!showUnlockCurtain) return;
+    const t = window.setTimeout(() => setShowUnlockCurtain(false), 1200);
+    return () => window.clearTimeout(t);
+  }, [showUnlockCurtain]);
 
   return (
     <>
       <style>{enytmInventoryAndDeliveryStyles}</style>
       <BrandIntro />
       <ScrollToTopOnRouteChange />
-      {!immersive && !route.pathname.startsWith("/admin") && (
+      {showUnlockCurtain && <LaunchCurtainOverlay />}
+      {!immersive && !isAdminRoute && (
         <Navbar onSearch={() => setSearch(true)} />
       )}
-      <ErrorBoundary key={route.pathname}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/home" element={<Home />} />
-          <Route path="/collection" element={<Home />} />
-          <Route path="/launch" element={<LaunchCountdown />} />
-          <Route path="/shop" element={<Shop />} />
-          <Route path="/customize" element={<CustomizeTeePage />} />
-          <Route path="/customise" element={<CustomizeTeePage />} />
-          <Route path="/product/:id" element={<ProductPage />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/order/:id" element={<OrderDetails />} />
-          <Route path="/order-success/:id" element={<OrderSuccess />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/login" element={<Auth />} />
-          <Route path="/register" element={<Auth register />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/orders" element={<Account />} />
-          <Route path="/wallet" element={<WalletPage />} />
-          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-          <Route path="/shipping-policy" element={<ShippingReturnsPage />} />
-          <Route path="/refund-policy" element={<RefundPolicyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/track" element={<TrackOrderPage />} />
-          <Route path="/size-guide" element={<SizeGuidePage />} />
-          <Route path="/faq" element={<FaqPage />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="*" element={<Home />} />
-        </Routes>
-      </ErrorBoundary>
-      {!immersive && !route.pathname.startsWith("/admin") && <Footer />}
-      {search && <SearchOverlay close={() => setSearch(false)} />}
+      <div className={showUnlockCurtain ? "enytm-site-unveiling" : undefined}>
+        <ErrorBoundary key={route.pathname}>
+          {isLocked ? (
+            <Routes>
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/" element={<LaunchCountdown onUnlock={handleCountdownUnlock} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          ) : (
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/home" element={<Home />} />
+              <Route path="/collection" element={<Home />} />
+              <Route path="/launch" element={<LaunchCountdown />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/customize" element={<CustomizeTeePage />} />
+              <Route path="/customise" element={<CustomizeTeePage />} />
+              <Route path="/product/:id" element={<ProductPage />} />
+              <Route path="/cart" element={<Cart />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/order/:id" element={<OrderDetails />} />
+              <Route path="/order-success/:id" element={<OrderSuccess />} />
+              <Route path="/wishlist" element={<Wishlist />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/login" element={<Auth />} />
+              <Route path="/register" element={<Auth register />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/orders" element={<Account />} />
+              <Route path="/wallet" element={<WalletPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/shipping-policy" element={<ShippingReturnsPage />} />
+              <Route path="/refund-policy" element={<RefundPolicyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/track" element={<TrackOrderPage />} />
+              <Route path="/size-guide" element={<SizeGuidePage />} />
+              <Route path="/faq" element={<FaqPage />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="*" element={<Home />} />
+            </Routes>
+          )}
+        </ErrorBoundary>
+      </div>
+      {!immersive && !isAdminRoute && <Footer />}
+      {!isLocked && search && <SearchOverlay close={() => setSearch(false)} />}
     </>
   );
 }
