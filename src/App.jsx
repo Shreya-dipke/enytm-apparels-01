@@ -779,41 +779,54 @@ const PRELAUNCH_STYLES = `
       @keyframes enytmPrelaunchZoom{0%{transform:scale(1.02)}100%{transform:scale(1.08)}}
       @keyframes enytmPrelaunchPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
       @keyframes enytmPrelaunchBar{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
-      @keyframes enytmHaloBloom{0%{opacity:0;transform:scale(.35)}55%{opacity:1;transform:scale(1.16)}100%{opacity:.8;transform:scale(1)}}
-      @keyframes enytmShockwaveRing{0%{opacity:.85;transform:scale(.22)}100%{opacity:0;transform:scale(2.15)}}
-      @keyframes enytmOrbSpin{0%{opacity:0;transform:rotate(-45deg) scale(.65)}30%{opacity:.75}100%{opacity:.5;transform:rotate(135deg) scale(1.06)}}
-      @keyframes enytmOrbSpinRev{0%{opacity:0;transform:rotate(30deg) scale(.72)}30%{opacity:.55}100%{opacity:.35;transform:rotate(-120deg) scale(1.12)}}
-      @keyframes enytmEmberFloat{0%{opacity:0;transform:translate3d(0,18px,0) scale(.4)}25%{opacity:.95}100%{opacity:0;transform:translate3d(var(--dx,12px),-120px,0) scale(1.1)}}
-      @keyframes enytmLogoUnveil{0%{opacity:0;transform:scale(.76) translateY(8px);filter:blur(10px) brightness(1.6)}55%{opacity:1;filter:blur(0) brightness(1.25)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0) brightness(1)}}
+      @keyframes enytmSpotSweep{0%{transform:translate(-50%,-50%) rotate(0deg)}100%{transform:translate(-50%,-50%) rotate(360deg)}}
+      @keyframes enytmDigitTick{0%{opacity:.45;transform:translateY(-10px) scale(.9);filter:blur(3px)}60%{opacity:1;transform:translateY(2px) scale(1.06);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+      @keyframes enytmRaySpin{0%{opacity:0;transform:scale(.6) rotate(0deg)}35%{opacity:.42}100%{opacity:.22;transform:scale(1.18) rotate(32deg)}}
+      @keyframes enytmDiamondIn{0%{opacity:0;transform:rotate(0deg) scale(.4)}60%{opacity:.9;transform:rotate(45deg) scale(1.08)}100%{opacity:.65;transform:rotate(45deg) scale(1)}}
+      @keyframes enytmHaloBloom{0%{opacity:0;transform:scale(.35)}55%{opacity:1;transform:scale(1.18)}100%{opacity:.85;transform:scale(1)}}
+      @keyframes enytmShockwaveRing{0%{opacity:.9;transform:scale(.22)}100%{opacity:0;transform:scale(2.3)}}
+      @keyframes enytmOrbSpin{0%{opacity:0;transform:rotate(-45deg) scale(.65)}30%{opacity:.8}100%{opacity:.55;transform:rotate(140deg) scale(1.08)}}
+      @keyframes enytmOrbSpinRev{0%{opacity:0;transform:rotate(30deg) scale(.72)}30%{opacity:.6}100%{opacity:.4;transform:rotate(-125deg) scale(1.14)}}
+      @keyframes enytmEmberFloat{0%{opacity:0;transform:translate3d(0,18px,0) scale(.3)}25%{opacity:.95}100%{opacity:0;transform:translate3d(var(--dx,12px),-135px,0) scale(1.15)}}
+      @keyframes enytmLogoUnveil{0%{opacity:0;transform:scale(.72) translateY(10px);filter:blur(12px) brightness(1.8)}55%{opacity:1;filter:blur(0) brightness(1.3)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0) brightness(1)}}
       @keyframes enytmGoldBeam{0%{transform:scaleX(0);opacity:0}40%{opacity:1}100%{transform:scaleX(1);opacity:.95}}
       @keyframes enytmSheenPass{0%{background-position:200% 50%}100%{background-position:-100% 50%}}
-      @keyframes enytmRevealText{0%{opacity:0;transform:translateY(16px);letter-spacing:.42em}100%{opacity:1;transform:translateY(0);letter-spacing:.34em}}
+      @keyframes enytmRevealText{0%{opacity:0;transform:translateY(16px);letter-spacing:.44em}100%{opacity:1;transform:translateY(0);letter-spacing:.34em}}
       @keyframes enytmRevealSub{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
-      @keyframes enytmCurtainTop{0%{transform:translateY(0)}100%{transform:translateY(-106%)}}
-      @keyframes enytmCurtainBottom{0%{transform:translateY(0)}100%{transform:translateY(106%)}}
-      @keyframes enytmCurtainSeam{0%{opacity:1;transform:scaleX(.25)}30%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.35)}}
-      @keyframes enytmCurtainFlash{0%{opacity:.9;transform:scale(.5)}45%{opacity:.75;transform:scale(1.15)}100%{opacity:0;transform:scale(1.8)}}
-      @keyframes enytmSiteReveal{0%{opacity:.25;transform:scale(1.045);filter:blur(7px) brightness(.55)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
-      .countdown-inner.is-fading{opacity:0;transform:scale(.92);filter:blur(10px);transition:opacity .42s ease,transform .42s ease,filter .42s ease;pointer-events:none}
+      @keyframes enytmCurtainTop{0%{transform:translateY(0)}100%{transform:translateY(-108%)}}
+      @keyframes enytmCurtainBottom{0%{transform:translateY(0)}100%{transform:translateY(108%)}}
+      @keyframes enytmCurtainSeam{0%{opacity:1;transform:scaleX(.2)}32%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.4)}}
+      @keyframes enytmCurtainFlash{0%{opacity:.95;transform:scale(.45)}45%{opacity:.8;transform:scale(1.2)}100%{opacity:0;transform:scale(1.9)}}
+      @keyframes enytmCurtainVignetteOut{0%{opacity:.45}100%{opacity:0}}
+      @keyframes enytmSiteReveal{0%{opacity:.2;transform:scale(1.048);filter:blur(8px) brightness(.5)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
+      .countdown-spotlight{position:absolute;top:50%;left:50%;width:140vmax;height:140vmax;background:conic-gradient(from 0deg,transparent 0deg,rgba(230,198,156,.08) 28deg,transparent 65deg,transparent 180deg,rgba(230,198,156,.06) 210deg,transparent 245deg);pointer-events:none;animation:enytmSpotSweep 18s linear infinite}
+      .countdown-grid-floor{position:absolute;inset:0;background-image:linear-gradient(rgba(230,198,156,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(230,198,156,.055) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);pointer-events:none}
+      .countdown-inner.is-fading{opacity:0;transform:scale(.91);filter:blur(10px);transition:opacity .44s ease,transform .44s ease,filter .44s ease;pointer-events:none}
       .countdown-reveal-stage{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;overflow:hidden}
-      .countdown-reveal-halo{position:absolute;width:min(520px,88vw);height:min(520px,88vw);border-radius:50%;background:radial-gradient(circle,rgba(235,204,160,.34) 0%,rgba(200,163,108,.12) 42%,transparent 72%);filter:blur(10px);animation:enytmHaloBloom 1.15s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-ring{position:absolute;width:min(360px,74vw);height:min(360px,74vw);border-radius:50%;border:1px solid rgba(230,198,156,.5);box-shadow:0 0 28px rgba(230,198,156,.25);animation:enytmShockwaveRing 1.15s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-ring.delay{animation-delay:.18s;border-color:rgba(245,228,200,.35)}
-      .countdown-reveal-orb{position:absolute;width:min(280px,64vw);height:min(280px,64vw);border-radius:50%;border:1px solid rgba(230,198,156,.34);border-top-color:#f5e4c8;border-bottom-color:transparent;animation:enytmOrbSpin 1.3s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-orb.inner{width:min(220px,50vw);height:min(220px,50vw);border:1px dashed rgba(230,198,156,.32);animation:enytmOrbSpinRev 1.3s cubic-bezier(.16,1,.3,1) forwards}
-      .countdown-reveal-ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#f5e4c8;box-shadow:0 0 10px rgba(245,228,200,.9);animation:enytmEmberFloat 1.25s cubic-bezier(.16,1,.3,1) both}
-      .countdown-reveal-logo{position:relative;z-index:2;animation:enytmLogoUnveil .72s cubic-bezier(.16,1,.3,1) both}
-      .countdown-reveal-logo .brand-logo-img{height:clamp(28px,4.4vw,42px)!important;width:auto;filter:drop-shadow(0 0 22px rgba(230,198,156,.45))}
-      .countdown-reveal-beam{position:relative;z-index:2;width:min(360px,78vw);height:2px;margin:24px 0 18px;background:linear-gradient(90deg,transparent 0%,#f5e4c8 50%,transparent 100%);box-shadow:0 0 20px rgba(230,198,156,.85);animation:enytmGoldBeam .72s .08s cubic-bezier(.16,1,.3,1) both}
-      .countdown-reveal-kicker{position:relative;z-index:2;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;background:linear-gradient(110deg,#b8925a 0%,#fff2da 45%,#e6c69c 65%,#b8925a 100%);background-size:220% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:enytmRevealText .58s .16s cubic-bezier(.16,1,.3,1) both,enytmSheenPass 1.1s .2s ease-out forwards}
-      .countdown-reveal-sub{position:relative;z-index:2;margin:10px 0 0;font-size:13px;letter-spacing:.16em;color:#dcd5ca;text-transform:uppercase;animation:enytmRevealSub .55s .26s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-rays{position:absolute;width:min(760px,130vw);height:min(760px,130vw);border-radius:50%;background:conic-gradient(from 15deg,transparent 0deg,rgba(245,228,200,.24) 16deg,transparent 36deg,transparent 90deg,rgba(230,198,156,.18) 108deg,transparent 128deg,transparent 180deg,rgba(245,228,200,.22) 196deg,transparent 216deg,transparent 270deg,rgba(230,198,156,.16) 288deg,transparent 308deg);filter:blur(14px);animation:enytmRaySpin 1.3s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-diamond{position:absolute;width:min(200px,46vw);height:min(200px,46vw);border:1px solid rgba(235,204,160,.34);background:linear-gradient(135deg,rgba(235,204,160,.07) 0%,transparent 60%);box-shadow:inset 0 0 32px rgba(235,204,160,.08);animation:enytmDiamondIn 1.1s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-halo{position:absolute;width:min(540px,90vw);height:min(540px,90vw);border-radius:50%;background:radial-gradient(circle,rgba(235,204,160,.36) 0%,rgba(200,163,108,.14) 42%,transparent 72%);filter:blur(10px);animation:enytmHaloBloom 1.15s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ring{position:absolute;width:min(360px,74vw);height:min(360px,74vw);border-radius:50%;border:1px solid rgba(230,198,156,.54);box-shadow:0 0 30px rgba(230,198,156,.28);animation:enytmShockwaveRing 1.18s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ring.delay{animation-delay:.18s;border-color:rgba(245,228,200,.38)}
+      .countdown-reveal-orb{position:absolute;width:min(300px,66vw);height:min(300px,66vw);border-radius:50%;border:1px solid rgba(230,198,156,.34);border-top-color:#fff2da;border-bottom-color:transparent;animation:enytmOrbSpin 1.3s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-orb.inner{width:min(230px,52vw);height:min(230px,52vw);border:1px dashed rgba(230,198,156,.35);animation:enytmOrbSpinRev 1.3s cubic-bezier(.16,1,.3,1) forwards}
+      .countdown-reveal-ember{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff2da;box-shadow:0 0 12px rgba(245,228,200,.95);animation:enytmEmberFloat 1.25s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-logo{position:relative;z-index:2;animation:enytmLogoUnveil .75s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-logo .brand-logo-img{height:clamp(28px,4.5vw,44px)!important;width:auto;filter:drop-shadow(0 0 26px rgba(230,198,156,.55))}
+      .countdown-reveal-beam{position:relative;z-index:2;width:min(360px,78vw);height:2px;margin:24px 0 18px;background:linear-gradient(90deg,transparent 0%,#fff2da 50%,transparent 100%);box-shadow:0 0 22px rgba(230,198,156,.9);animation:enytmGoldBeam .72s .08s cubic-bezier(.16,1,.3,1) both}
+      .countdown-reveal-kicker{position:relative;z-index:2;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;background:linear-gradient(110deg,#b8925a 0%,#fff4de 45%,#e6c69c 65%,#b8925a 100%);background-size:220% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:enytmRevealText .58s .16s cubic-bezier(.16,1,.3,1) both,enytmSheenPass 1.15s .2s ease-out forwards}
+      .countdown-reveal-sub{position:relative;z-index:2;margin:10px 0 0;font-size:13px;letter-spacing:.18em;color:#e0d9ce;text-transform:uppercase;animation:enytmRevealSub .55s .26s cubic-bezier(.16,1,.3,1) both}
       .enytm-unlock-curtain{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden}
-      .enytm-curtain-half{position:absolute;left:0;right:0;height:50%;background:linear-gradient(180deg,#070706 0%,#110e0a 100%)}
-      .enytm-curtain-half.top{top:0;border-bottom:1.5px solid rgba(235,204,160,.62);box-shadow:0 16px 60px rgba(0,0,0,.82);animation:enytmCurtainTop 1.12s cubic-bezier(.83,0,.17,1) forwards}
-      .enytm-curtain-half.bottom{bottom:0;border-top:1.5px solid rgba(235,204,160,.62);box-shadow:0 -16px 60px rgba(0,0,0,.82);animation:enytmCurtainBottom 1.12s cubic-bezier(.83,0,.17,1) forwards}
-      .enytm-curtain-seam{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent 0%,#fff2da 50%,transparent 100%);box-shadow:0 0 32px rgba(235,204,160,.95);animation:enytmCurtainSeam .78s cubic-bezier(.16,1,.3,1) forwards}
-      .enytm-curtain-flash{position:absolute;top:50%;left:50%;width:min(420px,90vw);height:120px;margin-left:calc(min(420px,90vw) / -2);margin-top:-60px;background:radial-gradient(ellipse,rgba(245,228,200,.42) 0%,rgba(230,198,156,.1) 45%,transparent 75%);filter:blur(14px);animation:enytmCurtainFlash .85s ease-out forwards}
-      .enytm-site-unveiling{animation:enytmSiteReveal 1.12s cubic-bezier(.16,1,.3,1) both}
+      .enytm-curtain-vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(235,204,160,.25) 0%,transparent 65%);animation:enytmCurtainVignetteOut 1.15s ease-out forwards}
+      .enytm-curtain-half{position:absolute;left:0;right:0;height:50%;background:radial-gradient(ellipse at 50% 100%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);overflow:hidden}
+      .enytm-curtain-half.top{top:0;border-bottom:1.5px solid rgba(240,210,165,.7);box-shadow:0 20px 64px rgba(0,0,0,.88);animation:enytmCurtainTop 1.14s cubic-bezier(.83,0,.17,1) forwards}
+      .enytm-curtain-half.bottom{bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(38,29,18,.55) 0%,#090807 62%,#060605 100%);border-top:1.5px solid rgba(240,210,165,.7);box-shadow:0 -20px 64px rgba(0,0,0,.88);animation:enytmCurtainBottom 1.14s cubic-bezier(.83,0,.17,1) forwards}
+      .enytm-curtain-crest{position:absolute;left:50%;width:18px;height:18px;margin-left:-9px;border:1.5px solid rgba(245,228,200,.8);background:#120f0b;transform:rotate(45deg)}
+      .enytm-curtain-half.top .enytm-curtain-crest{bottom:-10px}
+      .enytm-curtain-half.bottom .enytm-curtain-crest{top:-10px}
+      .enytm-curtain-seam{position:absolute;top:50%;left:0;right:0;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent 0%,#fff4de 50%,transparent 100%);box-shadow:0 0 36px rgba(240,210,165,1);animation:enytmCurtainSeam .78s cubic-bezier(.16,1,.3,1) forwards}
+      .enytm-curtain-flash{position:absolute;top:50%;left:50%;width:min(460px,94vw);height:140px;margin-left:calc(min(460px,94vw) / -2);margin-top:-70px;background:radial-gradient(ellipse,rgba(245,228,200,.52) 0%,rgba(230,198,156,.14) 45%,transparent 75%);filter:blur(16px);animation:enytmCurtainFlash .9s ease-out forwards}
+      .enytm-site-unveiling{animation:enytmSiteReveal 1.15s cubic-bezier(.16,1,.3,1) both}
       .enytm-prelaunch-home,.enytm-countdown-page{min-height:100svh;background:#070706;color:#f5f2ed;font-family:"Inter",Arial,Helvetica,sans-serif;position:relative;overflow-x:hidden}
       .enytm-countdown-page{display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
       .prelaunch-top,.countdown-top{position:fixed;z-index:20;top:0;left:0;right:0;padding:14px clamp(18px,4vw,52px);display:flex;justify-content:space-between;align-items:center;background:rgba(7,7,6,.56);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(230,198,156,.16);box-sizing:border-box}
@@ -830,11 +843,14 @@ const PRELAUNCH_STYLES = `
       .countdown-title em{font-style:normal;background:linear-gradient(120deg,#f5e4c8 0%,#d2ae7a 55%,#f6ebd9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
       .countdown-subtitle{color:#cfc9bf;line-height:1.7;margin:18px auto 34px;max-width:480px;font-size:14px}
       .countdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,18px);max-width:720px;margin:0 auto}
-      .countdown-unit{position:relative;border-radius:14px;border:1px solid rgba(230,198,156,.28);background:linear-gradient(180deg,rgba(255,255,255,.045) 0%,rgba(14,12,10,.88) 100%);backdrop-filter:blur(12px);padding:clamp(18px,3.2vw,32px) 6px;box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,232,198,.12)}
-      .countdown-number{font-variant-numeric:tabular-nums;font-size:clamp(30px,6.2vw,68px);font-weight:800;letter-spacing:-.05em;line-height:1;color:#f7f3ec}
+      .countdown-unit{position:relative;border-radius:14px;border:1px solid rgba(230,198,156,.28);background:linear-gradient(180deg,rgba(255,255,255,.05) 0%,rgba(14,12,10,.9) 100%);backdrop-filter:blur(14px);padding:clamp(18px,3.2vw,32px) 6px;box-shadow:0 16px 40px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,232,198,.16);overflow:hidden}
+      .countdown-unit.is-seconds{border-color:rgba(240,210,165,.58);box-shadow:0 16px 42px rgba(0,0,0,.55),0 0 28px rgba(230,198,156,.16),inset 0 1px 0 rgba(255,240,210,.28)}
+      .countdown-unit::before{content:"";position:absolute;top:0;left:22%;right:22%;height:1.5px;background:linear-gradient(90deg,transparent,#f5e4c8,transparent);opacity:.65}
+      .countdown-number{font-variant-numeric:tabular-nums;font-size:clamp(30px,6.2vw,68px);font-weight:800;letter-spacing:-.05em;line-height:1;background:linear-gradient(180deg,#ffffff 18%,#f2dfc0 78%,#ba9359 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:enytmDigitTick .38s cubic-bezier(.16,1,.3,1) both}
       .countdown-label{margin-top:10px;color:#d6b88e;font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
-      .countdown-progress-track{width:min(260px,70%);height:2px;margin:28px auto 0;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden}
-      .countdown-progress-fill{height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#c8a36c,#f3dfbe);animation:enytmPrelaunchBar 1s linear forwards}
+      .countdown-progress-track{position:relative;width:min(280px,74%);height:3px;margin:28px auto 0;background:rgba(255,255,255,.1);border-radius:999px;overflow:visible}
+      .countdown-progress-fill{position:relative;height:100%;width:100%;border-radius:999px;transform-origin:left center;background:linear-gradient(90deg,#b8925a,#fff2da);box-shadow:0 0 14px rgba(235,204,160,.65);animation:enytmPrelaunchBar 1s linear forwards}
+      .countdown-progress-fill::after{content:"";position:absolute;right:-3px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff8ea;box-shadow:0 0 12px 3px rgba(245,228,200,.9)}
       .countdown-launch-date{font-size:10px;letter-spacing:.24em;color:#a9a196;margin:14px 0 0;text-transform:uppercase}
       .countdown-footer{position:relative;z-index:2;padding:16px clamp(18px,4vw,52px);display:flex;justify-content:space-between;align-items:center;gap:14px;color:#9b948b;font-size:9.5px;letter-spacing:.2em;border-top:1px solid rgba(255,255,255,.1);background:rgba(7,7,6,.72)}
       .prelaunch-hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:clamp(92px,13vh,130px) clamp(20px,6vw,96px) clamp(76px,11vh,108px);box-sizing:border-box;overflow:hidden}
@@ -877,7 +893,7 @@ const PRELAUNCH_STYLES = `
         .countdown-footer{font-size:8px;line-height:1.5}
         .countdown-footer span:last-child{text-align:right}
       }
-      @media(prefers-reduced-motion:reduce){.prelaunch-hero-img,.countdown-inner,.prelaunch-copy,.prelaunch-pulse-dot,.countdown-progress-fill,.countdown-reveal-halo,.countdown-reveal-ring,.countdown-reveal-orb,.countdown-reveal-ember,.countdown-reveal-logo,.countdown-reveal-beam,.countdown-reveal-kicker,.countdown-reveal-sub,.enytm-curtain-half,.enytm-curtain-seam,.enytm-curtain-flash,.enytm-site-unveiling{animation:none!important}}
+      @media(prefers-reduced-motion:reduce){.prelaunch-hero-img,.countdown-inner,.prelaunch-copy,.prelaunch-pulse-dot,.countdown-progress-fill,.countdown-spotlight,.countdown-number,.countdown-reveal-rays,.countdown-reveal-diamond,.countdown-reveal-halo,.countdown-reveal-ring,.countdown-reveal-orb,.countdown-reveal-ember,.countdown-reveal-logo,.countdown-reveal-beam,.countdown-reveal-kicker,.countdown-reveal-sub,.enytm-curtain-half,.enytm-curtain-seam,.enytm-curtain-flash,.enytm-curtain-vignette,.enytm-site-unveiling{animation:none!important}}
 `;
 
 function PrelaunchHome() {
@@ -985,8 +1001,13 @@ function LaunchCurtainOverlay() {
   return (
     <div className="enytm-unlock-curtain" aria-hidden="true">
       <style>{PRELAUNCH_STYLES}</style>
-      <div className="enytm-curtain-half top" />
-      <div className="enytm-curtain-half bottom" />
+      <div className="enytm-curtain-vignette" />
+      <div className="enytm-curtain-half top">
+        <span className="enytm-curtain-crest" />
+      </div>
+      <div className="enytm-curtain-half bottom">
+        <span className="enytm-curtain-crest" />
+      </div>
       <div className="enytm-curtain-flash" />
       <div className="enytm-curtain-seam" />
     </div>
@@ -1044,6 +1065,8 @@ function LaunchCountdown({ onUnlock }) {
         aria-hidden="true"
       />
       <div className="countdown-vignette" aria-hidden="true" />
+      <div className="countdown-grid-floor" aria-hidden="true" />
+      <div className="countdown-spotlight" aria-hidden="true" />
       <header className="countdown-top">
         <span className="prelaunch-logo" aria-label="ENYTM">
           <BrandLogo />
@@ -1059,11 +1082,13 @@ function LaunchCountdown({ onUnlock }) {
           <h1 className="countdown-title">
             SOMETHING TIMELESS <em>IS ARRIVING.</em>
           </h1>
-          <p className="countdown-subtitle">Entering the Drop 001 pre-launch showcase.</p>
+          <p className="countdown-subtitle">Entering the Drop 001 experience.</p>
           <div className="countdown-grid" role="timer" aria-label="Countdown until ENYTM prelaunch">
             {units.map(([key, label]) => (
-              <div className="countdown-unit" key={key}>
-                <div className="countdown-number">{String(time[key]).padStart(2, "0")}</div>
+              <div className={`countdown-unit ${key === "seconds" ? "is-seconds" : ""}`} key={key}>
+                <div className="countdown-number" key={`${key}-${time[key]}`}>
+                  {String(time[key]).padStart(2, "0")}
+                </div>
                 <div className="countdown-label">{label}</div>
               </div>
             ))}
@@ -1076,20 +1101,26 @@ function LaunchCountdown({ onUnlock }) {
       </section>
       {isRevealing && (
         <div className="countdown-reveal-stage" aria-live="polite">
+          <div className="countdown-reveal-rays" aria-hidden="true" />
           <div className="countdown-reveal-halo" aria-hidden="true" />
+          <div className="countdown-reveal-diamond" aria-hidden="true" />
           <div className="countdown-reveal-ring" aria-hidden="true" />
           <div className="countdown-reveal-ring delay" aria-hidden="true" />
           <div className="countdown-reveal-orb" aria-hidden="true" />
           <div className="countdown-reveal-orb inner" aria-hidden="true" />
           {[
-            { left: "42%", top: "54%", dx: "-26px", delay: "0.05s" },
-            { left: "48%", top: "52%", dx: "18px", delay: "0.12s" },
-            { left: "54%", top: "55%", dx: "30px", delay: "0.08s" },
-            { left: "38%", top: "48%", dx: "-34px", delay: "0.18s" },
-            { left: "58%", top: "47%", dx: "36px", delay: "0.2s" },
-            { left: "46%", top: "45%", dx: "-14px", delay: "0.24s" },
-            { left: "52%", top: "46%", dx: "14px", delay: "0.28s" },
-            { left: "50%", top: "58%", dx: "-8px", delay: "0.15s" }
+            { left: "40%", top: "54%", dx: "-30px", delay: "0.04s" },
+            { left: "47%", top: "52%", dx: "18px", delay: "0.1s" },
+            { left: "55%", top: "55%", dx: "32px", delay: "0.07s" },
+            { left: "37%", top: "48%", dx: "-38px", delay: "0.16s" },
+            { left: "59%", top: "47%", dx: "38px", delay: "0.19s" },
+            { left: "45%", top: "44%", dx: "-14px", delay: "0.22s" },
+            { left: "52%", top: "45%", dx: "16px", delay: "0.26s" },
+            { left: "50%", top: "58%", dx: "-8px", delay: "0.14s" },
+            { left: "43%", top: "50%", dx: "-22px", delay: "0.3s" },
+            { left: "57%", top: "51%", dx: "24px", delay: "0.33s" },
+            { left: "49%", top: "42%", dx: "6px", delay: "0.21s" },
+            { left: "51%", top: "56%", dx: "-12px", delay: "0.27s" }
           ].map((pt, idx) => (
             <span
               key={idx}
