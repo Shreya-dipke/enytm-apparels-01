@@ -313,49 +313,22 @@ export default function AdminColorVariants({
                           DEFAULT
                         </span>
                       )}
-                      {v.badgeOverride && (
+                      {v.liveBadge && (
                         <span style={{ fontSize: "9px", background: "#241d12", border: "1px solid rgba(197,179,152,0.45)", color: "#e6c69c", fontWeight: "800", padding: "2px 6px", borderRadius: "2px", letterSpacing: ".06em" }}>
-                          {String(v.badgeOverride).toUpperCase()}
+                          {String(v.liveBadge).toUpperCase()}
                         </span>
                       )}
                     </div>
                     <div style={{ display: "flex", gap: "12px", marginTop: "3px", fontSize: "10px", color: "#888" }}>
                       <span>Stock: <b style={{ color: v.stock > 0 ? "#4ade80" : "#f87171" }}>{v.stock || 0} units</b></span>
+                      {Number(v.liveStats?.unitsSold || 0) > 0 && (
+                        <span>Purchased: <b style={{ color: "#e6c69c" }}>{v.liveStats.unitsSold} ({v.liveStats.uniqueCustomers || 0} buyers)</b></span>
+                      )}
                     </div>
                   </div>
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }} onClick={e => e.stopPropagation()}>
-                  {/* QUICK PER-COLOR BADGE SELECTOR */}
-                  <select
-                    aria-label={`Badge for ${v.colorName || "this color"}`}
-                    value={v.badgeOverride ? String(v.badgeOverride).trim().toUpperCase() : "__INHERIT__"}
-                    onChange={e => {
-                      const val = e.target.value;
-                      updateVariant(v.id, { badgeOverride: val === "__INHERIT__" ? null : val });
-                    }}
-                    style={{
-                      background: v.badgeOverride ? "#241d12" : "#1a1a1a",
-                      border: `1px solid ${v.badgeOverride ? "rgba(197,179,152,0.55)" : "#333"}`,
-                      color: v.badgeOverride ? "#e6c69c" : "#aaa",
-                      fontSize: "10px",
-                      fontWeight: "700",
-                      padding: "4px 8px",
-                      borderRadius: "2px",
-                      cursor: "pointer"
-                    }}
-                  >
-                    <option value="__INHERIT__">Badge: Default ({product.badge || "NEW"})</option>
-                    <option value="BEST SELLER">BEST SELLER</option>
-                    <option value="NEW">NEW</option>
-                    <option value="SIGNATURE">SIGNATURE</option>
-                    <option value="LIMITED">LIMITED</option>
-                    {v.badgeOverride && !["BEST SELLER", "NEW", "SIGNATURE", "LIMITED"].includes(String(v.badgeOverride).trim().toUpperCase()) && (
-                      <option value={String(v.badgeOverride).trim().toUpperCase()}>
-                        {String(v.badgeOverride).trim().toUpperCase()}
-                      </option>
-                    )}
-                  </select>
 
                   {/* REMOVE BUTTON */}
                   {configType === "multi" && variants.length > 1 && (
@@ -451,69 +424,38 @@ export default function AdminColorVariants({
                     </div>
                   </div>
 
-                  {/* COLOR-SPECIFIC TAG / BADGE */}
+                  {/* REAL-TIME COLOR BADGE & CUSTOMER DATA */}
                   <div style={{ background: "#0e0e0e", border: "1px solid #262626", padding: "14px", borderRadius: "2px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                       <div>
                         <span style={{ fontSize: "11px", fontWeight: "800", letterSpacing: ".1em", color: "#c5b398" }}>
-                          TAG / BADGE FOR {v.colorName?.toUpperCase() || "THIS COLOR"} (OPTIONAL)
+                          REAL-TIME BADGE FOR {v.colorName?.toUpperCase() || "THIS COLOR"}
                         </span>
                         <p style={{ margin: "2px 0 0", fontSize: "10px", color: "#777" }}>
-                          Assign a separate tag to this color (e.g. BEST SELLER, NEW, SIGNATURE). Leave blank to inherit the design badge ({product.badge || "NEW"}).
+                          Automatically assigned from live customer purchases, bags, wishlists, ratings, and stock.
                         </p>
                       </div>
-                      {v.badgeOverride && (
-                        <button
-                          type="button"
-                          onClick={() => updateVariant(v.id, { badgeOverride: null })}
-                          style={{ background: "transparent", border: "1px solid #444", color: "#ccc", fontSize: "10px", padding: "4px 9px", cursor: "pointer", borderRadius: "2px" }}
-                        >
-                          Reset to Design Default
-                        </button>
-                      )}
+                      <span style={{
+                        fontSize: "10px",
+                        fontWeight: "800",
+                        letterSpacing: ".08em",
+                        padding: "4px 10px",
+                        borderRadius: "2px",
+                        background: v.liveBadge ? "#241d12" : "#181818",
+                        color: v.liveBadge ? "#e6c69c" : "#777",
+                        border: `1px solid ${v.liveBadge ? "rgba(197,179,152,0.5)" : "#333"}`
+                      }}>
+                        {v.liveBadge ? String(v.liveBadge).toUpperCase() : "NO ACTIVE BADGE"}
+                      </span>
                     </div>
-                    <input
-                      type="text"
-                      placeholder={`Inherits design badge (${product.badge || "NEW"}) — or enter custom tag`}
-                      value={v.badgeOverride || ""}
-                      onChange={e => {
-                        const val = e.target.value;
-                        updateVariant(v.id, { badgeOverride: val ? val : null });
-                      }}
-                      style={{ background: "#1b1b1b", border: "1px solid #333", color: "#fff", padding: "9px 12px", fontSize: "12.5px", width: "100%", boxSizing: "border-box", borderRadius: "2px", marginBottom: "8px" }}
-                    />
-                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                      {[
-                        { label: `Inherit (${product.badge || "NEW"})`, value: null },
-                        { label: "BEST SELLER", value: "BEST SELLER" },
-                        { label: "NEW", value: "NEW" },
-                        { label: "SIGNATURE", value: "SIGNATURE" },
-                        { label: "LIMITED", value: "LIMITED" }
-                      ].map(opt => {
-                        const currentVal = String(v.badgeOverride || "").trim().toUpperCase();
-                        const isSelected = opt.value === null ? !currentVal : currentVal === opt.value;
-                        return (
-                          <button
-                            key={opt.label}
-                            type="button"
-                            onClick={() => updateVariant(v.id, { badgeOverride: opt.value })}
-                            style={{
-                              padding: "4px 10px",
-                              fontSize: "10px",
-                              fontWeight: "700",
-                              letterSpacing: ".06em",
-                              borderRadius: "2px",
-                              cursor: "pointer",
-                              background: isSelected ? "#c5b398" : "#181818",
-                              color: isSelected ? "#000" : "#ccc",
-                              border: `1px solid ${isSelected ? "#c5b398" : "#333"}`
-                            }}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {v.liveStats && (
+                      <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", marginTop: "10px", fontSize: "11px", color: "#aaa" }}>
+                        <span>Bought: <b style={{ color: "#fff" }}>{v.liveStats.unitsSold || 0}</b></span>
+                        <span>Customers: <b style={{ color: "#fff" }}>{v.liveStats.uniqueCustomers || 0}</b></span>
+                        <span>7d Sales: <b style={{ color: "#fff" }}>{v.liveStats.recentUnits7d || 0}</b></span>
+                        <span>In Bags: <b style={{ color: "#fff" }}>{v.liveStats.activeCartCount || 0}</b></span>
+                      </div>
+                    )}
                   </div>
 
                   {/* SIZE-WISE INVENTORY FOR THIS COLOR */}

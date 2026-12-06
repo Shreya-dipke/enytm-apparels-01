@@ -18,6 +18,7 @@ import multer from "multer";
 import { fileURLToPath, pathToFileURL } from "url";
 import { db } from "./mongo-db.js";
 import { normalizeProduct, flattenProductsForStorefront, slugify } from "./variant-helper.js";
+import { enrichProductsWithRealTimeBadges } from "./badge-engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -218,7 +219,7 @@ async function sendEmail(to, subject, html) {
       try {
         const decoded = JSON.parse(Buffer.from(brevoKey, "base64").toString("utf8"));
         if (decoded?.api_key) brevoKey = String(decoded.api_key).trim();
-      } catch {}
+      } catch { }
     }
     const senderEmail = (process.env.MAIL_FROM || process.env.SMTP_USER || "").replace(/^.*<([^>]+)>.*$/, "$1").trim();
     if (!senderEmail) {
@@ -486,7 +487,7 @@ function getRequestOrigin(req) {
   if (/^https?:\/\//i.test(origin)) return origin;
   const referer = String(req.headers?.referer || "").trim();
   if (/^https?:\/\//i.test(referer)) {
-    try { return new URL(referer).origin; } catch {}
+    try { return new URL(referer).origin; } catch { }
   }
   const forwardedHost = String(req.headers?.["x-forwarded-host"] || req.get?.("host") || "").split(",")[0].trim();
   if (forwardedHost) {
@@ -689,9 +690,16 @@ function enrichOrderImages(order) {
       (item.colorName && String(v.colorName || "").toLowerCase() === String(item.colorName).toLowerCase())
     ) || null;
     const resolved = resolveOrderItemImage(item, product, variant);
-    if (resolved && resolved !== item.image) {
+    const resolvedCategory = item.category || product?.category || "";
+    const needsImg = Boolean(resolved && resolved !== item.image);
+    const needsCat = Boolean(resolvedCategory && resolvedCategory !== item.category);
+    if (needsImg || needsCat) {
       changed = true;
-      return { ...item, image: resolved };
+      return {
+        ...item,
+        ...(needsImg ? { image: resolved } : {}),
+        ...(needsCat ? { category: resolvedCategory } : {})
+      };
     }
     return item;
   });
@@ -843,16 +851,16 @@ function buildOrderNotificationContent(order, type, recipientName, appUrlOverrid
 
   const whatsappText = isPlaced
     ? [
-        `Hi ${recipientName}, your *ENYTM APPARELS* order is confirmed! 🖤`,
-        ``,
-        `*Order ID:* ${orderRef}`,
-        itemsTextLines ? `\n*Order Items:*\n${itemsTextLines}` : "",
-        ``,
-        `*Total:* ₹${total.toLocaleString("en-IN")} (Free Shipping)`,
-        `*Payment:* ${paymentSummaryText}`,
-        addressLine ? `\n*Deliver To:*\n${customer.name || recipientName}\n${addressLine}${customer.phone ? `\nPhone: ${customer.phone}` : ""}` : "",
-        `\n*Track Order:* ${trackUrl}`
-      ].filter(Boolean).join("\n")
+      `Hi ${recipientName}, your *ENYTM APPARELS* order is confirmed! 🖤`,
+      ``,
+      `*Order ID:* ${orderRef}`,
+      itemsTextLines ? `\n*Order Items:*\n${itemsTextLines}` : "",
+      ``,
+      `*Total:* ₹${total.toLocaleString("en-IN")} (Free Shipping)`,
+      `*Payment:* ${paymentSummaryText}`,
+      addressLine ? `\n*Deliver To:*\n${customer.name || recipientName}\n${addressLine}${customer.phone ? `\nPhone: ${customer.phone}` : ""}` : "",
+      `\n*Track Order:* ${trackUrl}`
+    ].filter(Boolean).join("\n")
     : `Hi ${recipientName}, your ENYTM APPARELS order *${orderRef}* has been delivered! Thank you for shopping with us.\nView order: ${trackUrl}`;
 
   return { subject, html, whatsappText, itemsBrief, orderRef, total };
@@ -873,7 +881,7 @@ async function notifyOrder(order, type, req = null) {
     try {
       await db.read(["users"]);
       user = findUserById(order.userId, order.customer?.email);
-    } catch {}
+    } catch { }
   }
   order.notifications = order.notifications || {};
   const isPlaced = type === "placed";
@@ -889,33 +897,33 @@ async function notifyOrder(order, type, req = null) {
   // Run Customer Email, Admin New-Order Email, and WhatsApp in parallel for minimal checkout latency
   const emailPromise = canSendEmail
     ? sendEmail(recipientEmail, subject, html)
-        .then(emailRes => { if (emailRes && !emailRes.skipped) order.notifications[`${type}EmailAt`] = Date.now(); })
-        .catch(e => { console.error(`[ENYTM EMAIL ${type}]`, e.message); })
+      .then(emailRes => { if (emailRes && !emailRes.skipped) order.notifications[`${type}EmailAt`] = Date.now(); })
+      .catch(e => { console.error(`[ENYTM EMAIL ${type}]`, e.message); })
     : Promise.resolve();
 
   const adminEmails = isPlaced ? getAdminNotificationEmails() : [];
   const adminEmailPromise = (isPlaced && adminEmails.length && !order.notifications.placedAdminEmailAt)
     ? (async () => {
-        const isCOD = order.paymentMethod === "cod";
-        const customer = order.customer || {};
-        const items = Array.isArray(order.items) ? order.items : [];
-        const addressLine = [
-          customer.address,
-          [customer.city, customer.state].filter(Boolean).join(", "),
-          customer.pincode ? `PIN ${customer.pincode}` : ""
-        ].filter(Boolean).join(" · ");
-        const itemLines = items.map(item => {
-          const unitPrice = Number(item.price || 0);
-          const qty = Number(item.qty || 1);
-          return `<tr>
+      const isCOD = order.paymentMethod === "cod";
+      const customer = order.customer || {};
+      const items = Array.isArray(order.items) ? order.items : [];
+      const addressLine = [
+        customer.address,
+        [customer.city, customer.state].filter(Boolean).join(", "),
+        customer.pincode ? `PIN ${customer.pincode}` : ""
+      ].filter(Boolean).join(" · ");
+      const itemLines = items.map(item => {
+        const unitPrice = Number(item.price || 0);
+        const qty = Number(item.qty || 1);
+        return `<tr>
             <td style="padding:8px;border-bottom:1px solid #262421;color:#f5f2ed;font-size:12.5px;">
               <b>${escapeHtml(item.name || "Item")}</b><br/>
               <span style="color:#a9a296;font-size:11px;">${item.colorName ? `${escapeHtml(item.colorName)} · ` : ""}Size: ${escapeHtml(item.size || "Std")} · Qty: ${qty}</span>
             </td>
             <td style="padding:8px;border-bottom:1px solid #262421;color:#e6c69c;font-size:12.5px;font-weight:700;text-align:right;white-space:nowrap;">₹${(unitPrice * qty).toLocaleString("en-IN")}</td>
           </tr>`;
-        }).join("");
-        const adminBodyHtml = `
+      }).join("");
+      const adminBodyHtml = `
           <div style="background:#181613;border:1px solid #352e24;border-radius:10px;padding:14px 16px;margin-bottom:14px;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
               <tr><td style="padding:3px 0;color:#a9a296;">Order Reference</td><td style="padding:3px 0;text-align:right;font-weight:800;color:#e6c69c;">${escapeHtml(orderRef)}</td></tr>
@@ -932,46 +940,46 @@ async function notifyOrder(order, type, req = null) {
             ${addressLine ? `Address: ${escapeHtml(addressLine)}` : ""}
           </div>
           ${itemLines ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:8px;"><tbody>${itemLines}</tbody></table>` : ""}`;
-        const adminHtml = renderEnytmEmail({
-          preheader: `New ${isCOD ? "COD" : "Paid"} order ${orderRef} — ₹${total.toLocaleString("en-IN")} from ${recipientName}.`,
-          badge: "NEW ORDER · ADMIN ALERT",
-          title: `New Order Received: ${orderRef}`,
-          subtitle: `${escapeHtml(recipientName)} · ₹${total.toLocaleString("en-IN")} (${isCOD ? "COD" : "Online"})`,
-          bodyHtml: adminBodyHtml,
-          ctaLabel: "OPEN ADMIN PANEL",
-          ctaUrl: `${appUrl.replace(/\/+$/, "")}/admin`,
-          footerNote: "Automated store order alert from ENYTM APPARELS.",
-          appUrl,
-        });
-        const adminSubject = `[NEW ORDER] ENYTM ${orderRef} — ₹${total.toLocaleString("en-IN")} (${isCOD ? "COD" : "PREPAID"})`;
-        const results = await Promise.allSettled(adminEmails.map(to => sendEmail(to, adminSubject, adminHtml)));
-        if (results.some(r => r.status === "fulfilled" && r.value?.sent)) {
-          order.notifications.placedAdminEmailAt = Date.now();
-        }
-      })().catch(e => { console.error("[ENYTM ADMIN EMAIL placed]", e.message); })
+      const adminHtml = renderEnytmEmail({
+        preheader: `New ${isCOD ? "COD" : "Paid"} order ${orderRef} — ₹${total.toLocaleString("en-IN")} from ${recipientName}.`,
+        badge: "NEW ORDER · ADMIN ALERT",
+        title: `New Order Received: ${orderRef}`,
+        subtitle: `${escapeHtml(recipientName)} · ₹${total.toLocaleString("en-IN")} (${isCOD ? "COD" : "Online"})`,
+        bodyHtml: adminBodyHtml,
+        ctaLabel: "OPEN ADMIN PANEL",
+        ctaUrl: `${appUrl.replace(/\/+$/, "")}/admin`,
+        footerNote: "Automated store order alert from ENYTM APPARELS.",
+        appUrl,
+      });
+      const adminSubject = `[NEW ORDER] ENYTM ${orderRef} — ₹${total.toLocaleString("en-IN")} (${isCOD ? "COD" : "PREPAID"})`;
+      const results = await Promise.allSettled(adminEmails.map(to => sendEmail(to, adminSubject, adminHtml)));
+      if (results.some(r => r.status === "fulfilled" && r.value?.sent)) {
+        order.notifications.placedAdminEmailAt = Date.now();
+      }
+    })().catch(e => { console.error("[ENYTM ADMIN EMAIL placed]", e.message); })
     : Promise.resolve();
 
   const waPromise = (canSendWhatsApp && !order.notifications[`${type}WhatsAppAt`])
     ? (async () => {
-        const templateName = isPlaced ? process.env.WHATSAPP_ORDER_PLACED_TEMPLATE : process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE;
-        const params = isPlaced
-          ? [recipientName, orderRef, `₹${total.toLocaleString("en-IN")} (${itemsBrief})`]
-          : [recipientName, orderRef];
-        let waRes = null;
-        if (templateName) {
-          try {
-            waRes = await sendWhatsAppTemplate(recipientPhone, templateName, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", params);
-          } catch (tplErr) {
-            console.error(`[ENYTM WHATSAPP TEMPLATE ${type}]`, tplErr.message);
-            waRes = await sendWhatsApp(recipientPhone, whatsappText);
-          }
-        } else {
+      const templateName = isPlaced ? process.env.WHATSAPP_ORDER_PLACED_TEMPLATE : process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE;
+      const params = isPlaced
+        ? [recipientName, orderRef, `₹${total.toLocaleString("en-IN")} (${itemsBrief})`]
+        : [recipientName, orderRef];
+      let waRes = null;
+      if (templateName) {
+        try {
+          waRes = await sendWhatsAppTemplate(recipientPhone, templateName, process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US", params);
+        } catch (tplErr) {
+          console.error(`[ENYTM WHATSAPP TEMPLATE ${type}]`, tplErr.message);
           waRes = await sendWhatsApp(recipientPhone, whatsappText);
         }
-        if (waRes && !waRes.skipped) {
-          order.notifications[`${type}WhatsAppAt`] = Date.now();
-        }
-      })().catch(e => { console.error(`[ENYTM WHATSAPP ${type}]`, e.message); })
+      } else {
+        waRes = await sendWhatsApp(recipientPhone, whatsappText);
+      }
+      if (waRes && !waRes.skipped) {
+        order.notifications[`${type}WhatsAppAt`] = Date.now();
+      }
+    })().catch(e => { console.error(`[ENYTM WHATSAPP ${type}]`, e.message); })
     : Promise.resolve();
 
   await Promise.allSettled([emailPromise, adminEmailPromise, waPromise]);
@@ -1172,7 +1180,7 @@ app.post("/api/webhooks/razorpay", express.raw({ type: "application/json" }), as
     const rpOrderEntity = event.payload?.order?.entity;
     const targetRpOrderId = payment?.order_id || rpOrderEntity?.id;
     if (targetRpOrderId && ["payment.captured", "payment.authorized", "order.paid"].includes(eventName)) {
-      try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
+      try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch { }
       const order = (db.data.orders || []).find(o =>
         o.razorpayOrderId === targetRpOrderId ||
         o.razorpayOrderIds?.advance === targetRpOrderId ||
@@ -1188,7 +1196,7 @@ app.post("/api/webhooks/razorpay", express.raw({ type: "application/json" }), as
           try {
             const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
             await razorpay.payments.capture(payment.id, payment.amount, payment.currency || "INR");
-          } catch {}
+          } catch { }
         }
         await finalizeVerifiedOrderPayment(order, {
           razorpay_payment_id: payId,
@@ -1207,78 +1215,108 @@ app.post("/api/webhooks/razorpay", express.raw({ type: "application/json" }), as
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-app.get("/api/products", async (req, res) => {
+let legacyBadgesCleared = false;
+async function clearLegacyProductBadgesOnce() {
+  if (legacyBadgesCleared) return;
+  legacyBadgesCleared = true;
   try {
-    await db.read("products");
+    const mongoDb = await db.connect();
+    await mongoDb.collection("products").updateMany(
+      {},
+      { $unset: { badge: "", "colorVariants.$[].badgeOverride": "" } }
+    );
   } catch (e) {
-    console.error("[MongoDB] Products read error:", e.message);
+    legacyBadgesCleared = false;
   }
-  res.setHeader("Cache-Control", "public, max-age=5, s-maxage=60, stale-while-revalidate=300");
-  
+}
+
+function stripProductStaticBadges(prod) {
+  if (!prod) return prod;
+  const cleaned = { ...prod };
+  delete cleaned.badge;
+  delete cleaned.liveBadge;
+  delete cleaned.liveStats;
+  if (Array.isArray(cleaned.colorVariants)) {
+    cleaned.colorVariants = cleaned.colorVariants.map(v => {
+      if (!v) return v;
+      const cv = { ...v };
+      delete cv.badgeOverride;
+      delete cv.liveBadge;
+      delete cv.liveStats;
+      return cv;
+    });
+  }
+  return cleaned;
+}
+
+async function getLiveEnrichedProducts(forceFresh = false) {
+  await clearLegacyProductBadgesOnce();
+  try {
+    await db.read(["products", "orders", "reviews", "wishlists", "carts"], forceFresh);
+  } catch (e) {
+    console.error("[MongoDB] Live catalog read error:", e.message);
+  }
   const rawProducts = db.data.products || [];
   const normalized = rawProducts.map(p => normalizeProduct(p));
+  return enrichProductsWithRealTimeBadges({
+    products: normalized,
+    orders: db.data.orders || [],
+    reviews: db.data.reviews || [],
+    wishlists: db.data.wishlists || [],
+    carts: db.data.carts || []
+  });
+}
+
+app.get("/api/products", async (req, res) => {
+  const enriched = await getLiveEnrichedProducts(false);
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
 
   // If client explicitly requests flattened variant cards for storefront catalog
   if (req.query.flatten === "true") {
-    return res.json(flattenProductsForStorefront(normalized));
+    return res.json(flattenProductsForStorefront(enriched));
   }
 
   // If raw parent products requested
-  res.json(normalized);
+  res.json(enriched);
 });
 
 app.get("/api/products/catalog", async (req, res) => {
-  try {
-    await db.read("products");
-  } catch (e) {
-    console.error("[MongoDB] Products read error:", e.message);
-  }
-  res.setHeader("Cache-Control", "public, max-age=5, s-maxage=60, stale-while-revalidate=300");
-  const rawProducts = db.data.products || [];
-  const normalized = rawProducts.map(p => normalizeProduct(p));
-  res.json(flattenProductsForStorefront(normalized));
+  const enriched = await getLiveEnrichedProducts(false);
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.json(flattenProductsForStorefront(enriched));
 });
 
 app.get("/api/products/:idOrSlug", async (req, res) => {
-  try {
-    await db.read("products");
-  } catch (e) {
-    console.error("[MongoDB] Products read error:", e.message);
-  }
+  const enriched = await getLiveEnrichedProducts(false);
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const param = String(req.params.idOrSlug).trim().toLowerCase();
-  const rawProducts = db.data.products || [];
-  const product = rawProducts.find(p => 
-    String(p.id) === param || 
-    String(p._id) === param || 
+  const product = enriched.find(p =>
+    String(p.id) === param ||
+    String(p._id) === param ||
     (p.slug && String(p.slug).toLowerCase() === param) ||
     slugify(p.name) === param
   );
   if (!product) return res.status(404).json({ message: "Product not found" });
-  res.json(normalizeProduct(product));
+  res.json(product);
 });
 
 app.get("/api/products/:idOrSlug/variants/:variantSlug", async (req, res) => {
-  try {
-    await db.read("products");
-  } catch (e) {
-    console.error("[MongoDB] Products read error:", e.message);
-  }
+  const enriched = await getLiveEnrichedProducts(false);
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   const param = String(req.params.idOrSlug).trim().toLowerCase();
   const varParam = String(req.params.variantSlug).trim().toLowerCase();
-  const rawProducts = db.data.products || [];
-  const product = rawProducts.find(p => 
-    String(p.id) === param || 
-    String(p._id) === param || 
+  const product = enriched.find(p =>
+    String(p.id) === param ||
+    String(p._id) === param ||
     (p.slug && String(p.slug).toLowerCase() === param) ||
     slugify(p.name) === param
   );
   if (!product) return res.status(404).json({ message: "Product not found" });
-  const normalized = normalizeProduct(product);
-  const variant = (normalized.colorVariants || []).find(v => 
-    String(v.id).toLowerCase() === varParam || 
+  const variant = (product.colorVariants || []).find(v =>
+    String(v.id).toLowerCase() === varParam ||
     String(v.slug).toLowerCase() === varParam
   );
-  res.json({ product: normalized, selectedVariant: variant || normalized.colorVariants[0] });
+  res.json({ product, selectedVariant: variant || product.colorVariants[0] });
 });
 app.get("/api/settings", async (req, res) => {
   try {
@@ -1292,7 +1330,7 @@ app.get("/api/settings", async (req, res) => {
 
 
 app.post("/api/auth/register/send-otp", async (req, res) => {
-  try { await db.read(["users", "pendingOtps"], true); } catch (e) {}
+  try { await db.read(["users", "pendingOtps"], true); } catch (e) { }
   if (!Array.isArray(db.data.users)) db.data.users = [];
   if (!Array.isArray(db.data.pendingOtps)) db.data.pendingOtps = [];
   const { name, email, phone, password } = req.body;
@@ -1407,7 +1445,7 @@ app.post("/api/auth/register/send-otp", async (req, res) => {
 });
 
 app.post("/api/auth/register/verify-otp", async (req, res) => {
-  try { await db.read(["users", "pendingOtps"], true); } catch (e) {}
+  try { await db.read(["users", "pendingOtps"], true); } catch (e) { }
   if (!Array.isArray(db.data.users)) db.data.users = [];
   if (!Array.isArray(db.data.pendingOtps)) db.data.pendingOtps = [];
   const {
@@ -1562,7 +1600,7 @@ app.post("/api/auth/register/verify-otp", async (req, res) => {
 
 
 app.post("/api/auth/password-reset/send-otp", async (req, res) => {
-  try { await db.read(["users", "passwordResetOtps"], true); } catch (e) {}
+  try { await db.read(["users", "passwordResetOtps"], true); } catch (e) { }
   if (!Array.isArray(db.data.users)) db.data.users = [];
   const email = String(req.body.email || "").trim().toLowerCase();
   if (!validEmail(email)) return res.status(400).json({ message: "Please enter a valid email address." });
@@ -1601,7 +1639,7 @@ app.post("/api/auth/password-reset/send-otp", async (req, res) => {
 });
 
 app.post("/api/auth/password-reset/confirm", async (req, res) => {
-  try { await db.read(["users", "passwordResetOtps"], true); } catch (e) {}
+  try { await db.read(["users", "passwordResetOtps"], true); } catch (e) { }
   if (!Array.isArray(db.data.users)) db.data.users = [];
   const { challengeId, otp, password } = req.body;
   if (String(password || "").length < 8) return res.status(400).json({ message: "Your new password must be at least 8 characters." });
@@ -1622,7 +1660,7 @@ app.post("/api/auth/password-reset/confirm", async (req, res) => {
 });
 
 app.post("/api/auth/login", async (req, res) => {
-  try { await db.read("users"); } catch (e) {}
+  try { await db.read("users"); } catch (e) { }
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password ?? "");
   const configuredAdminEmail = String(process.env.ADMIN_EMAIL || "admin@enytm.co.in").trim().toLowerCase();
@@ -1647,7 +1685,7 @@ app.post("/api/auth/login", async (req, res) => {
 
 app.post("/api/auth/google", async (req, res) => {
   try {
-    try { await db.read("users"); } catch (e) {}
+    try { await db.read("users"); } catch (e) { }
     const { credential, email: directEmail, name: directName, picture: directPicture, googleId: directGoogleId } = req.body || {};
     let email = directEmail;
     let name = directName;
@@ -1717,7 +1755,7 @@ app.post("/api/auth/google", async (req, res) => {
 });
 
 app.get("/api/auth/me", auth, async (req, res) => {
-  try { await db.read(["users"], true); } catch(e) {}
+  try { await db.read(["users"], true); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(401).json({ message: "User not found or session expired." });
   res.json(publicUser(user));
@@ -1783,7 +1821,7 @@ function upsertUserSavedAddress(user, rawAddr, { makeDefault = false } = {}) {
 }
 
 app.put("/api/auth/profile", auth, async (req, res) => {
-  try { await db.read("users"); } catch (e) {}
+  try { await db.read("users"); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   const { name, phone, whatsappOptIn, emailOptIn, address } = req.body;
@@ -1797,7 +1835,7 @@ app.put("/api/auth/profile", auth, async (req, res) => {
 });
 
 app.get("/api/auth/addresses", auth, async (req, res) => {
-  try { await db.read(["users"], true); } catch(e) {}
+  try { await db.read(["users"], true); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(401).json({ message: "User not found." });
   user.addresses ||= [];
@@ -1819,7 +1857,7 @@ app.get("/api/auth/addresses", auth, async (req, res) => {
 });
 
 app.post("/api/auth/addresses", auth, async (req, res) => {
-  try { await db.read("users", true); } catch (e) {}
+  try { await db.read("users", true); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   const saved = upsertUserSavedAddress(user, req.body || {}, { makeDefault: Boolean(req.body?.isDefault) });
@@ -1831,7 +1869,7 @@ app.post("/api/auth/addresses", auth, async (req, res) => {
 });
 
 app.put("/api/auth/addresses/:id", auth, async (req, res) => {
-  try { await db.read("users"); } catch (e) {}
+  try { await db.read("users"); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses ||= [];
@@ -1856,7 +1894,7 @@ app.put("/api/auth/addresses/:id", auth, async (req, res) => {
 });
 
 app.post("/api/auth/addresses/:id/default", auth, async (req, res) => {
-  try { await db.read("users"); } catch (e) {}
+  try { await db.read("users"); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses ||= [];
@@ -1869,7 +1907,7 @@ app.post("/api/auth/addresses/:id/default", auth, async (req, res) => {
 });
 
 app.delete("/api/auth/addresses/:id", auth, async (req, res) => {
-  try { await db.read("users"); } catch (e) {}
+  try { await db.read("users"); } catch (e) { }
   const user = findUserById(req.user.id, req.user.email);
   if (!user) return res.status(404).json({ message: "User not found." });
   user.addresses = (user.addresses || []).filter(a => a.id !== req.params.id);
@@ -1883,7 +1921,7 @@ app.delete("/api/auth/addresses/:id", auth, async (req, res) => {
 
 app.get("/api/cart", auth, async (req, res) => {
   try {
-    try { await db.read(["carts"]); } catch(e) {}
+    try { await db.read(["carts"]); } catch (e) { }
     const list = Array.isArray(db.data?.carts) ? db.data.carts : [];
     const record = list.find(c => c && String(c.userId) === String(req.user?.id));
     res.json({ items: Array.isArray(record?.items) ? record.items : [] });
@@ -1895,7 +1933,7 @@ app.get("/api/cart", auth, async (req, res) => {
 
 app.post("/api/cart/sync", auth, async (req, res) => {
   try {
-    try { await db.read("carts"); } catch (e) {}
+    try { await db.read("carts"); } catch (e) { }
     if (!Array.isArray(db.data.carts)) db.data.carts = [];
     const userId = String(req.user?.id || req.user?._id);
     const existing = db.data.carts.find(c => c && String(c.userId) === userId);
@@ -1912,7 +1950,7 @@ app.post("/api/cart/sync", auth, async (req, res) => {
 
 app.delete("/api/cart/:key", auth, async (req, res) => {
   try {
-    try { await db.read("carts"); } catch (e) {}
+    try { await db.read("carts"); } catch (e) { }
     if (!Array.isArray(db.data.carts)) db.data.carts = [];
     const userId = String(req.user?.id || req.user?._id);
     const existing = db.data.carts.find(c => c && String(c.userId) === userId);
@@ -1932,7 +1970,7 @@ app.delete("/api/cart/:key", auth, async (req, res) => {
 
 app.get("/api/wishlist", auth, async (req, res) => {
   try {
-    try { await db.read(["wishlists"]); } catch(e) {}
+    try { await db.read(["wishlists"]); } catch (e) { }
     const list = Array.isArray(db.data?.wishlists) ? db.data.wishlists : [];
     const record = list.find(c => c && String(c.userId) === String(req.user?.id));
     res.json({ items: Array.isArray(record?.items) ? record.items : [] });
@@ -1944,7 +1982,7 @@ app.get("/api/wishlist", auth, async (req, res) => {
 
 app.post("/api/wishlist/sync", auth, async (req, res) => {
   try {
-    try { await db.read("wishlists"); } catch (e) {}
+    try { await db.read("wishlists"); } catch (e) { }
     if (!Array.isArray(db.data.wishlists)) db.data.wishlists = [];
     const existing = db.data.wishlists.find(c => c && String(c.userId) === String(req.user?.id));
     const record = { userId: req.user.id, items: Array.isArray(req.body.items) ? req.body.items : [], updatedAt: Date.now(), remindedAt: existing?.remindedAt || null };
@@ -2021,7 +2059,8 @@ app.get("/api/pincode/city/:city", async (req, res) => {
 });
 
 app.post("/api/checkout/order", auth, async (req, res) => {
-  try { await db.read(["products", "coupons", "users", "orders"]); } catch (e) {}
+  const hasCoupon = Boolean(String(req.body?.couponCode || "").trim());
+  try { await db.read(["products", "coupons", "users", "orders"], hasCoupon); } catch (e) { }
   const items = req.body.items || [];
   const rawAddr = req.body.shippingAddress || {};
   const shippingAddress = {
@@ -2104,9 +2143,9 @@ app.post("/api/checkout/order", auth, async (req, res) => {
   if (!amount.total) return res.status(400).json({ message: "Invalid order amount." });
   let appliedCoupon = null;
   let couponDiscountVal = 0;
-  const couponCode = String(req.body?.couponCode || "").trim().toUpperCase();
+  const couponCode = String(req.body?.couponCode || "").trim().toUpperCase().replace(/\s+/g, "");
   if (couponCode) {
-    appliedCoupon = (db.data.coupons || []).find(c => String(c.code).toUpperCase() === couponCode);
+    appliedCoupon = (db.data.coupons || []).find(c => String(c.code || "").trim().toUpperCase().replace(/\s+/g, "") === couponCode);
     const couponItems = safeItems.map(i => {
       const product = db.data.products.find(p => p.id === i.productId);
       return { ...i, category: product?.category || "" };
@@ -2315,7 +2354,7 @@ function resolveSafeCallbackOrigin(rawOrigin, req) {
       ) {
         return u.origin;
       }
-    } catch {}
+    } catch { }
   }
   return resolveAppUrl(req);
 }
@@ -2487,7 +2526,7 @@ async function reconcileSingleOrderWithRazorpay(order, req = null) {
       const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
       if (okPay?.id) {
         if (okPay.status === "authorized" && okPay.amount) {
-          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch {}
+          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch { }
         }
         await finalizeVerifiedOrderPayment(order, {
           razorpay_payment_id: okPay.id,
@@ -2497,7 +2536,7 @@ async function reconcileSingleOrderWithRazorpay(order, req = null) {
         });
         return true;
       }
-    } catch {}
+    } catch { }
   }
   return false;
 }
@@ -2526,7 +2565,7 @@ async function reconcileRecentPendingRazorpayOrders(req = null, candidateList = 
 }
 
 app.post("/api/checkout/verify", async (req, res) => {
-  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch { }
   const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature, trackToken } = req.body || {};
   const authUserId = getAuthUserIdFromRequest(req);
   const tToken = String(trackToken || req.query?.t || "").trim();
@@ -2560,7 +2599,7 @@ app.all("/api/checkout/callback", async (req, res) => {
   const orderIdParam = String(req.query?.orderId || body.orderId || "").trim();
   const errorDesc = String(body["error[description]"] || body.error?.description || req.query?.error_description || "").trim();
 
-  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch { }
   const order = (db.data.orders || []).find(o =>
     (orderIdParam && String(o.id) === orderIdParam) ||
     (rpOrderId && (o.razorpayOrderId === rpOrderId || o.razorpayOrderIds?.full === rpOrderId || o.razorpayOrderIds?.balance === rpOrderId))
@@ -2598,12 +2637,12 @@ app.all("/api/checkout/callback", async (req, res) => {
         const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
         if (okPay?.id) {
           if (okPay.status === "authorized" && okPay.amount) {
-            try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch {}
+            try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch { }
           }
           verifiedPaymentId = okPay.id;
         }
       }
-    } catch {}
+    } catch { }
   }
 
   if (verifiedPaymentId) {
@@ -2634,7 +2673,7 @@ app.post("/api/checkout/reconcile", async (req, res) => {
     return res.status(401).json({ message: "Please login to continue." });
   }
 
-  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch {}
+  try { await db.read(["orders", "users", "products", "coupons", "carts"], true); } catch { }
   const order = (db.data.orders || []).find(o => {
     if (String(o.id) !== String(orderId) && String(o.receipt || "") !== String(orderId)) return false;
     if (hasTrackAuth && verifyOrderTrackToken(o.id, tToken)) return true;
@@ -2655,7 +2694,7 @@ app.post("/api/checkout/reconcile", async (req, res) => {
       const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
       if (okPay?.id) {
         if (okPay.status === "authorized" && okPay.amount) {
-          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch {}
+          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch { }
         }
         await finalizeVerifiedOrderPayment(order, { razorpay_payment_id: okPay.id, stage, authUserId: authUserId || order.userId, req });
         return res.json({ ok: true, paid: true, order });
@@ -2744,7 +2783,7 @@ app.get("/api/orders/:id", async (req, res) => {
     try {
       const payload = jwt.verify(bearerToken, process.env.JWT_SECRET || "dev-secret");
       authUserId = payload.id || payload._id || null;
-    } catch {}
+    } catch { }
   }
 
   const hasValidTrackToken = trackToken ? verifyOrderTrackToken(req.params.id, trackToken) : false;
@@ -2773,13 +2812,13 @@ app.get("/api/orders/:id", async (req, res) => {
 
 // Customer wallet. Credits are added only after Razorpay signature verification.
 app.get("/api/wallet", auth, async (req, res) => {
-  try { await db.read("users", true); } catch (e) {}
+  try { await db.read("users", true); } catch (e) { }
   const user = db.data.users.find(u => String(u.id) === String(req.user.id));
   if (!user) return res.status(404).json({ message: "User not found." });
   res.json({ balance: Number(user.walletBalance || 0), transactions: Array.isArray(user.walletTransactions) ? user.walletTransactions.slice().reverse() : [] });
 });
 app.post("/api/wallet/topup/order", auth, async (req, res) => {
-  try { await db.read(["walletTopups", "users"], true); } catch (e) {}
+  try { await db.read(["walletTopups", "users"], true); } catch (e) { }
   const amount = Number(req.body?.amount);
   if (!Number.isInteger(amount) || amount < 100 || amount > 50000) return res.status(400).json({ message: "Wallet top-up must be between ₹100 and ₹50,000." });
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.status(503).json({ message: "Razorpay is not configured." });
@@ -2794,7 +2833,7 @@ app.post("/api/wallet/topup/order", auth, async (req, res) => {
   } catch (e) { res.status(502).json({ message: e.message || "Could not create wallet top-up." }); }
 });
 app.post("/api/wallet/topup/verify", auth, async (req, res) => {
-  try { await db.read(["walletTopups", "users"], true); } catch (e) {}
+  try { await db.read(["walletTopups", "users"], true); } catch (e) { }
   const { topupId, razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body || {};
   const topup = (db.data.walletTopups || []).find(t => t.id === topupId && String(t.userId) === String(req.user.id));
   if (!topup) return res.status(404).json({ message: "Wallet top-up not found." });
@@ -2943,7 +2982,7 @@ async function processOrderRefund(order, user, refundTo = "original") {
     for (const payment of capturedPayments) {
       const targetPaise = Math.round(Number(payment.amount) * 100);
       let payInfo = null;
-      try { payInfo = await razorpay.payments.fetch(payment.id); } catch {}
+      try { payInfo = await razorpay.payments.fetch(payment.id); } catch { }
       const alreadyRefundedPaise = Number(payInfo?.amount_refunded || 0);
       const remainingPaise = Math.max(0, targetPaise - alreadyRefundedPaise);
       if (remainingPaise === 0 && alreadyRefundedPaise > 0) {
@@ -2953,7 +2992,7 @@ async function processOrderRefund(order, user, refundTo = "original") {
             if (rf.id && !refundIds.includes(rf.id)) refundIds.push(rf.id);
             if (rf.status && rf.status !== "processed") allProcessed = false;
           }
-        } catch {}
+        } catch { }
         continue;
       }
       const refund = await razorpay.payments.refund(payment.id, {
@@ -3107,7 +3146,7 @@ app.post("/api/reviews", auth, async (req, res) => {
   if (orderId) {
     verifiedOrder = (db.data.orders || []).find(
       o => (String(o.id) === String(orderId) || String(o.receipt) === String(orderId)) &&
-           String(o.userId) === String(req.user.id)
+        String(o.userId) === String(req.user.id)
     );
     if (verifiedOrder && (verifiedOrder.status === "delivered" || String(verifiedOrder.status).toLowerCase().includes("deliver"))) {
       isVerified = true;
@@ -3116,8 +3155,8 @@ app.post("/api/reviews", auth, async (req, res) => {
     // Check if logged-in user previously ordered and received this piece
     const customerDeliveredOrder = (db.data.orders || []).find(
       o => String(o.userId) === String(req.user.id) &&
-           (o.status === "delivered" || String(o.status).toLowerCase().includes("deliver")) &&
-           (o.items || []).some(i => String(i.productId) === String(productId) || String(i.id) === String(productId))
+        (o.status === "delivered" || String(o.status).toLowerCase().includes("deliver")) &&
+        (o.items || []).some(i => String(i.productId) === String(productId) || String(i.id) === String(productId))
     );
     if (customerDeliveredOrder) {
       verifiedOrder = customerDeliveredOrder;
@@ -3132,7 +3171,7 @@ app.post("/api/reviews", auth, async (req, res) => {
 
   const existingIdx = db.data.reviews.findIndex(
     r => String(r.userId) === String(req.user.id) &&
-         String(r.productId) === String(productId)
+      String(r.productId) === String(productId)
   );
 
   const displayName = String(userName || req.user.name || verifiedOrder?.customer?.name || "ENYTM Member").trim();
@@ -3339,10 +3378,10 @@ app.post("/api/custom-designs", async (req, res) => {
       customerNotes,
       customer: customer && typeof customer === "object"
         ? {
-            name: String(customer.name || "").trim(),
-            email: String(customer.email || "").trim().toLowerCase(),
-            phone: String(customer.phone || "").replace(/\D/g, "").slice(-10),
-          }
+          name: String(customer.name || "").trim(),
+          email: String(customer.email || "").trim().toLowerCase(),
+          phone: String(customer.phone || "").replace(/\D/g, "").slice(-10),
+        }
         : null,
       pricing: pricing || {
         basePricePerTee,
@@ -3386,7 +3425,7 @@ app.post("/api/custom-designs", async (req, res) => {
         appUrl,
       });
       const adminSubject = `[NEW CUSTOM DESIGN] ${customId} — ₹${calculatedTotal.toLocaleString("en-IN")}`;
-      const mailTask = Promise.allSettled(adminEmails.map(to => sendEmail(to, adminSubject, adminHtml))).catch(() => {});
+      const mailTask = Promise.allSettled(adminEmails.map(to => sendEmail(to, adminSubject, adminHtml))).catch(() => { });
       if (process.env.VERCEL) {
         await Promise.race([mailTask, new Promise(r => setTimeout(r, 1200))]);
       } else {
@@ -3537,11 +3576,11 @@ function buildCustomDesignEmailSpecsHtml(design, appUrl, includeMockups = true) 
   const toAbs = u => (!u ? "" : /^https?:\/\//i.test(u) ? u : `${appUrl}${u}`);
   const mockupLinks = includeMockups && design.mockupUrls
     ? [
-        ["Front View", toAbs(design.mockupUrls.front)],
-        ["Back View", toAbs(design.mockupUrls.back)],
-        ["Left Sleeve", toAbs(design.mockupUrls.left)],
-        ["Right Sleeve", toAbs(design.mockupUrls.right)]
-      ].filter(([, url]) => Boolean(url))
+      ["Front View", toAbs(design.mockupUrls.front)],
+      ["Back View", toAbs(design.mockupUrls.back)],
+      ["Left Sleeve", toAbs(design.mockupUrls.left)],
+      ["Right Sleeve", toAbs(design.mockupUrls.right)]
+    ].filter(([, url]) => Boolean(url))
     : [];
 
   return `
@@ -3846,10 +3885,9 @@ app.get("/api/admin/customers", adminAuth, async (req, res) => {
   res.json(db.data.users.filter(u => u.role !== "admin").map(publicUser).sort((a, b) => b.createdAt - a.createdAt));
 });
 app.get("/api/admin/products", adminAuth, async (req, res) => {
-  try { await db.read("products", true); } catch (e) { }
+  const enriched = await getLiveEnrichedProducts(true);
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  const raw = db.data.products || [];
-  res.json(raw.map(p => normalizeProduct(p)));
+  res.json(enriched);
 });
 
 app.post("/api/admin/upload-image", adminAuth, (req, res) => {
@@ -3889,8 +3927,8 @@ app.post("/api/admin/products", adminAuth, async (req, res) => {
     return res.status(409).json({ message: `A product with the name "${name}" already exists. Product names must be unique.` });
   }
 
-  // Normalize product and variants
-  const newProduct = normalizeProduct({
+  // Normalize product and variants (stripping any static/manual badges)
+  const newProduct = stripProductStaticBadges(normalizeProduct({
     ...req.body,
     id: Date.now(),
     name,
@@ -3900,7 +3938,7 @@ app.post("/api/admin/products", adminAuth, async (req, res) => {
     sizes: req.body.sizes || ["S", "M", "L", "XL", "XXL"],
     createdAt: Date.now(),
     updatedAt: Date.now()
-  });
+  }));
 
   // Validation per spec #10
   if (!newProduct.colorVariants || newProduct.colorVariants.length === 0) {
@@ -3910,7 +3948,14 @@ app.post("/api/admin/products", adminAuth, async (req, res) => {
   await col.insertOne(newProduct);
   delete db.cacheTimestamps["products"];
   if (Array.isArray(db.data.products)) db.data.products.push(newProduct);
-  res.json(newProduct);
+  const [enrichedNew] = enrichProductsWithRealTimeBadges({
+    products: [normalizeProduct(newProduct)],
+    orders: db.data.orders || [],
+    reviews: db.data.reviews || [],
+    wishlists: db.data.wishlists || [],
+    carts: db.data.carts || []
+  });
+  res.json(enrichedNew || newProduct);
 });
 app.put("/api/admin/products/:id", adminAuth, async (req, res) => {
   const rawId = req.params.id;
@@ -3934,14 +3979,14 @@ app.put("/api/admin/products/:id", adminAuth, async (req, res) => {
     return res.status(409).json({ message: `A product with the name "${name}" already exists. Product names must be unique.` });
   }
   const { _id, ...cleanUpdate } = req.body;
-  const updated = normalizeProduct({
+  const updated = stripProductStaticBadges(normalizeProduct({
     ...existing,
     ...cleanUpdate,
     id: existing.id || targetId,
     name,
     slug: cleanUpdate.slug || existing.slug || slugify(name),
     updatedAt: Date.now()
-  });
+  }));
 
   delete updated._id;
   await col.replaceOne(filter, updated);
@@ -3950,7 +3995,9 @@ app.put("/api/admin/products/:id", adminAuth, async (req, res) => {
     const idx = db.data.products.findIndex(x => String(x.id) === String(rawId) || String(x._id) === String(rawId));
     if (idx >= 0) db.data.products[idx] = updated;
   }
-  res.json(updated);
+  const enrichedAll = await getLiveEnrichedProducts(false);
+  const enrichedUpdated = enrichedAll.find(x => String(x.id) === String(updated.id));
+  res.json(enrichedUpdated || updated);
 });
 app.delete("/api/admin/products/:id", adminAuth, async (req, res) => {
   const rawId = req.params.id;
@@ -3964,11 +4011,29 @@ app.delete("/api/admin/products/:id", adminAuth, async (req, res) => {
   delete db.cacheTimestamps["products"];
   res.json({ ok: true });
 });
+function couponMatchesCategory(couponCategories = [], itemCategory = "") {
+  const itemCat = String(itemCategory || "").trim().toLowerCase();
+  if (!itemCat) return false;
+  return couponCategories.some(c => {
+    const target = String(c || "").trim().toLowerCase();
+    return target && (target === itemCat || itemCat.includes(target) || target.includes(itemCat));
+  });
+}
+
+function couponMatchesProduct(couponProductIds = [], item = {}) {
+  const itemIds = [item.parentId, item.productId, item.id]
+    .filter(v => v !== undefined && v !== null && v !== "")
+    .map(v => String(v));
+  return couponProductIds.some(pid => itemIds.includes(String(pid)));
+}
+
 function couponDiscount(coupon, subtotal, items) {
-  const eligible = !coupon.productIds?.length && !coupon.categories?.length
+  const hasPidFilter = Array.isArray(coupon.productIds) && coupon.productIds.length > 0;
+  const hasCatFilter = Array.isArray(coupon.categories) && coupon.categories.length > 0;
+  const eligible = !hasPidFilter && !hasCatFilter
     ? subtotal
-    : items.filter(i => (!coupon.productIds?.length || coupon.productIds.includes(Number(i.productId))) &&
-      (!coupon.categories?.length || coupon.categories.includes(String(i.category || ""))))
+    : items.filter(i => (!hasPidFilter || couponMatchesProduct(coupon.productIds, i)) &&
+      (!hasCatFilter || couponMatchesCategory(coupon.categories, i.category)))
       .reduce((sum, i) => sum + Number(i.price || 0) * Number(i.qty || 0), 0);
   if (eligible <= 0) return 0;
   let discount = coupon.discountType === "fixed"
@@ -3985,71 +4050,97 @@ function getCouponError(coupon, subtotal, items, userId) {
   if (coupon.expiresAt && now > new Date(coupon.expiresAt).getTime()) return "This coupon has expired.";
   if (subtotal < Number(coupon.minOrderValue || 0)) return `Minimum order value for this coupon is ₹${Number(coupon.minOrderValue || 0).toLocaleString("en-IN")}.`;
   if (Number(coupon.usageLimit || 0) > 0 && Number(coupon.usageCount || 0) >= Number(coupon.usageLimit)) return "This coupon has reached its usage limit.";
-  const userUses = Number(coupon.userUsage?.[userId] || 0);
-  if (Number(coupon.perCustomerLimit || 0) > 0 && userUses >= Number(coupon.perCustomerLimit)) return "You have reached the usage limit for this coupon.";
-  if (coupon.productIds?.length && !items.some(i => coupon.productIds.includes(Number(i.productId)))) return "This coupon does not apply to these products.";
-  if (coupon.categories?.length && !items.some(i => coupon.categories.includes(String(i.category || "")))) return "This coupon does not apply to these categories.";
+  if (userId) {
+    const userUses = Number(coupon.userUsage?.[String(userId)] ?? coupon.userUsage?.[userId] ?? 0);
+    if (Number(coupon.perCustomerLimit || 0) > 0 && userUses >= Number(coupon.perCustomerLimit)) return "You have reached the usage limit for this coupon.";
+  }
+  if (coupon.productIds?.length && !items.some(i => couponMatchesProduct(coupon.productIds, i))) return "This coupon does not apply to these products.";
+  if (coupon.categories?.length && !items.some(i => couponMatchesCategory(coupon.categories, i.category))) return "This coupon does not apply to these categories.";
   return "";
 }
-app.post("/api/coupons/validate", auth, async (req, res) => {
-  try { await db.read(["coupons", "products"]); } catch (e) {}
-  const code = String(req.body?.code || "").trim().toUpperCase();
+app.post("/api/coupons/validate", async (req, res) => {
+  try { await db.read(["coupons", "products"], true); } catch (e) { }
+  const authUserId = getAuthUserIdFromRequest(req);
+  const code = String(req.body?.code || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!code) return res.status(400).json({ message: "Please enter a coupon code." });
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
-  const subtotal = items.reduce((sum, i) => sum + Number(i.price || 0) * Number(i.qty || 0), 0);
-  const coupon = db.data.coupons.find(c => String(c.code).toUpperCase() === code);
-  const error = getCouponError(coupon, subtotal, items.map(i => {
-    const product = db.data.products.find(p => p.id === Number(i.id || i.productId));
-    return { ...i, productId: Number(i.id || i.productId), category: product?.category || i.category };
-  }), req.user.id);
-  if (error) return res.status(400).json({ message: error });
+  if (!items.length) return res.status(400).json({ message: "Your bag is empty." });
+
   const normalizedItems = items.map(i => {
-    const product = db.data.products.find(p => p.id === Number(i.id || i.productId));
-    return { ...i, productId: Number(i.id || i.productId), category: product?.category || i.category };
+    const rawPid = i.parentId ?? i.productId ?? i.id;
+    const product = (db.data.products || []).find(p => String(p.id) === String(rawPid));
+    const unitPrice = Number(i.price) > 0 ? Number(i.price) : Number(product?.price || 0);
+    return {
+      ...i,
+      productId: product?.id ?? rawPid,
+      parentId: product?.id ?? i.parentId ?? rawPid,
+      price: unitPrice,
+      qty: Math.max(1, Number(i.qty || 1)),
+      category: product?.category || i.category || ""
+    };
   });
+  const subtotal = normalizedItems.reduce((sum, i) => sum + Number(i.price || 0) * Number(i.qty || 0), 0);
+  const coupon = (db.data.coupons || []).find(c => String(c.code || "").trim().toUpperCase().replace(/\s+/g, "") === code);
+  const error = getCouponError(coupon, subtotal, normalizedItems, authUserId);
+  if (error) return res.status(400).json({ message: error });
   const discount = couponDiscount(coupon, subtotal, normalizedItems);
   if (!discount) return res.status(400).json({ message: "This coupon does not apply to the current order." });
   res.json({ code: coupon.code, discount, discountType: coupon.discountType, discountValue: coupon.discountValue, message: "Coupon applied successfully." });
 });
 app.get("/api/admin/coupons", adminAuth, async (req, res) => {
-  try { await db.read("coupons"); } catch (e) {}
+  try { await db.read("coupons", true); } catch (e) { }
   res.json(db.data.coupons || []);
 });
 app.post("/api/admin/coupons", adminAuth, async (req, res) => {
-  try { await db.read("coupons"); } catch (e) {}
+  try { await db.read("coupons", true); } catch (e) { }
   const code = String(req.body?.code || "").trim().toUpperCase().replace(/\s+/g, "");
   const discountType = req.body?.discountType === "fixed" ? "fixed" : "percentage";
   const discountValue = Number(req.body?.discountValue);
   if (!/^[A-Z0-9_-]{3,30}$/.test(code)) return res.status(400).json({ message: "Coupon code must be 3–30 letters, numbers, hyphens or underscores." });
-  if ((db.data.coupons || []).some(c => String(c.code).toUpperCase() === code && c.id !== req.body.id)) return res.status(409).json({ message: "That coupon code already exists." });
+  if ((db.data.coupons || []).some(c => String(c.code || "").trim().toUpperCase() === code && String(c.id) !== String(req.body.id || ""))) return res.status(409).json({ message: "That coupon code already exists." });
   if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === "percentage" && discountValue > 100)) return res.status(400).json({ message: "Enter a valid discount value." });
+  const rawPerCust = req.body?.perCustomerLimit;
+  const perCustomerLimit = (rawPerCust === "" || rawPerCust === undefined || rawPerCust === null)
+    ? 1
+    : Math.max(0, Number(rawPerCust) || 0);
   const coupon = {
     id: req.body.id || crypto.randomUUID(), code, title: String(req.body.title || "").trim(),
-    discountType, discountValue, maxDiscount: Number(req.body.maxDiscount || 0),
-    minOrderValue: Number(req.body.minOrderValue || 0), usageLimit: Number(req.body.usageLimit || 0),
-    perCustomerLimit: Number(req.body.perCustomerLimit || 1),
+    discountType, discountValue, maxDiscount: Math.max(0, Number(req.body.maxDiscount || 0)),
+    minOrderValue: Math.max(0, Number(req.body.minOrderValue || 0)), usageLimit: Math.max(0, Number(req.body.usageLimit || 0)),
+    perCustomerLimit,
     startsAt: req.body.startsAt || "", expiresAt: req.body.expiresAt || "",
     categories: Array.isArray(req.body.categories) ? req.body.categories : [],
-    productIds: Array.isArray(req.body.productIds) ? req.body.productIds.map(Number) : [],
+    productIds: Array.isArray(req.body.productIds) ? req.body.productIds.map(Number).filter(n => !isNaN(n)) : [],
     active: req.body.active !== false, usageCount: Number(req.body.usageCount || 0), userUsage: req.body.userUsage || {},
-    createdAt: req.body.createdAt || Date.now()
+    createdAt: req.body.createdAt || Date.now(),
+    updatedAt: Date.now()
   };
   if (!Array.isArray(db.data.coupons)) db.data.coupons = [];
-  const index = db.data.coupons.findIndex(c => c.id === coupon.id);
-  if (index >= 0) db.data.coupons[index] = { ...db.data.coupons[index], ...coupon };
-  else db.data.coupons.push(coupon);
-  await db.write("coupons"); res.json(coupon);
+  const index = db.data.coupons.findIndex(c => String(c.id) === String(coupon.id));
+  const saved = index >= 0 ? { ...db.data.coupons[index], ...coupon } : coupon;
+  if (index >= 0) db.data.coupons[index] = saved;
+  else db.data.coupons.push(saved);
+  await db.saveDoc("coupons", saved);
+  delete db.cacheTimestamps["coupons"];
+  res.json(saved);
 });
 app.delete("/api/admin/coupons/:id", adminAuth, async (req, res) => {
-  try { await db.read("coupons"); } catch (e) {}
-  db.data.coupons = (db.data.coupons || []).filter(c => c.id !== req.params.id);
-  await db.write("coupons"); res.json({ ok: true });
+  try { await db.read("coupons", true); } catch (e) { }
+  const targetId = String(req.params.id || "");
+  db.data.coupons = (db.data.coupons || []).filter(c => String(c.id) !== targetId);
+  try {
+    const col = (await db.connect()).collection("coupons");
+    await col.deleteOne({ $or: [{ id: targetId }, { _id: targetId }] });
+  } catch (e) { }
+  delete db.cacheTimestamps["coupons"];
+  res.json({ ok: true });
 });
 app.get("/api/admin/settings", adminAuth, async (req, res) => {
-  try { await db.read("settings"); } catch (e) {}
+  try { await db.read("settings"); } catch (e) { }
   res.json(db.data.settings);
 });
 app.put("/api/admin/settings", adminAuth, async (req, res) => {
-  try { await db.read("settings"); } catch (e) {}
+  try { await db.read("settings"); } catch (e) { }
   db.data.settings = { ...db.data.settings, ...req.body };
   await db.write("settings");
   res.json(db.data.settings);
@@ -4064,8 +4155,70 @@ app.get("/api/admin/integrations", adminAuth, (req, res) => res.json({
   whatsappTemplates: Boolean(process.env.WHATSAPP_ORDER_PLACED_TEMPLATE && process.env.WHATSAPP_ORDER_DELIVERED_TEMPLATE)
 }));
 
+function resolveIndianGstFiscalYear(ts) {
+  const d = new Date(Number(ts || Date.now()));
+  const ist = new Date(d.getTime() + 330 * 60 * 1000);
+  const year = ist.getUTCFullYear();
+  const month = ist.getUTCMonth() + 1;
+  const startYear = month >= 4 ? year : year - 1;
+  const endShort = String((startYear + 1) % 100).padStart(2, "0");
+  return `${startYear}-${endShort}`;
+}
+
+function assignSequentialInvoiceNumber(order, allOrders = []) {
+  if (order?.invoiceNumber && String(order.invoiceNumber).trim()) {
+    return String(order.invoiceNumber).trim();
+  }
+  const fy = resolveIndianGstFiscalYear(order?.createdAt || Date.now());
+  const prefix = `ENYTM/${fy}/`;
+  let maxSeq = 0;
+  for (const o of allOrders) {
+    const inv = String(o?.invoiceNumber || "").trim();
+    if (inv.startsWith(prefix)) {
+      const n = parseInt(inv.slice(prefix.length), 10);
+      if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(4, "0")}`;
+}
+
+app.post("/api/admin/orders/:id/invoice", adminAuth, async (req, res) => {
+  try { await db.read(["orders", "products"], true); } catch (e) { }
+  const rawId = String(req.params.id || "");
+  const order = (db.data.orders || []).find(o => String(o.id) === rawId || String(o.receipt || "") === rawId);
+  if (!order) return res.status(404).json({ message: "Order not found." });
+
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const nextInvoiceNumber = body.invoiceNumber !== undefined && String(body.invoiceNumber).trim()
+    ? String(body.invoiceNumber).trim()
+    : assignSequentialInvoiceNumber(order, db.data.orders || []);
+
+  const prevMeta = order.invoiceMeta && typeof order.invoiceMeta === "object" ? order.invoiceMeta : {};
+  const nextInvoiceDate = body.invoiceDate !== undefined
+    ? String(body.invoiceDate || "").trim()
+    : (order.invoiceDate || new Date(order.createdAt || Date.now()).toISOString().slice(0, 10));
+
+  order.invoiceNumber = nextInvoiceNumber;
+  order.invoiceDate = nextInvoiceDate;
+  order.invoiceGeneratedAt = order.invoiceGeneratedAt || Date.now();
+  order.invoiceMeta = {
+    ...prevMeta,
+    ...(body.customerGstin !== undefined ? { customerGstin: String(body.customerGstin || "").trim().toUpperCase() } : {}),
+    ...(body.gstRateMode !== undefined ? { gstRateMode: String(body.gstRateMode || "auto") } : {}),
+    ...(body.hsnOverride !== undefined ? { hsnOverride: String(body.hsnOverride || "").trim() } : {}),
+    ...(body.supplyTypeOverride !== undefined ? { supplyTypeOverride: String(body.supplyTypeOverride || "auto") } : {}),
+    ...(body.reverseCharge !== undefined ? { reverseCharge: body.reverseCharge === true || body.reverseCharge === "YES" ? "YES" : "NO" } : {}),
+    ...(body.deliveryAddressOverride !== undefined ? { deliveryAddressOverride: String(body.deliveryAddressOverride || "").trim() } : {}),
+    ...(body.placeOfSupplyOverride !== undefined ? { placeOfSupplyOverride: String(body.placeOfSupplyOverride || "").trim() } : {})
+  };
+  order.updatedAt = Date.now();
+
+  await db.saveDoc("orders", order);
+  res.json({ order: enrichOrderImages(order) });
+});
+
 app.put("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
-  try { await db.read(["orders", "users"], true); } catch (e) {}
+  try { await db.read(["orders", "users"], true); } catch (e) { }
   const order = db.data.orders.find(o => String(o.id) === String(req.params.id));
   if (!order) return res.status(404).json({ message: "Order not found." });
   const allowed = ["payment_pending", "confirmed", "processing", "packed", "shipped", "out_for_delivery", "delivered"];

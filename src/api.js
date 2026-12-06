@@ -32,7 +32,7 @@ export async function api(path, options = {}) {
   const method = String(options.method || "GET").toUpperCase();
   const isCacheablePublicGet =
     method === "GET" &&
-    (path === "/products" || path.startsWith("/products?") || path === "/products/catalog" || path === "/settings");
+    path === "/settings";
 
   const endpoint = `${API_BASE}/api${path.startsWith("/") ? path : `/${path}`}`;
   const response = await fetch(endpoint, {

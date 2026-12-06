@@ -53,9 +53,13 @@ export function CartProvider({children}) {
     const serialized = JSON.stringify(items);
     if (serialized === lastSyncedCartJson.current) return;
     lastSyncedCartJson.current = serialized;
-    api("/cart/sync", { method: "POST", body: JSON.stringify({ items }) }).catch(() => {
-      if (lastSyncedCartJson.current === serialized) lastSyncedCartJson.current = null;
-    });
+    api("/cart/sync", { method: "POST", body: JSON.stringify({ items }) })
+      .then(() => {
+        window.dispatchEvent(new Event("enytm:catalog_refresh"));
+      })
+      .catch(() => {
+        if (lastSyncedCartJson.current === serialized) lastSyncedCartJson.current = null;
+      });
   }, []);
 
   const syncWishlistToServer = useCallback((items) => {
@@ -64,9 +68,13 @@ export function CartProvider({children}) {
     const serialized = JSON.stringify(items);
     if (serialized === lastSyncedWishlistJson.current) return;
     lastSyncedWishlistJson.current = serialized;
-    api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items }) }).catch(() => {
-      if (lastSyncedWishlistJson.current === serialized) lastSyncedWishlistJson.current = null;
-    });
+    api("/wishlist/sync", { method: "POST", body: JSON.stringify({ items }) })
+      .then(() => {
+        window.dispatchEvent(new Event("enytm:catalog_refresh"));
+      })
+      .catch(() => {
+        if (lastSyncedWishlistJson.current === serialized) lastSyncedWishlistJson.current = null;
+      });
   }, []);
 
   const [cart, setCart] = useState(() => {

@@ -39,6 +39,8 @@ export function normalizeProduct(product) {
   p.sizes = baseSizes;
   p.price = Number(p.price || 0);
   p.oldPrice = Number(p.oldPrice || 0);
+  // Strip any legacy static manual badge; only real-time liveBadge is kept
+  p.badge = p.liveBadge || null;
 
   // If product already has valid colorVariants array with at least 1 variant
   if (Array.isArray(p.colorVariants) && p.colorVariants.length > 0) {
@@ -107,7 +109,9 @@ export function normalizeProduct(product) {
         priceOverride: v.priceOverride ? Number(v.priceOverride) : null,
         mrpOverride: v.mrpOverride ? Number(v.mrpOverride) : null,
         titleOverride: v.titleOverride || null,
-        badgeOverride: v.badgeOverride ? String(v.badgeOverride).trim() : null,
+        badgeOverride: null,
+        liveBadge: v.liveBadge || null,
+        liveStats: v.liveStats || null,
         primaryImage: vPrimaryImage,
         image: vPrimaryImage,
         images: vImages.length ? vImages : [vPrimaryImage],
@@ -239,7 +243,8 @@ export function flattenProductsForStorefront(products = []) {
       colorHex: v.colorHex,
       slug: v.slug,
       primaryImage: v.primaryImage,
-      badgeOverride: v.badgeOverride ? String(v.badgeOverride).trim() : null,
+      liveBadge: v.liveBadge || null,
+      liveStats: v.liveStats || null,
       isDefault: Boolean(v.isDefault)
     }));
 
@@ -247,7 +252,7 @@ export function flattenProductsForStorefront(products = []) {
       const effectivePrice = v.priceOverride ? Number(v.priceOverride) : p.price;
       const effectiveMrp = v.mrpOverride ? Number(v.mrpOverride) : p.oldPrice;
       const title = v.titleOverride || (activeVariants.length > 1 ? `${p.name} — ${v.colorName}` : p.name);
-      const effectiveBadge = v.badgeOverride ? String(v.badgeOverride).trim() : p.badge;
+      const effectiveBadge = v.liveBadge || p.liveBadge || null;
 
       cards.push({
         // Card identifiers
@@ -267,7 +272,10 @@ export function flattenProductsForStorefront(products = []) {
         colorFamily: v.colorFamily || v.colorName,
         category: p.category,
         badge: effectiveBadge,
-        parentBadge: p.badge,
+        liveBadge: effectiveBadge,
+        parentBadge: p.liveBadge || null,
+        liveStats: v.liveStats || p.liveStats || null,
+        parentLiveStats: p.liveStats || null,
         description: p.description,
 
         // Media

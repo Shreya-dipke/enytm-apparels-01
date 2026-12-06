@@ -85,11 +85,15 @@ import "./customize-studio.css";
 import "./checkout-enhancements.css";
 import { getDynamicGarmentImage } from "./utils/garmentColorEngine";
 import AdminColorVariants from "./components/AdminColorVariants";
+import AdminTaxInvoiceModal from "./components/AdminTaxInvoiceModal";
 import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify, DEFAULT_SIZES, POLO_SIZES, isPoloProduct } from "./utils/variantHelpers";
+
+const PRODUCTS_CACHE_KEY = "enytm_products_cache_v2";
+try { localStorage.removeItem("enytm_products_cache"); } catch (e) { }
 
 let globalProductsCache = (() => {
   try {
-    const saved = localStorage.getItem("enytm_products_cache");
+    const saved = localStorage.getItem(PRODUCTS_CACHE_KEY);
     return saved ? JSON.parse(saved) : null;
   } catch (e) {
     return null;
@@ -102,33 +106,57 @@ function useProducts() {
 
   useEffect(() => {
     let active = true;
-    api("/products")
-      .then(data => {
-        const rawList = Array.isArray(data)
-          ? data
-          : (data && Array.isArray(data.products) ? data.products : []);
-        const seen = new Set();
-        const list = [];
-        for (const item of rawList) {
-          const id = item?.id !== undefined && item?.id !== null ? String(item.id) : (item?._id ? String(item._id) : null);
-          if (item && id && !seen.has(id)) {
-            seen.add(id);
-            list.push({ ...item, id: item.id ?? id });
+
+    const loadProducts = (fresh = false) => {
+      api(fresh ? "/products?fresh=1" : "/products")
+        .then(data => {
+          const rawList = Array.isArray(data)
+            ? data
+            : (data && Array.isArray(data.products) ? data.products : []);
+          const seen = new Set();
+          const list = [];
+          for (const item of rawList) {
+            const id = item?.id !== undefined && item?.id !== null ? String(item.id) : (item?._id ? String(item._id) : null);
+            if (item && id && !seen.has(id)) {
+              seen.add(id);
+              list.push({ ...item, id: item.id ?? id });
+            }
           }
-        }
-        globalProductsCache = list;
-        try {
-          localStorage.setItem("enytm_products_cache", JSON.stringify(list));
-        } catch (e) { }
-        if (active) {
-          setP(list);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
+          globalProductsCache = list;
+          try {
+            localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(list));
+          } catch (e) { }
+          if (active) {
+            setP(list);
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          if (active) setLoading(false);
+        });
+    };
+
+    loadProducts(false);
+
+    const onRefresh = () => loadProducts(true);
+    const onFocus = () => {
+      if (document.visibilityState === "visible") loadProducts(false);
+    };
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadProducts(false);
+    }, 30000);
+
+    window.addEventListener("enytm:catalog_refresh", onRefresh);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("enytm:catalog_refresh", onRefresh);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
   }, []);
 
   const result = Array.isArray(p) ? [...p] : [];
@@ -528,7 +556,18 @@ const isBestSellerBadge = b => {
   const s = normalizeBadgeLabel(b).replace(/[^A-Z0-9]/g, "");
   return s === "BESTSELLER" || s === "BESTSELLERS";
 };
-const formatBadgeDisplay = b => (isBestSellerBadge(b) ? "BEST SELLER" : (normalizeBadgeLabel(b) || "NEW"));
+const formatBadgeDisplay = b => (isBestSellerBadge(b) ? "BEST SELLER" : normalizeBadgeLabel(b));
+const getBadgeToneClass = b => {
+  const n = normalizeBadgeLabel(b);
+  if (!n) return "";
+  if (isBestSellerBadge(n)) return "is-bestseller";
+  if (n.includes("TRENDING")) return "is-trending";
+  if (n.includes("TOP RATED")) return "is-toprated";
+  if (n.includes("LOVED") || n.includes("PICK")) return "is-loved";
+  if (n.includes("LOW STOCK")) return "is-lowstock";
+  if (n.includes("NEW")) return "is-newdrop";
+  return "";
+};
 
 function ProductCard({ product }) {
   const { addToCart, wishlist, toggleWishlist } = useCart();
@@ -554,7 +593,9 @@ function ProductCard({ product }) {
         sizes: v.sizes,
         sizeStock: v.sizeStock,
         sizeEnabled: v.sizeEnabled,
-        stock: v.stock
+        stock: v.stock,
+        liveBadge: v.liveBadge || null,
+        liveStats: v.liveStats || null
       }));
     }
     return [];
@@ -602,7 +643,8 @@ function ProductCard({ product }) {
   const displayTitle = currentVariant?.colorName && swatches.length > 1
     ? `${product.baseName || product.name.split(" — ")[0]} — ${currentVariant.colorName}`
     : product.name;
-  const currentBadge = (fullVariant?.badgeOverride || currentVariant?.badgeOverride || product.parentBadge || product.badge || "").trim();
+  const currentBadge = (fullVariant?.liveBadge || currentVariant?.liveBadge || product.liveBadge || product.badge || "").trim();
+  const currentStats = fullVariant?.liveStats || currentVariant?.liveStats || product.liveStats || null;
 
   const add = (e) => {
     if (e) {
@@ -635,13 +677,13 @@ function ProductCard({ product }) {
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="product-image">
-        {!isComingSoon ? (
-          <span className={`product-badge ${isBestSellerBadge(currentBadge) ? "is-bestseller" : ""}`}>
-            {currentBadge ? formatBadgeDisplay(currentBadge) : "NEW"}
-          </span>
-        ) : (
+        {isComingSoon ? (
           <span className="product-stock-badge coming-soon">COMING SOON</span>
-        )}
+        ) : currentBadge ? (
+          <span className={`product-badge ${getBadgeToneClass(currentBadge)}`}>
+            {formatBadgeDisplay(currentBadge)}
+          </span>
+        ) : null}
         {outOfStock && !isComingSoon && (
           <span className="product-stock-badge out" style={{ top: 44, left: 12 }}>OUT OF STOCK</span>
         )}
@@ -739,6 +781,23 @@ function ProductCard({ product }) {
             </span>
           )}
         </div>
+
+        {!isComingSoon && currentStats && (currentStats.unitsSold > 0 || currentStats.reviewCount > 0 || currentStats.activeCartCount > 0) && (
+          <div className="product-live-stats-row">
+            {currentStats.unitsSold > 0 && (
+              <span>{currentStats.unitsSold} bought</span>
+            )}
+            {currentStats.uniqueCustomers > 0 && (
+              <span>{currentStats.uniqueCustomers} {currentStats.uniqueCustomers === 1 ? "buyer" : "buyers"}</span>
+            )}
+            {currentStats.reviewCount > 0 && (
+              <span>★ {currentStats.avgRating} ({currentStats.reviewCount})</span>
+            )}
+            {currentStats.unitsSold === 0 && currentStats.activeCartCount > 0 && (
+              <span>{currentStats.activeCartCount} in {currentStats.activeCartCount === 1 ? "bag" : "bags"}</span>
+            )}
+          </div>
+        )}
 
         {!isComingSoon && (
           <button
@@ -1224,9 +1283,21 @@ function Home() {
 
   const filteredProducts = useMemo(() => {
     let list = [...flattenedCatalog];
-    if (activeTab === "new") list = list.filter(p => normalizeBadgeLabel(p.badge) === "NEW" || p.id === 1 || p.id === 7);
-    else if (activeTab === "bestsellers") list = list.filter(p => isBestSellerBadge(p.badge) || normalizeBadgeLabel(p.badge) === "SIGNATURE" || p.id === 2 || p.id === 3);
-    else if (activeTab === "heavyweight") list = list.filter(p => (p.fabric && p.fabric.includes("French Terry")) || p.category === "Lowers" || p.category === "Hoodies");
+    const nowMs = Date.now();
+    const newDropWindowMs = 14 * 24 * 60 * 60 * 1000;
+    if (activeTab === "new") {
+      list = list.filter(p =>
+        normalizeBadgeLabel(p.badge) === "NEW DROP" ||
+        normalizeBadgeLabel(p.badge) === "NEW" ||
+        (Number(p.createdAt || 0) > 0 && (nowMs - Number(p.createdAt)) <= newDropWindowMs)
+      );
+    } else if (activeTab === "bestsellers") {
+      list = list
+        .filter(p => isBestSellerBadge(p.badge) || Number(p.liveStats?.unitsSold || 0) > 0)
+        .sort((x, y) => Number(y.liveStats?.unitsSold || 0) - Number(x.liveStats?.unitsSold || 0));
+    } else if (activeTab === "heavyweight") {
+      list = list.filter(p => (p.fabric && p.fabric.includes("French Terry")) || p.category === "Lowers" || p.category === "Hoodies");
+    }
 
     if (storefrontCategoryKey(category) !== "all") {
       list = list.filter(p => storefrontCategoryKey(p.category) === storefrontCategoryKey(category));
@@ -1244,10 +1315,12 @@ function Home() {
       list.sort((x, y) => Number(x.price) - Number(y.price));
     } else if (sort === "high") {
       list.sort((x, y) => Number(y.price) - Number(x.price));
-    } else {
-      const best = list.filter(p => isBestSellerBadge(p.badge));
-      const rest = list.filter(p => !isBestSellerBadge(p.badge));
-      list = [...best, ...rest];
+    } else if (activeTab !== "bestsellers") {
+      list.sort((x, y) => {
+        const bestDiff = (isBestSellerBadge(y.badge) ? 1 : 0) - (isBestSellerBadge(x.badge) ? 1 : 0);
+        if (bestDiff !== 0) return bestDiff;
+        return Number(y.liveStats?.demandScore || 0) - Number(x.liveStats?.demandScore || 0);
+      });
     }
 
     return list;
@@ -1705,7 +1778,11 @@ function Shop() {
     if (sort === "low") list.sort((x, y) => Number(x.price) - Number(y.price));
     else if (sort === "high") list.sort((x, y) => Number(y.price) - Number(x.price));
     else {
-      list.sort((x, y) => (isBestSellerBadge(y.badge) ? 1 : 0) - (isBestSellerBadge(x.badge) ? 1 : 0));
+      list.sort((x, y) => {
+        const bestDiff = (isBestSellerBadge(y.badge) ? 1 : 0) - (isBestSellerBadge(x.badge) ? 1 : 0);
+        if (bestDiff !== 0) return bestDiff;
+        return Number(y.liveStats?.demandScore || 0) - Number(x.liveStats?.demandScore || 0);
+      });
     }
     return list;
   }, [flattenedCatalog, category, selectedColor, selectedSize, sort]);
@@ -1923,6 +2000,7 @@ function WriteReviewModal({ item, order, onClose, onReviewSubmitted }) {
         })
       });
       setSuccessMsg("✓ Thank you! Your verified review has been published.");
+      window.dispatchEvent(new Event("enytm:catalog_refresh"));
       if (onReviewSubmitted) onReviewSubmitted(res.review);
       setTimeout(() => {
         onClose();
@@ -2693,6 +2771,14 @@ function ProductPage() {
   const prepaidPrice = Math.round(effectivePrice * 0.95);
   const savings = (effectiveOldPrice && effectiveOldPrice > effectivePrice) ? effectiveOldPrice - effectivePrice : 0;
   const discountPct = (effectiveOldPrice && effectiveOldPrice > effectivePrice) ? Math.round(((effectiveOldPrice - effectivePrice) / effectiveOldPrice) * 100) : 0;
+  const pdpBadge = !isComingSoon ? (activeVariant?.liveBadge || product?.liveBadge || product?.badge || "").trim() : "";
+  const pdpStats = activeVariant?.liveStats || product?.liveStats || null;
+  const hasPdpLiveProof = Boolean(!isComingSoon && pdpStats && (
+    pdpStats.unitsSold > 0 ||
+    pdpStats.uniqueCustomers > 0 ||
+    pdpStats.activeCartCount > 0 ||
+    pdpStats.wishlistCount > 0
+  ));
 
   return (
     <div className="product-page-container">
@@ -2705,11 +2791,15 @@ function ProductPage() {
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
             >
-              {isComingSoon && (
+              {isComingSoon ? (
                 <span className="pdp-top-badge">
                   COMING SOON
                 </span>
-              )}
+              ) : pdpBadge ? (
+                <span className={`pdp-top-badge ${getBadgeToneClass(pdpBadge)}`}>
+                  {formatBadgeDisplay(pdpBadge)}
+                </span>
+              ) : null}
               {activeMedia?.type === "video" ? (
                 <div className="product-video-frame">
                   <video
@@ -2812,6 +2902,11 @@ function ProductPage() {
         </section>
 
         <section className="product-details pdp-details-v4 pdp-details-v5">
+          {pdpBadge && (
+            <span className={`pdp-eyebrow-badge ${getBadgeToneClass(pdpBadge)}`}>
+              {formatBadgeDisplay(pdpBadge)}
+            </span>
+          )}
           <div className="pdp-title-row">
             <h1 className="pdp-title">{product.name}</h1>
             <div className="pdp-title-actions">
@@ -2879,6 +2974,31 @@ function ProductPage() {
               <span>Write a Review</span>
             </button>
           </div>
+
+          {hasPdpLiveProof && (
+            <div className="pdp-live-proof-strip" aria-label="Real-time purchase and customer activity">
+              {pdpStats.unitsSold > 0 && (
+                <span className="pdp-live-proof-item">
+                  <strong>{pdpStats.unitsSold}</strong> bought
+                </span>
+              )}
+              {pdpStats.uniqueCustomers > 0 && (
+                <span className="pdp-live-proof-item">
+                  <strong>{pdpStats.uniqueCustomers}</strong> {pdpStats.uniqueCustomers === 1 ? "customer" : "customers"}
+                </span>
+              )}
+              {pdpStats.activeCartCount > 0 && (
+                <span className="pdp-live-proof-item">
+                  <strong>{pdpStats.activeCartCount}</strong> in bags
+                </span>
+              )}
+              {pdpStats.wishlistCount > 0 && (
+                <span className="pdp-live-proof-item">
+                  <strong>{pdpStats.wishlistCount}</strong> wishlisted
+                </span>
+              )}
+            </div>
+          )}
 
           {/* PRICE ROW */}
           <div className="pdp-price-row">
@@ -4205,8 +4325,18 @@ function Checkout() {
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressNotice, setAddressNotice] = useState("");
   const [error, setError] = useState("");
-  const [couponCode, setCouponCode] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponCode, setCouponCode] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("enytm-pending-coupon") || "null");
+      return saved?.code || "";
+    } catch { return ""; }
+  });
+  const [appliedCoupon, setAppliedCoupon] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("enytm-pending-coupon") || "null");
+      return saved?.code ? saved : null;
+    } catch { return null; }
+  });
   const [couponError, setCouponError] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
   const [showMobileSummary, setShowMobileSummary] = useState(false);
@@ -4319,8 +4449,8 @@ function Checkout() {
     };
   }, [nav, cachedUser]);
 
-  const applyCoupon = async () => {
-    const code = String(couponCode || "").trim().toUpperCase();
+  const applyCoupon = async (overrideCode) => {
+    const code = String(overrideCode ?? couponCode ?? "").trim().toUpperCase().replace(/\s+/g, "");
     if (!code) {
       setCouponError("Please enter a coupon code.");
       return;
@@ -4336,8 +4466,10 @@ function Checkout() {
       setAppliedCoupon(result);
       setCouponCode(result.code);
       setCouponError("");
+      try { sessionStorage.setItem("enytm-pending-coupon", JSON.stringify(result)); } catch { }
     } catch (e) {
       setAppliedCoupon(null);
+      try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
       setCouponError(e?.message || "Invalid coupon code.");
     } finally {
       setCouponBusy(false);
@@ -4349,7 +4481,29 @@ function Checkout() {
     setCouponCode("");
     setCouponError("");
     setError("");
+    try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
   };
+
+  useEffect(() => {
+    if (!appliedCoupon?.code || !checkoutItems.length) return;
+    let active = true;
+    api("/coupons/validate", {
+      method: "POST",
+      body: JSON.stringify({ code: appliedCoupon.code, items: checkoutItems })
+    })
+      .then(res => {
+        if (!active) return;
+        setAppliedCoupon(res);
+        try { sessionStorage.setItem("enytm-pending-coupon", JSON.stringify(res)); } catch { }
+      })
+      .catch(e => {
+        if (!active) return;
+        setAppliedCoupon(null);
+        try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
+        setCouponError(e?.message || "Coupon is no longer valid for selected items.");
+      });
+    return () => { active = false; };
+  }, [checkoutSubtotal, totalQty]);
 
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [paymentStage, setPaymentStage] = useState("");
@@ -4608,7 +4762,9 @@ function Checkout() {
       if (!isOnline && data?.codConfirmed && data?.order) {
         setPaymentProcessing(true);
         sessionStorage.setItem(`enytm-order-cache-${data.orderId}`, JSON.stringify(data.order));
+        try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
         try { checkoutItems.forEach(i => removeFromCart(i.key)); } catch (e) { }
+        window.dispatchEvent(new Event("enytm:catalog_refresh"));
         window.scrollTo(0, 0);
         nav(`/order-success/${data.orderId}`, { replace: true });
         return;
@@ -4672,7 +4828,9 @@ function Checkout() {
               try { localStorage.removeItem("enytm_pending_checkout"); } catch { }
               // Pre-cache confirmed order in sessionStorage
               sessionStorage.setItem(`enytm-order-cache-${data.orderId}`, JSON.stringify(verifyRes.order));
+              try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
               try { checkoutItems.forEach(i => removeFromCart(i.key)); } catch (e) { }
+              window.dispatchEvent(new Event("enytm:catalog_refresh"));
               window.scrollTo(0, 0);
               nav(`/order-success/${data.orderId}`, { replace: true });
             } else {
@@ -5448,6 +5606,7 @@ function OrderDetails() {
               body: JSON.stringify({ ...response, orderId: data.orderId, trackToken })
             });
             setOrder(result.order);
+            window.dispatchEvent(new Event("enytm:catalog_refresh"));
             setMessage("Remaining payment received! Your order is now 100% paid and ready for dispatch.");
           } catch (e) {
             setMessage(e.message || "Payment verification is pending. Refresh the order shortly.");
@@ -6186,6 +6345,20 @@ function Cart() {
   const products = useProducts();
   const nav = useNavigate();
   const [oosMovedItems, setOosMovedItems] = useState([]);
+  const [cartCouponCode, setCartCouponCode] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("enytm-pending-coupon") || "null");
+      return saved?.code || "";
+    } catch { return ""; }
+  });
+  const [cartAppliedCoupon, setCartAppliedCoupon] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("enytm-pending-coupon") || "null");
+      return saved?.code ? saved : null;
+    } catch { return null; }
+  });
+  const [cartCouponError, setCartCouponError] = useState("");
+  const [cartCouponBusy, setCartCouponBusy] = useState(false);
 
   // Cart out-of-stock notification only - never silently auto-remove items from cart
   useEffect(() => {
@@ -6195,9 +6368,67 @@ function Cart() {
   const totalQty = selectedItems.reduce((s, i) => s + (Number(i.qty) || 0), 0);
   const qtyDiscountPct = totalQty >= 3 ? 0.15 : (totalQty >= 2 ? 0.10 : 0);
   const buy2Discount = Math.round(selectedSubtotal * qtyDiscountPct);
+  const cartCouponDiscount = Number(cartAppliedCoupon?.discount || 0);
   const isFreeShipping = true;
   const shippingFee = 0;
-  const finalPayable = Math.max(0, selectedSubtotal - buy2Discount);
+  const finalPayable = Math.max(0, selectedSubtotal - buy2Discount - cartCouponDiscount);
+
+  const applyCartCoupon = async () => {
+    const code = String(cartCouponCode || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!code) {
+      setCartCouponError("Please enter a coupon code.");
+      return;
+    }
+    if (!selectedItems.length) {
+      setCartCouponError("Select at least one item to apply a coupon.");
+      return;
+    }
+    setCartCouponBusy(true);
+    setCartCouponError("");
+    try {
+      const result = await api("/coupons/validate", {
+        method: "POST",
+        body: JSON.stringify({ code, items: selectedItems })
+      });
+      setCartAppliedCoupon(result);
+      setCartCouponCode(result.code);
+      try { sessionStorage.setItem("enytm-pending-coupon", JSON.stringify(result)); } catch { }
+    } catch (e) {
+      setCartAppliedCoupon(null);
+      try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
+      setCartCouponError(e?.message || "Invalid coupon code.");
+    } finally {
+      setCartCouponBusy(false);
+    }
+  };
+
+  const removeCartCoupon = () => {
+    setCartAppliedCoupon(null);
+    setCartCouponCode("");
+    setCartCouponError("");
+    try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
+  };
+
+  useEffect(() => {
+    if (!cartAppliedCoupon?.code || !selectedItems.length) return;
+    let active = true;
+    api("/coupons/validate", {
+      method: "POST",
+      body: JSON.stringify({ code: cartAppliedCoupon.code, items: selectedItems })
+    })
+      .then(res => {
+        if (!active) return;
+        setCartAppliedCoupon(res);
+        try { sessionStorage.setItem("enytm-pending-coupon", JSON.stringify(res)); } catch { }
+      })
+      .catch(e => {
+        if (!active) return;
+        setCartAppliedCoupon(null);
+        try { sessionStorage.removeItem("enytm-pending-coupon"); } catch { }
+        setCartCouponError(e?.message || "Coupon no longer applies to selected items.");
+      });
+    return () => { active = false; };
+  }, [selectedSubtotal, totalQty]);
   const neededForFree = 0;
   const progressPct = 100;
   const allSelected = cart.length > 0 && selectedItems.length === cart.length;
@@ -6393,6 +6624,55 @@ function Cart() {
                 <span>Promotional Offer (Buy {totalQty >= 3 ? "3, Get 15%" : "2, Get 10%"} Off)</span>
                 <b className="discount-green">−₹{buy2Discount.toLocaleString("en-IN")}</b>
               </div>
+            )}
+            {cartAppliedCoupon && (
+              <div className="coupon-summary-line">
+                <span>Coupon ({cartAppliedCoupon.code})</span>
+                <b className="discount-green">−₹{cartCouponDiscount.toLocaleString("en-IN")}</b>
+              </div>
+            )}
+            <div className="checkout-coupon-row" style={{ marginTop: 12 }}>
+              <input
+                aria-label="Coupon code"
+                className={cartCouponError ? "coupon-input-invalid" : ""}
+                placeholder="Enter coupon code"
+                value={cartCouponCode}
+                onChange={(e) => {
+                  setCartCouponCode(e.target.value.toUpperCase());
+                  if (cartCouponError) setCartCouponError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (!cartAppliedCoupon && cartCouponCode.trim() && !cartCouponBusy) applyCartCoupon();
+                  }
+                }}
+                disabled={!!cartAppliedCoupon}
+              />
+              {cartAppliedCoupon ? (
+                <button type="button" className="btn outline" onClick={removeCartCoupon}>
+                  REMOVE
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn outline"
+                  disabled={cartCouponBusy || !cartCouponCode.trim()}
+                  onClick={applyCartCoupon}
+                >
+                  {cartCouponBusy ? "CHECKING..." : "APPLY"}
+                </button>
+              )}
+            </div>
+            {cartCouponError && (
+              <p className="coupon-error" role="alert">
+                <AlertCircle size={13} /> {cartCouponError}
+              </p>
+            )}
+            {cartAppliedCoupon && (
+              <p className="coupon-success">
+                ✓ {cartAppliedCoupon.code} applied — you save ₹{cartCouponDiscount.toLocaleString("en-IN")}
+              </p>
             )}
             <div>
               <span>Shipping</span>
@@ -7453,7 +7733,9 @@ function Wishlist() {
                         loading="lazy"
                       />
                     </Link>
-                    <span className="wishlist-pill-badge">{p.badge || "NEW"}</span>
+                    {p.badge && (
+                      <span className="wishlist-pill-badge">{formatBadgeDisplay(p.badge)}</span>
+                    )}
                     <button
                       type="button"
                       className="wishlist-heart-btn"
@@ -11773,6 +12055,7 @@ function AdminCustomDesigns({ notify }) {
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
+  const [invoiceOrder, setInvoiceOrder] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [mailTo, setMailTo] = useState("");
@@ -12586,6 +12869,7 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
   const [refundStatus, setRefundStatus] = useState("completed");
   const [refundNote, setRefundNote] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
+  const [invoiceOrder, setInvoiceOrder] = useState(null);
   const [saving, setSaving] = useState(false);
   const [payBusy, setPayBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -12745,7 +13029,21 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
       ? `Hi ${customer.name || "there"}, this is ENYTM APPARELS regarding Order ${order.receipt || order.id}. Your remaining balance is ₹${balanceDue.toLocaleString("en-IN")} (Paid: ₹${paidAmount.toLocaleString("en-IN")}). Let us know if you need any assistance!`
       : `Hi ${customer.name || "there"}, update from ENYTM APPARELS on Order ${order.receipt || order.id} (Status: ${String(order.status || "").replaceAll("_", " ")}).${order.tracking?.trackingNumber ? ` AWB: ${order.tracking.trackingNumber}` : ""}`;
     return <section className="admin-order-detail">
-      <div className="admin-order-detail-head"><button className="btn outline" onClick={() => { setSelected(null); onClearFocus?.(); }}>← {cancelledOnly ? "BACK TO CANCELLED ORDERS" : "BACK TO ORDERS"}</button><div><p className="eyebrow">ORDER DETAILS</p><h2>{order.receipt || order.id}</h2><p className="admin-order-muted">Placed {date(order.createdAt)}{isCancelled && order.cancelledAt ? ` · Cancelled ${date(order.cancelledAt)}` : ""}</p></div><div className="admin-top-actions">{waPhone && <a className="btn outline" href={`https://wa.me/${waPhone}?text=${encodeURIComponent(waReminderText)}`} target="_blank" rel="noreferrer">{balanceDue > 0 ? "WHATSAPP BALANCE REMINDER" : "WHATSAPP CUSTOMER"}</a>}<button className="btn outline" onClick={() => window.print()}>PRINT ORDER</button></div></div>
+      <div className="admin-order-detail-head"><button className="btn outline" onClick={() => { setSelected(null); onClearFocus?.(); }}>← {cancelledOnly ? "BACK TO CANCELLED ORDERS" : "BACK TO ORDERS"}</button><div><p className="eyebrow">ORDER DETAILS</p><h2>{order.receipt || order.id}</h2><p className="admin-order-muted">Placed {date(order.createdAt)}{isCancelled && order.cancelledAt ? ` · Cancelled ${date(order.cancelledAt)}` : ""}</p></div><div className="admin-top-actions">{waPhone && <a className="btn outline" href={`https://wa.me/${waPhone}?text=${encodeURIComponent(waReminderText)}`} target="_blank" rel="noreferrer">{balanceDue > 0 ? "WHATSAPP BALANCE REMINDER" : "WHATSAPP CUSTOMER"}</a>}<button type="button" className="btn primary" onClick={() => setInvoiceOrder(order)}>GENERATE INVOICE</button></div></div>
+      {invoiceOrder && (
+        <AdminTaxInvoiceModal
+          order={invoiceOrder}
+          api={api}
+          onClose={() => setInvoiceOrder(null)}
+          onOrderUpdated={(updatedOrder) => {
+            setInvoiceOrder(updatedOrder);
+            if (selected && String(selected.id) === String(updatedOrder.id)) {
+              setSelected(updatedOrder);
+            }
+            if (reload) reload();
+          }}
+        />
+      )}
       <div className="admin-order-badges"><span>ORDER: {String(order.status || "unknown").replaceAll("_", " ")}</span><span>PAYMENT: {String(order.paymentStatus || "unknown").replaceAll("_", " ")}</span><span>PAID: {money(paidAmount)}</span>{!isCancelled && <span>DUE: {money(balanceDue)}</span>}{isCancelled && <span>REFUND: {String(order.refundStatus || "pending").replaceAll("_", " ")}</span>}</div>
       {!isCancelled && (
         <section className="admin-order-card">
@@ -12968,8 +13266,8 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
           <thead>
             <tr>
               {(cancelledOnly
-                ? ["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "ORDER TOTAL", "REFUND AMOUNT", "REFUND STATUS", "DESTINATION", "CANCELLED ON"]
-                : ["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "ORDER TOTAL", "PAID AMOUNT", "BALANCE DUE", "PAYMENT", "ORDER STATUS", "DATE", "CONTACT"]
+                ? ["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "ORDER TOTAL", "REFUND AMOUNT", "REFUND STATUS", "DESTINATION", "CANCELLED ON", "INVOICE"]
+                : ["ORDER ID · CLICK TO OPEN", "CUSTOMER", "PHONE", "ORDER TOTAL", "PAID AMOUNT", "BALANCE DUE", "PAYMENT", "ORDER STATUS", "DATE", "CONTACT", "INVOICE"]
               ).map(h => <th key={h}>{h}</th>)}
             </tr>
           </thead>
@@ -12993,6 +13291,16 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
                       <td><span className="admin-status-chip">{String(order.refundStatus || "pending").replaceAll("_", " ")}</span></td>
                       <td>{order.refundDestination ? String(order.refundDestination).toUpperCase() : "—"}</td>
                       <td>{date(order.cancelledAt || order.updatedAt || order.createdAt)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="admin-design-action-btn"
+                          onClick={() => setInvoiceOrder(order)}
+                          title={order.invoiceNumber ? `Invoice ${order.invoiceNumber}` : "Generate GST Tax Invoice"}
+                        >
+                          {order.invoiceNumber ? "Invoice" : "Generate"}
+                        </button>
+                      </td>
                     </>
                   ) : (
                     <>
@@ -13012,6 +13320,16 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
                           </a>
                         ) : "—"}
                       </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="admin-design-action-btn"
+                          onClick={() => setInvoiceOrder(order)}
+                          title={order.invoiceNumber ? `Invoice ${order.invoiceNumber}` : "Generate GST Tax Invoice"}
+                        >
+                          {order.invoiceNumber ? "Invoice" : "Generate"}
+                        </button>
+                      </td>
                     </>
                   )}
                 </tr>
@@ -13021,6 +13339,17 @@ function AdminOrders({ orders, reload, cancelledOnly = false, initialFilter = "a
         </table>
         {!filteredOrders.length && <p className="admin-order-muted" style={{ padding: 18 }}>{cancelledOnly ? "No cancelled orders match your filters." : "No orders match your filters."}</p>}
       </div>
+      {invoiceOrder && (
+        <AdminTaxInvoiceModal
+          order={invoiceOrder}
+          api={api}
+          onClose={() => setInvoiceOrder(null)}
+          onOrderUpdated={(updatedOrder) => {
+            setInvoiceOrder(updatedOrder);
+            if (reload) reload();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -13351,7 +13680,7 @@ function AdminCoupons({ products }) {
     <label className="admin-product-field"><span>PER CUSTOMER LIMIT (0 = UNLIMITED)</span><input type="number" min="0" value={coupon.perCustomerLimit} onChange={e => setCoupon(c => ({ ...c, perCustomerLimit: e.target.value }))} /></label>
     <AdminDateTimeField label="START DATE / TIME" value={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, startsAt: val }))} />
     <AdminDateTimeField label="EXPIRY DATE / TIME" value={coupon.expiresAt} min={coupon.startsAt} onChange={(val) => setCoupon(c => ({ ...c, expiresAt: val }))} />
-    <div className="admin-product-field admin-product-wide"><span>APPLIES TO CATEGORIES (NONE = ALL)</span><div className="admin-coupon-checks">{["Oversized", "Polos", "Hoodies", "Sweatshirts"].map(cat => <label key={cat}><input type="checkbox" checked={coupon.categories.includes(cat)} onChange={e => toggleCategory(cat, e.target.checked)} />{cat}</label>)}</div></div>
+    <div className="admin-product-field admin-product-wide"><span>APPLIES TO CATEGORIES (NONE = ALL)</span><div className="admin-coupon-checks">{Array.from(new Set(["Oversized", "Polos", "Hoodies", "Sweatshirts", "Lowers", ...(products || []).map(x => x.category).filter(Boolean)])).map(cat => <label key={cat}><input type="checkbox" checked={coupon.categories.includes(cat)} onChange={e => toggleCategory(cat, e.target.checked)} />{cat}</label>)}</div></div>
     <div className="admin-product-field admin-product-wide"><span>SPECIFIC PRODUCTS (NONE = ALL)</span><select multiple value={coupon.productIds.map(String)} onChange={e => setCoupon(c => ({ ...c, productIds: [...e.target.selectedOptions].map(o => Number(o.value)) }))}>{products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
     <label className="admin-coupon-active admin-product-wide"><input type="checkbox" checked={coupon.active} onChange={e => setCoupon(c => ({ ...c, active: e.target.checked }))} /> Coupon is active and can be used at checkout</label>
   </div><div className="admin-editor-actions"><button className="btn primary" disabled={busy} onClick={save}>{busy ? "SAVING..." : editing ? "SAVE COUPON" : "CREATE COUPON"}</button>{editing && <button className="btn outline" onClick={() => { setEditing(null); setCoupon(empty) }}>CANCEL</button>}</div>{message && <div className="admin-save-message">{message}</div>}</section>
@@ -13366,7 +13695,6 @@ function AdminProducts({ products, reload }) {
     price: 999,
     oldPrice: 1199,
     stock: 20,
-    badge: "NEW",
     description: "",
     configType: "multi",
     colorVariants: [createEmptyVariant(0, 0)],
@@ -13691,27 +14019,39 @@ function AdminProducts({ products, reload }) {
             "number"
           )}
 
-          <label className="admin-product-field">
-            <span>BADGE</span>
-            <input
-              type="text"
-              value={p.badge ?? ""}
-              placeholder="e.g. BEST SELLER, NEW, SIGNATURE"
-              onChange={(e) => setP({ ...p, badge: e.target.value })}
-            />
-            <div className="admin-badge-presets">
-              {["BEST SELLER", "NEW", "SIGNATURE", "LIMITED"].map(tag => (
-                <button
-                  key={tag}
-                  type="button"
-                  className={`admin-chip ${normalizeBadgeLabel(p.badge) === tag ? "active" : ""}`}
-                  onClick={() => setP({ ...p, badge: tag })}
-                >
-                  {tag}
-                </button>
-              ))}
+          <div className="admin-product-field">
+            <span>REAL-TIME BADGE (AUTO FROM PURCHASES &amp; CUSTOMERS)</span>
+            <div style={{
+              background: "#121212",
+              border: "1px solid #2b2b2b",
+              borderRadius: "4px",
+              padding: "10px 12px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                <strong style={{ fontSize: "11px", letterSpacing: ".08em", color: p.liveBadge ? "#e6c69c" : "#777" }}>
+                  {p.liveBadge ? formatBadgeDisplay(p.liveBadge) : "NO ACTIVE BADGE YET"}
+                </strong>
+                <span style={{ fontSize: "10px", color: "#888" }}>Auto-computed live</span>
+              </div>
+              {p.liveStats ? (
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", fontSize: "10.5px", color: "#aaa" }}>
+                  <span>Bought: <b style={{ color: "#fff" }}>{p.liveStats.unitsSold || 0}</b></span>
+                  <span>Customers: <b style={{ color: "#fff" }}>{p.liveStats.uniqueCustomers || 0}</b></span>
+                  <span>7d Sales: <b style={{ color: "#fff" }}>{p.liveStats.recentUnits7d || 0}</b></span>
+                  <span>In Bags: <b style={{ color: "#fff" }}>{p.liveStats.activeCartCount || 0}</b></span>
+                  <span>Wishlists: <b style={{ color: "#fff" }}>{p.liveStats.wishlistCount || 0}</b></span>
+                  <span>Rating: <b style={{ color: "#fff" }}>{p.liveStats.reviewCount > 0 ? `${p.liveStats.avgRating}★ (${p.liveStats.reviewCount})` : "—"}</b></span>
+                </div>
+              ) : (
+                <span style={{ fontSize: "10.5px", color: "#777" }}>
+                  Badges are assigned automatically once customers purchase, review, wishlist, or bag this piece.
+                </span>
+              )}
             </div>
-          </label>
+          </div>
 
           {/* COLOR VARIANT MANAGEMENT */}
           <AdminColorVariants
@@ -13910,7 +14250,17 @@ function AdminProducts({ products, reload }) {
                             <strong style={{ fontSize: "13px", color: "#f5f5f2", display: "block" }}>
                               {product.name}
                             </strong>
-                            <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "4px" }}>
+                            <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "4px", flexWrap: "wrap" }}>
+                              {product.liveBadge && (
+                                <span style={{ fontSize: "8.5px", background: "#241d12", color: "#e6c69c", border: "1px solid rgba(197,179,152,0.45)", padding: "1px 5px", fontWeight: "800", borderRadius: "2px", letterSpacing: ".06em" }}>
+                                  {formatBadgeDisplay(product.liveBadge)}
+                                </span>
+                              )}
+                              {Number(product.liveStats?.unitsSold || 0) > 0 && (
+                                <span style={{ fontSize: "9.5px", color: "#9ca3af" }}>
+                                  {product.liveStats.unitsSold} bought · {product.liveStats.uniqueCustomers || 0} buyers
+                                </span>
+                              )}
                               {pVariants.slice(0, 4).map(v => (
                                 <span
                                   key={v.id}
@@ -14077,9 +14427,9 @@ function AdminProducts({ products, reload }) {
                                         DEF
                                       </span>
                                     )}
-                                    {(v.badgeOverride || product.badge) && (
-                                      <span style={{ fontSize: "8px", background: v.badgeOverride ? "#241d12" : "#1a1a1a", color: v.badgeOverride ? "#e6c69c" : "#888", border: `1px solid ${v.badgeOverride ? "rgba(197,179,152,0.45)" : "#333"}`, padding: "1px 4px", fontWeight: "700", borderRadius: "1px" }}>
-                                        {String(v.badgeOverride || product.badge).toUpperCase()}
+                                    {(v.liveBadge || Number(v.liveStats?.unitsSold || 0) > 0) && (
+                                      <span style={{ fontSize: "8px", background: v.liveBadge ? "#241d12" : "#1a1a1a", color: v.liveBadge ? "#e6c69c" : "#9ca3af", border: `1px solid ${v.liveBadge ? "rgba(197,179,152,0.45)" : "#333"}`, padding: "1px 4px", fontWeight: "700", borderRadius: "1px" }}>
+                                        {v.liveBadge ? formatBadgeDisplay(v.liveBadge) : `${v.liveStats.unitsSold} SOLD`}
                                       </span>
                                     )}
                                   </div>
