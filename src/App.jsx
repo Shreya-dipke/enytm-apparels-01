@@ -86,6 +86,8 @@ import "./checkout-enhancements.css";
 import { getDynamicGarmentImage } from "./utils/garmentColorEngine";
 import AdminColorVariants from "./components/AdminColorVariants";
 import AdminTaxInvoiceModal from "./components/AdminTaxInvoiceModal";
+import AdminCustomPaymentLinkModal from "./components/AdminCustomPaymentLinkModal";
+import CustomPayPage from "./components/CustomPayPage";
 import { normalizeProduct, flattenProductsForStorefront, createEmptyVariant, slugify, DEFAULT_SIZES, POLO_SIZES, isPoloProduct } from "./utils/variantHelpers";
 
 const PRODUCTS_CACHE_KEY = "enytm_products_cache_v2";
@@ -782,22 +784,6 @@ function ProductCard({ product }) {
           )}
         </div>
 
-        {!isComingSoon && currentStats && (currentStats.unitsSold > 0 || currentStats.reviewCount > 0 || currentStats.activeCartCount > 0) && (
-          <div className="product-live-stats-row">
-            {currentStats.unitsSold > 0 && (
-              <span>{currentStats.unitsSold} bought</span>
-            )}
-            {currentStats.uniqueCustomers > 0 && (
-              <span>{currentStats.uniqueCustomers} {currentStats.uniqueCustomers === 1 ? "buyer" : "buyers"}</span>
-            )}
-            {currentStats.reviewCount > 0 && (
-              <span>★ {currentStats.avgRating} ({currentStats.reviewCount})</span>
-            )}
-            {currentStats.unitsSold === 0 && currentStats.activeCartCount > 0 && (
-              <span>{currentStats.activeCartCount} in {currentStats.activeCartCount === 1 ? "bag" : "bags"}</span>
-            )}
-          </div>
-        )}
 
         {!isComingSoon && (
           <button
@@ -2975,30 +2961,6 @@ function ProductPage() {
             </button>
           </div>
 
-          {hasPdpLiveProof && (
-            <div className="pdp-live-proof-strip" aria-label="Real-time purchase and customer activity">
-              {pdpStats.unitsSold > 0 && (
-                <span className="pdp-live-proof-item">
-                  <strong>{pdpStats.unitsSold}</strong> bought
-                </span>
-              )}
-              {pdpStats.uniqueCustomers > 0 && (
-                <span className="pdp-live-proof-item">
-                  <strong>{pdpStats.uniqueCustomers}</strong> {pdpStats.uniqueCustomers === 1 ? "customer" : "customers"}
-                </span>
-              )}
-              {pdpStats.activeCartCount > 0 && (
-                <span className="pdp-live-proof-item">
-                  <strong>{pdpStats.activeCartCount}</strong> in bags
-                </span>
-              )}
-              {pdpStats.wishlistCount > 0 && (
-                <span className="pdp-live-proof-item">
-                  <strong>{pdpStats.wishlistCount}</strong> wishlisted
-                </span>
-              )}
-            </div>
-          )}
 
           {/* PRICE ROW */}
           <div className="pdp-price-row">
@@ -12055,6 +12017,7 @@ function AdminCustomDesigns({ notify }) {
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
+  const [customTotalPrice, setCustomTotalPrice] = useState("");
   const [invoiceOrder, setInvoiceOrder] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -12063,12 +12026,20 @@ function AdminCustomDesigns({ notify }) {
   const [mailBody, setMailBody] = useState("");
   const [includeMockups, setIncludeMockups] = useState(true);
   const [mailBusy, setMailBusy] = useState(false);
+  const [payLinkDesign, setPayLinkDesign] = useState(null);
 
   const money = value => formatAdminMoney(value);
   const formatDate = value => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
   const field = (label, value) => <div className="order-detail-field" key={label}><span>{label}</span><strong>{value || "—"}</strong></div>;
 
   const getDesignTotal = d => Number(d?.pricing?.orderTotal ?? d?.pricing?.total ?? d?.totalPrice ?? 877);
+  const formatDesignPayLabel = st => {
+    const s = String(st || "pending").toLowerCase();
+    if (s === "paid") return "Fully Paid";
+    if (s === "advance_paid") return "Advance Paid";
+    if (s === "cod") return "COD";
+    return "Pending";
+  };
   const normalizeDesignStatus = s => (String(s || "").trim().toLowerCase() === "completed" ? "Delivered" : (String(s || "").trim() || "Pending Review"));
   const getDesignSizes = d => {
     const isDouble = d?.packageType === "double" || (d?.sizes && d.sizes.length > 1);
@@ -12148,6 +12119,7 @@ function AdminCustomDesigns({ notify }) {
     setTrackingNumber(d.tracking?.trackingNumber || "");
     setTrackingUrl(d.tracking?.trackingUrl || "");
     setAdminNotes(d.adminNotes || "");
+    setCustomTotalPrice(String(getDesignTotal(d) || ""));
     setMessage("");
     setMailTo(d.customer?.email || "");
     const draft = buildEmailDraft(d, "status");
@@ -12166,10 +12138,10 @@ function AdminCustomDesigns({ notify }) {
       setUpdatingId(id);
       const res = await api(`/admin/custom-designs/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ status: newStatus, notifyCustomer: true }),
       });
       applyUpdatedDesign(id, res?.design, { status: newStatus, updatedAt: Date.now() });
-      notify?.(`Custom design ${id} updated to ${newStatus}.`);
+      notify?.(`Custom design ${id} updated to ${newStatus}.${res?.emailSent ? " Email sent." : ""}`);
     } catch (err) {
       notify?.(err.message || "Failed to update design status.", "err");
     } finally {
@@ -12183,11 +12155,15 @@ function AdminCustomDesigns({ notify }) {
     setSaving(true);
     setMessage("");
     try {
+      const parsedTotal = customTotalPrice !== "" && Number.isFinite(Number(customTotalPrice))
+        ? Math.max(0, Math.round(Number(customTotalPrice)))
+        : undefined;
       const res = await api(`/admin/custom-designs/${id}/status`, {
         method: "PATCH",
         body: JSON.stringify({
           status: nextStatus,
           paymentStatus,
+          ...(parsedTotal !== undefined ? { totalPrice: parsedTotal } : {}),
           adminNotes,
           tracking: {
             courier: courier.trim(),
@@ -12201,13 +12177,14 @@ function AdminCustomDesigns({ notify }) {
       applyUpdatedDesign(id, updated, {
         status: nextStatus,
         paymentStatus,
+        ...(parsedTotal !== undefined ? { totalPrice: parsedTotal } : {}),
         adminNotes,
         tracking: { courier: courier.trim(), trackingNumber: trackingNumber.trim(), trackingUrl: trackingUrl.trim() },
         updatedAt: Date.now(),
       });
       setStatus(updated?.status || nextStatus);
-      const mailNote = notifyCustomer
-        ? (res?.emailSent ? " Customer email sent." : (res?.emailError ? ` (Email warning: ${res.emailError})` : ""))
+      const mailNote = (notifyCustomer || res?.paymentConfirmedEmail)
+        ? (res?.emailSent ? " Automated confirmation email sent." : (res?.emailError ? ` (Email warning: ${res.emailError})` : ""))
         : "";
       const okMsg = `Custom design updated to ${updated?.status || nextStatus}.${mailNote}`;
       setMessage(okMsg);
@@ -12338,13 +12315,17 @@ function AdminCustomDesigns({ notify }) {
             )}
             <button
               type="button"
+              className="btn primary"
+              onClick={() => setPayLinkDesign(d)}
+            >
+              SEND PAYMENT LINK
+            </button>
+            <button
+              type="button"
               className="btn outline"
               onClick={() => document.getElementById("custom-design-mail-box")?.scrollIntoView({ behavior: "smooth", block: "start" })}
             >
               SEND MAIL
-            </button>
-            <button type="button" className="btn outline" onClick={() => window.print()}>
-              PRINT DESIGN
             </button>
           </div>
         </div>
@@ -12370,7 +12351,9 @@ function AdminCustomDesigns({ notify }) {
                     type="button"
                     disabled={saving}
                     className={`admin-step-btn ${isCurrent ? "current" : isDone ? "done" : ""}`}
+                    onClick={() => { setStatus(key); saveDesignUpdate(key, true); }}
                   >
+                    <small>{idx + 1}</small>
                     <span>{label}</span>
                   </button>
                 );
@@ -12400,6 +12383,15 @@ function AdminCustomDesigns({ notify }) {
                 <option value="paid">Fully Paid</option>
                 <option value="cod">Cash on Delivery (COD)</option>
               </select>
+            </label>
+            <label>ORDER TOTAL AMOUNT (₹)
+              <input
+                type="number"
+                min="0"
+                value={customTotalPrice}
+                onChange={e => setCustomTotalPrice(e.target.value.replace(/[^\d]/g, ""))}
+                placeholder="Enter order total in ₹"
+              />
             </label>
             <label>COURIER PARTNER
               <input value={courier} onChange={e => setCourier(e.target.value)} placeholder="e.g. Delhivery, BlueDart" />
@@ -12505,6 +12497,14 @@ function AdminCustomDesigns({ notify }) {
             <button type="button" className="btn primary" disabled={mailBusy} onClick={sendCustomEmail}>
               {mailBusy ? "SENDING MAIL..." : "SEND MAIL TO CUSTOMER"}
             </button>
+            <button type="button" className="btn outline" onClick={() => setPayLinkDesign(d)}>
+              SEND PAYMENT LINK EMAIL
+            </button>
+            {d.paymentLinkSentAt && (
+              <span className="admin-order-muted">
+                Payment link (₹{Number(d.requestedPaymentAmount || totalAmount).toLocaleString("en-IN")}) sent {formatDate(d.paymentLinkSentAt)}
+              </span>
+            )}
             {d.lastEmailSentAt && (
               <span className="admin-order-muted">
                 Last mail sent {formatDate(d.lastEmailSentAt)} ({d.lastEmailSubject || "Update"})
@@ -12542,6 +12542,9 @@ function AdminCustomDesigns({ notify }) {
               {pricing.baseTeePrice ? field("Base tee price", money(pricing.baseTeePrice)) : null}
               {Number(pricing.customizationFee || 0) > 0 ? field("Customization fee", money(pricing.customizationFee)) : null}
               {field("Total price", money(totalAmount))}
+              {field("Payment status", formatDesignPayLabel(d.paymentStatus))}
+              {Number(d.amountPaid || 0) > 0 ? field("Amount paid", money(d.amountPaid)) : null}
+              {d.paymentId ? field("Payment ID", d.paymentId) : null}
             </div>
           </section>
         </div>
@@ -12598,6 +12601,16 @@ function AdminCustomDesigns({ notify }) {
         <p className="admin-order-note">
           Details are shown from the Custom Studio record saved by your store. Fields that were not submitted appear as “—”.
         </p>
+        {payLinkDesign && (
+          <AdminCustomPaymentLinkModal
+            design={payLinkDesign}
+            totalAmount={getDesignTotal(payLinkDesign)}
+            api={api}
+            notify={notify}
+            onClose={() => setPayLinkDesign(null)}
+            onSent={(updatedDoc) => applyUpdatedDesign(updatedDoc.customId || updatedDoc.id, updatedDoc)}
+          />
+        )}
       </section>
     );
   }
@@ -12633,9 +12646,10 @@ function AdminCustomDesigns({ notify }) {
   const totalDesignValue = filteredDesigns.reduce((s, d) => s + getDesignTotal(d), 0);
   const inProdCount = filteredDesigns.filter(d => normalizeDesignStatus(d.status).toLowerCase() === "in production").length;
   const deliveredCount = filteredDesigns.filter(d => normalizeDesignStatus(d.status).toLowerCase() === "delivered").length;
+  const paidCount = filteredDesigns.filter(d => ["paid", "advance_paid"].includes(String(d.paymentStatus || "").toLowerCase())).length;
 
   const exportDesignsCsv = () => {
-    const headers = ["Custom ID", "Customer", "Phone", "Email", "Color", "Sizes", "Quantity", "Placement", "Total", "Status", "Submitted Date"];
+    const headers = ["Custom ID", "Customer", "Phone", "Email", "Color", "Sizes", "Quantity", "Placement", "Total", "Payment Status", "Status", "Submitted Date"];
     const rows = filteredDesigns.map(d => [
       d.customId || d.id,
       d.customer?.name || "Studio Customer",
@@ -12646,6 +12660,7 @@ function AdminCustomDesigns({ notify }) {
       d.quantity || 1,
       d.placement || "front-center",
       getDesignTotal(d),
+      formatDesignPayLabel(d.paymentStatus),
       d.status || "Pending Review",
       formatDate(d.createdAt)
     ]);
@@ -12700,6 +12715,7 @@ function AdminCustomDesigns({ notify }) {
         <div><span>SHOWING DESIGNS</span><strong>{filteredDesigns.length}</strong></div>
         <div><span>EST. DESIGN VALUE</span><strong className="val-gold">{money(totalDesignValue)}</strong></div>
         <div><span>IN PRODUCTION</span><strong>{inProdCount}</strong></div>
+        <div><span>PAID</span><strong className="val-green">{paidCount}</strong></div>
         <div><span>DELIVERED</span><strong className="val-green">{deliveredCount}</strong></div>
       </div>
 
@@ -12721,6 +12737,7 @@ function AdminCustomDesigns({ notify }) {
                 <th>PRINT SPEC</th>
                 <th>ARTWORK / TEXT</th>
                 <th>TOTAL</th>
+                <th>PAYMENT</th>
                 <th>STATUS</th>
                 <th>ACTIONS</th>
               </tr>
@@ -12804,6 +12821,23 @@ function AdminCustomDesigns({ notify }) {
                       <strong>{money(getDesignTotal(d))}</strong>
                     </td>
                     <td>
+                      {(() => {
+                        const pSt = String(d.paymentStatus || "pending").toLowerCase();
+                        return (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "3px", alignItems: "flex-start" }}>
+                            <span className={`admin-status-chip pay-${pSt}`}>
+                              {formatDesignPayLabel(pSt)}
+                            </span>
+                            {Number(d.amountPaid || 0) > 0 ? (
+                              <span className="cell-sub" style={{ color: "#4ade80" }}>Paid {money(d.amountPaid)}</span>
+                            ) : d.paymentLinkSentAt ? (
+                              <span className="cell-sub" style={{ color: "#e6c69c" }}>Link sent ({money(d.requestedPaymentAmount || getDesignTotal(d))})</span>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
+                    </td>
+                    <td>
                       <select
                         className="admin-status-select"
                         value={normalizeDesignStatus(d.status)}
@@ -12830,6 +12864,14 @@ function AdminCustomDesigns({ notify }) {
                         </button>
                         <button
                           type="button"
+                          className="admin-design-action-btn"
+                          onClick={() => setPayLinkDesign(d)}
+                          title="Confirm amount and email payment link"
+                        >
+                          Pay Link
+                        </button>
+                        <button
+                          type="button"
                           className="admin-design-action-btn mail"
                           onClick={() => openDesign(d, true)}
                           title={cust.email ? `Send mail to ${cust.email}` : "Open mail composer"}
@@ -12853,6 +12895,16 @@ function AdminCustomDesigns({ notify }) {
             </tbody>
           </table>
         </div>
+      )}
+      {payLinkDesign && (
+        <AdminCustomPaymentLinkModal
+          design={payLinkDesign}
+          totalAmount={getDesignTotal(payLinkDesign)}
+          api={api}
+          notify={notify}
+          onClose={() => setPayLinkDesign(null)}
+          onSent={(updatedDoc) => applyUpdatedDesign(updatedDoc.customId || updatedDoc.id, updatedDoc)}
+        />
       )}
     </div>
   );
@@ -13694,6 +13746,7 @@ function AdminProducts({ products, reload }) {
     category: "Oversized",
     price: 999,
     oldPrice: 1199,
+    hsnCode: "",
     stock: 20,
     description: "",
     configType: "multi",
@@ -13786,7 +13839,8 @@ function AdminProducts({ products, reload }) {
       name: trimmedName,
       category: finalCategory,
       price: Number(p.price),
-      oldPrice: Number(p.oldPrice || 0)
+      oldPrice: Number(p.oldPrice || 0),
+      hsnCode: String(p.hsnCode || "").trim()
     });
 
     if (!normalized.colorVariants || normalized.colorVariants.length === 0) {
@@ -14018,6 +14072,42 @@ function AdminProducts({ products, reload }) {
             "MRP / OLD PRICE",
             "number"
           )}
+
+          <div className="admin-product-field">
+            <span>HSN CODE (GST INVOICE)</span>
+            <input
+              type="text"
+              placeholder="Auto (6109 T-Shirts · 6105 Polos · 6110 Hoodies)"
+              value={p.hsnCode || ""}
+              onChange={(e) => setP({ ...p, hsnCode: e.target.value })}
+            />
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+              {[
+                { code: "6109", label: "6109 · T-Shirts" },
+                { code: "6105", label: "6105 · Polos" },
+                { code: "6110", label: "6110 · Hoodies" },
+                { code: "6103", label: "6103 · Lowers" }
+              ].map(preset => (
+                <button
+                  key={preset.code}
+                  type="button"
+                  onClick={() => setP(curr => ({ ...curr, hsnCode: preset.code }))}
+                  style={{
+                    padding: "3px 8px",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    letterSpacing: ".06em",
+                    border: String(p.hsnCode || "").trim() === preset.code ? "1px solid #c8b69a" : "1px solid #333",
+                    background: String(p.hsnCode || "").trim() === preset.code ? "#2a2319" : "#151515",
+                    color: String(p.hsnCode || "").trim() === preset.code ? "#f5e6cc" : "#aaa",
+                    cursor: "pointer"
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="admin-product-field">
             <span>REAL-TIME BADGE (AUTO FROM PURCHASES &amp; CUSTOMERS)</span>
@@ -14799,6 +14889,7 @@ function App() {
           {isLocked ? (
             <Routes>
               <Route path="/admin" element={<Admin />} />
+              <Route path="/custom-pay/:id" element={<CustomPayPage api={api} ensureRazorpayLoaded={ensureRazorpayLoaded} normalizeImageUrl={normalizeImageUrl} />} />
               <Route path="/" element={<LaunchCountdown onUnlock={handleCountdownUnlock} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -14816,6 +14907,7 @@ function App() {
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/order/:id" element={<OrderDetails />} />
               <Route path="/order-success/:id" element={<OrderSuccess />} />
+              <Route path="/custom-pay/:id" element={<CustomPayPage api={api} ensureRazorpayLoaded={ensureRazorpayLoaded} normalizeImageUrl={normalizeImageUrl} />} />
               <Route path="/wishlist" element={<Wishlist />} />
               <Route path="/about" element={<About />} />
               <Route path="/login" element={<Auth />} />

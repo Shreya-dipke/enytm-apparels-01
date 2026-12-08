@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Printer, Download, X, Save, SlidersHorizontal, CheckCircle } from "lucide-react";
+import enytmStampImg from "../assets/enytm-stamp.png";
 
 const SUPPLIER = {
   legalName: "ENYTM APPARELS",
@@ -177,6 +178,7 @@ export function buildInvoiceComputation(order, options = {}) {
   const customerGstin = (options.customerGstin ?? meta.customerGstin ?? "").trim().toUpperCase();
   const gstRateMode = String(options.gstRateMode ?? meta.gstRateMode ?? "auto");
   const hsnOverride = String(options.hsnOverride ?? meta.hsnOverride ?? "").trim();
+  const itemHsnOverrides = options.itemHsnOverrides ?? meta.itemHsnOverrides ?? {};
   const supplyTypeOverride = String(options.supplyTypeOverride ?? meta.supplyTypeOverride ?? "auto");
   const reverseCharge = String(options.reverseCharge ?? meta.reverseCharge ?? "NO") === "YES" ? "YES" : "NO";
 
@@ -221,7 +223,8 @@ export function buildInvoiceComputation(order, options = {}) {
     if (gstRateMode !== "auto" && !isNaN(Number(gstRateMode))) {
       gstRate = Math.max(0, Number(gstRateMode));
     } else {
-      gstRate = effectiveUnitNet > 1000 ? 12 : 5;
+      const isPoloItem = `${it.category || ""} ${it.name || ""} ${it.baseName || ""}`.toLowerCase().includes("polo");
+      gstRate = isPoloItem ? 5 : (effectiveUnitNet > 1000 ? 12 : 5);
     }
 
     const taxableValue = gstRate > 0 ? round2(netInclusive / (1 + gstRate / 100)) : netInclusive;
@@ -232,11 +235,14 @@ export function buildInvoiceComputation(order, options = {}) {
       it.size ? `Size ${it.size}` : ""
     ].filter(Boolean);
 
+    const itemHsnOverride = String(itemHsnOverrides?.[idx] || "").trim();
+    const effectiveHsnOverride = itemHsnOverride || hsnOverride;
+
     return {
       srNo: idx + 1,
       description: `${it.name || it.baseName || "ENYTM Apparel"}${detailParts.length ? ` (${detailParts.join(", ")})` : ""}`,
       sku: it.variantSku || it.sku || "",
-      hsn: resolveHsnCode(it, hsnOverride),
+      hsn: resolveHsnCode(it, effectiveHsnOverride),
       qty,
       uqc: "PCS",
       totalValue: gross,
@@ -335,8 +341,29 @@ export function buildInvoiceComputation(order, options = {}) {
   const placeOfSupply = String(options.placeOfSupplyOverride ?? meta.placeOfSupplyOverride ?? "").trim()
     || (stateCode !== "—" ? `${stateName} (${stateCode})` : stateName);
 
+  const hsnMap = new Map();
+  for (const line of lines) {
+    const code = String(line.hsn || "6109").trim();
+    const prev = hsnMap.get(code) || { hsn: code, taxableValue: 0, taxAmount: 0, qty: 0, rates: new Set() };
+    prev.taxableValue = round2(prev.taxableValue + line.taxableValue);
+    prev.taxAmount = round2(prev.taxAmount + line.taxAmount);
+    prev.qty += Number(line.qty || 0);
+    prev.rates.add(line.gstRate);
+    hsnMap.set(code, prev);
+  }
+  const hsnSummary = Array.from(hsnMap.values()).map((entry) => ({
+    hsn: entry.hsn,
+    qty: entry.qty,
+    taxableValue: entry.taxableValue,
+    taxAmount: entry.taxAmount,
+    rateLabel: Array.from(entry.rates).map((r) => `${r}%`).join("/")
+  }));
+  const hsnListLabel = hsnSummary.map((h) => h.hsn).filter(Boolean).join(", ") || "6109";
+
   return {
     lines,
+    hsnSummary,
+    hsnListLabel,
     totalTaxable: adjustedTaxable,
     cgstAmount,
     sgstAmount,
@@ -361,7 +388,7 @@ export function buildInvoiceComputation(order, options = {}) {
   };
 }
 
-function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc }) {
+function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc, stampSrc = "/enytm-stamp.png" }) {
   const formattedDate = formatInvoiceDateDisplay(invoiceDate, order?.createdAt);
   const rowsHtml = calc.lines.map((line) => `
     <tr>
@@ -370,7 +397,7 @@ function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc }) 
         <strong>${escapeHtml(line.description)}</strong>
         ${line.sku ? `<div class="sku-sub">SKU: ${escapeHtml(line.sku)}</div>` : ""}
       </td>
-      <td class="col-hsn">${escapeHtml(line.hsn)}</td>
+      <td class="col-hsn"><strong>${escapeHtml(line.hsn)}</strong></td>
       <td class="col-qty">${line.qty}</td>
       <td class="col-uqc">${escapeHtml(line.uqc)}</td>
       <td class="col-num">${fmt2(line.totalValue)}</td>
@@ -601,6 +628,14 @@ function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc }) 
   .sign-right {
     text-align: right;
   }
+  .sign-stamp {
+    display: block;
+    height: 54px;
+    width: auto;
+    margin: 4px 0 4px auto;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
   .sign-line {
     width: 210px;
     border-top: 1px solid #444444;
@@ -645,6 +680,7 @@ function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc }) 
         <div class="meta-row"><span>Invoice serial number</span><strong>${escapeHtml(invoiceNumber)}</strong></div>
         <div class="meta-row"><span>Invoice date</span><strong>${escapeHtml(formattedDate)}</strong></div>
         <div class="meta-row"><span>Order Ref</span><strong>${escapeHtml(order?.receipt || order?.id || "—")}</strong></div>
+        <div class="meta-row"><span>HSN / SAC Code</span><strong>${escapeHtml(calc.hsnListLabel)}</strong></div>
         <div class="meta-row"><span>Payment Status</span><strong>${escapeHtml(String(order?.paymentStatus || "—").replaceAll("_", " ").toUpperCase())}</strong></div>
       </div>
     </div>
@@ -688,38 +724,44 @@ function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc }) 
     <table class="tax-table">
       <thead>
         <tr>
-          <th style="width:48%;">TAX RATE / TAX AMOUNT</th>
-          <th style="width:22%;">RATE</th>
-          <th class="num" style="width:30%;">TAX AMOUNT (₹)</th>
+          <th style="width:40%;">TAX RATE / TAX AMOUNT</th>
+          <th style="width:18%;">HSN / SAC</th>
+          <th style="width:16%;">RATE</th>
+          <th class="num" style="width:26%;">TAX AMOUNT (₹)</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td>CGST</td>
+          <td><strong>${escapeHtml(calc.hsnListLabel)}</strong></td>
           <td>${calc.isIntraState ? `${escapeHtml(calc.cgstRateLabel)} %` : "—"}</td>
           <td class="num">${calc.isIntraState ? fmt2(calc.cgstAmount) : "0.00"}</td>
         </tr>
         <tr>
           <td>SGST / UTGST</td>
+          <td><strong>${escapeHtml(calc.hsnListLabel)}</strong></td>
           <td>${calc.isIntraState ? `${escapeHtml(calc.sgstRateLabel)} %` : "—"}</td>
           <td class="num">${calc.isIntraState ? fmt2(calc.sgstAmount) : "0.00"}</td>
         </tr>
         <tr>
           <td>IGST (where applicable)</td>
+          <td><strong>${escapeHtml(calc.hsnListLabel)}</strong></td>
           <td>${!calc.isIntraState ? `${escapeHtml(calc.igstRateLabel)} %` : "—"}</td>
           <td class="num">${!calc.isIntraState ? fmt2(calc.igstAmount) : "0.00"}</td>
         </tr>
         <tr>
           <td>CESS (where applicable)</td>
+          <td>—</td>
           <td>0 %</td>
           <td class="num">0.00</td>
         </tr>
         <tr class="total-row">
-          <td colspan="2">Total tax</td>
+          <td colspan="3">Total tax</td>
           <td class="num">₹ ${fmt2(calc.totalTax)}</td>
         </tr>
       </tbody>
     </table>
+    ${calc.hsnSummary && calc.hsnSummary.length > 1 ? `<div style="font-size:9px;color:#333;margin:-4px 0 8px;padding:5px 8px;border:1px solid #d4d4d4;background:#fafafa;"><strong>HSN-wise Summary:</strong> ${calc.hsnSummary.map(h => `HSN ${escapeHtml(h.hsn)} (${escapeHtml(h.rateLabel)}): Taxable ₹${fmt2(h.taxableValue)} · Tax ₹${fmt2(h.taxAmount)}`).join(" &nbsp;|&nbsp; ")}</div>` : ""}
 
     <div class="grand-banner">
       <span>TOTAL INVOICE VALUE (₹)</span>
@@ -739,7 +781,8 @@ function buildPrintableInvoiceHtml({ order, invoiceNumber, invoiceDate, calc }) 
     <div class="sign-box">
       <div class="sign-left">For ENYTM APPARELS</div>
       <div class="sign-right">
-        <div style="font-size:10px;font-weight:700;margin-bottom:22px;">Authorised Signatory</div>
+        <div style="font-size:10px;font-weight:700;margin-bottom:2px;">Authorised Signatory</div>
+        ${stampSrc ? `<img class="sign-stamp" src="${escapeHtml(stampSrc)}" alt="ENYTM APPARELS Proprietor Stamp" />` : `<div style="height:24px;"></div>`}
         <div class="sign-line">Signature / digital signature of supplier or authorised representative</div>
       </div>
     </div>
@@ -758,6 +801,25 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
   const [saving, setSaving] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
   const [statusNote, setStatusNote] = useState("");
+  const [stampDataUrl, setStampDataUrl] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(enytmStampImg)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || cancelled) return;
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (!cancelled && typeof reader.result === "string") {
+            setStampDataUrl(reader.result);
+          }
+        };
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const [invoiceNumber, setInvoiceNumber] = useState(order?.invoiceNumber || "");
   const [invoiceDate, setInvoiceDate] = useState(
@@ -766,6 +828,7 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
   const [customerGstin, setCustomerGstin] = useState(order?.invoiceMeta?.customerGstin || "");
   const [gstRateMode, setGstRateMode] = useState(order?.invoiceMeta?.gstRateMode || "auto");
   const [hsnOverride, setHsnOverride] = useState(order?.invoiceMeta?.hsnOverride || "");
+  const [itemHsnOverrides, setItemHsnOverrides] = useState(order?.invoiceMeta?.itemHsnOverrides || {});
   const [supplyTypeOverride, setSupplyTypeOverride] = useState(order?.invoiceMeta?.supplyTypeOverride || "auto");
   const [reverseCharge, setReverseCharge] = useState(order?.invoiceMeta?.reverseCharge || "NO");
   const [deliveryAddressOverride, setDeliveryAddressOverride] = useState(order?.invoiceMeta?.deliveryAddressOverride || "");
@@ -778,6 +841,7 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
     setCustomerGstin(order.invoiceMeta?.customerGstin || "");
     setGstRateMode(order.invoiceMeta?.gstRateMode || "auto");
     setHsnOverride(order.invoiceMeta?.hsnOverride || "");
+    setItemHsnOverrides(order.invoiceMeta?.itemHsnOverrides || {});
     setSupplyTypeOverride(order.invoiceMeta?.supplyTypeOverride || "auto");
     setReverseCharge(order.invoiceMeta?.reverseCharge || "NO");
     setDeliveryAddressOverride(order.invoiceMeta?.deliveryAddressOverride || "");
@@ -804,11 +868,12 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
       customerGstin,
       gstRateMode,
       hsnOverride,
+      itemHsnOverrides,
       supplyTypeOverride,
       reverseCharge,
       deliveryAddressOverride
     }),
-    [order, customerGstin, gstRateMode, hsnOverride, supplyTypeOverride, reverseCharge, deliveryAddressOverride]
+    [order, customerGstin, gstRateMode, hsnOverride, itemHsnOverrides, supplyTypeOverride, reverseCharge, deliveryAddressOverride]
   );
 
   const effectiveInvoiceNumber = invoiceNumber || order?.receipt || `ENYTM-${String(order?.id || "").slice(0, 8).toUpperCase()}`;
@@ -826,6 +891,7 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
           customerGstin,
           gstRateMode,
           hsnOverride,
+          itemHsnOverrides,
           supplyTypeOverride,
           reverseCharge,
           deliveryAddressOverride
@@ -843,12 +909,25 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
     }
   };
 
+  const resolvePrintableStampSrc = () => {
+    if (stampDataUrl) return stampDataUrl;
+    if (typeof window !== "undefined") {
+      try {
+        return new URL(enytmStampImg, window.location.origin).href;
+      } catch {
+        return enytmStampImg;
+      }
+    }
+    return enytmStampImg;
+  };
+
   const handlePrintOrSavePdf = () => {
     const html = buildPrintableInvoiceHtml({
       order,
       invoiceNumber: effectiveInvoiceNumber,
       invoiceDate,
-      calc
+      calc,
+      stampSrc: resolvePrintableStampSrc()
     });
     const iframe = document.createElement("iframe");
     iframe.style.position = "fixed";
@@ -887,7 +966,8 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
       order,
       invoiceNumber: effectiveInvoiceNumber,
       invoiceDate,
-      calc
+      calc,
+      stampSrc: resolvePrintableStampSrc()
     });
     const safeName = effectiveInvoiceNumber.replace(/[^a-zA-Z0-9_-]+/g, "-");
     const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
@@ -945,8 +1025,20 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
             <p style={{ margin: 0, fontSize: "10px", letterSpacing: ".14em", color: "#c5b398", fontWeight: 800 }}>
               GST TAX INVOICE GENERATOR
             </p>
-            <h3 style={{ margin: "2px 0 0", fontSize: "15px", color: "#fff" }}>
-              {busy ? "Assigning Invoice Number..." : effectiveInvoiceNumber}
+            <h3 style={{ margin: "2px 0 0", fontSize: "15px", color: "#fff", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <span>{busy ? "Assigning Invoice Number..." : effectiveInvoiceNumber}</span>
+              <span style={{
+                fontSize: "10.5px",
+                fontWeight: 700,
+                letterSpacing: ".06em",
+                padding: "2px 8px",
+                borderRadius: "4px",
+                background: "#262015",
+                border: "1px solid #5c4c33",
+                color: "#e8d2b0"
+              }}>
+                HSN: {calc.hsnListLabel}
+              </span>
             </h3>
           </div>
 
@@ -1028,7 +1120,7 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
             <label className="admin-product-field" style={{ margin: 0 }}>
               <span>GST RATE</span>
               <select value={gstRateMode} onChange={e => setGstRateMode(e.target.value)}>
-                <option value="auto">Auto (5% ≤ ₹1000 / 12% &gt; ₹1000)</option>
+                <option value="auto">Auto (5% Polos &amp; ≤ ₹1000 / 12% &gt; ₹1000)</option>
                 <option value="5">5% (2.5% + 2.5%)</option>
                 <option value="12">12% (6% + 6%)</option>
                 <option value="18">18% (9% + 9%)</option>
@@ -1044,8 +1136,28 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
               </select>
             </label>
             <label className="admin-product-field" style={{ margin: 0 }}>
-              <span>HSN CODE OVERRIDE</span>
+              <span>HSN CODE OVERRIDE (ALL ITEMS)</span>
               <input value={hsnOverride} placeholder="Auto (6109 / 6105)" onChange={e => setHsnOverride(e.target.value)} />
+              <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", marginTop: "4px" }}>
+                {["", "6109", "6105", "6110", "6103"].map(code => (
+                  <button
+                    key={code || "auto"}
+                    type="button"
+                    onClick={() => setHsnOverride(code)}
+                    style={{
+                      padding: "2px 7px",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      border: String(hsnOverride || "").trim() === code ? "1px solid #c8b69a" : "1px solid #333",
+                      background: String(hsnOverride || "").trim() === code ? "#2a2319" : "#151515",
+                      color: String(hsnOverride || "").trim() === code ? "#f5e6cc" : "#aaa",
+                      cursor: "pointer"
+                    }}
+                  >
+                    {code || "Auto"}
+                  </button>
+                ))}
+              </div>
             </label>
             <label className="admin-product-field" style={{ margin: 0 }}>
               <span>REVERSE CHARGE</span>
@@ -1054,6 +1166,32 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
                 <option value="YES">YES</option>
               </select>
             </label>
+            {Array.isArray(order?.items) && order.items.length > 0 && (
+              <div className="admin-product-field" style={{ margin: 0, gridColumn: "1 / -1" }}>
+                <span>ITEM-WISE HSN CODES</span>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "8px", marginTop: "4px" }}>
+                  {order.items.map((it, idx) => {
+                    const resolved = resolveHsnCode(it, String(itemHsnOverrides?.[idx] || "").trim() || hsnOverride);
+                    return (
+                      <div key={idx} style={{ display: "flex", alignItems: "center", gap: "8px", background: "#141414", border: "1px solid #2b2b2b", padding: "6px 8px", borderRadius: "4px" }}>
+                        <span style={{ flex: 1, fontSize: "11px", color: "#ddd", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {idx + 1}. {it.name || it.baseName || "Item"}
+                        </span>
+                        <input
+                          value={itemHsnOverrides?.[idx] ?? ""}
+                          placeholder={resolved}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setItemHsnOverrides(prev => ({ ...(prev || {}), [idx]: val }));
+                          }}
+                          style={{ width: "84px", padding: "4px 6px", fontSize: "11px", textAlign: "center" }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <label className="admin-product-field" style={{ margin: 0, gridColumn: "1 / -1" }}>
               <span>DELIVERY ADDRESS OVERRIDE (LEAVE BLANK IF SAME AS BILLING)</span>
               <input
@@ -1142,6 +1280,10 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
                   <span><strong>Order Ref</strong></span>
                   <strong>{order?.receipt || order?.id}</strong>
                 </div>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid #e5e5e5" }}>
+                  <span><strong>HSN / SAC Code</strong></span>
+                  <strong>{calc.hsnListLabel}</strong>
+                </div>
                 <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}>
                   <span><strong>Payment</strong></span>
                   <strong>{String(order?.paymentStatus || "—").replaceAll("_", " ").toUpperCase()}</strong>
@@ -1192,7 +1334,7 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
                       <strong>{line.description}</strong>
                       {line.sku && <div style={{ fontSize: "9px", color: "#666" }}>SKU: {line.sku}</div>}
                     </td>
-                    <td style={{ padding: "7px 6px", border: "1px solid #ccc", textAlign: "center" }}>{line.hsn}</td>
+                    <td style={{ padding: "7px 6px", border: "1px solid #ccc", textAlign: "center", fontWeight: 700 }}>{line.hsn}</td>
                     <td style={{ padding: "7px 6px", border: "1px solid #ccc", textAlign: "center" }}>{line.qty}</td>
                     <td style={{ padding: "7px 6px", border: "1px solid #ccc", textAlign: "center" }}>{line.uqc}</td>
                     <td style={{ padding: "7px 8px", border: "1px solid #ccc", textAlign: "right" }}>{fmt2(line.totalValue)}</td>
@@ -1207,38 +1349,49 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
             <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "10px" }}>
               <thead>
                 <tr style={{ background: "#ececec", fontSize: "9.5px" }}>
-                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "left", width: "48%" }}>TAX RATE / TAX AMOUNT</th>
-                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "left", width: "22%" }}>RATE</th>
-                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "right", width: "30%" }}>TAX AMOUNT (₹)</th>
+                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "left", width: "40%" }}>TAX RATE / TAX AMOUNT</th>
+                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "left", width: "18%" }}>HSN / SAC</th>
+                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "left", width: "16%" }}>RATE</th>
+                  <th style={{ padding: "6px 8px", border: "1px solid #bdbdbd", textAlign: "right", width: "26%" }}>TAX AMOUNT (₹)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>CGST</td>
+                  <td style={{ padding: "6px 8px", border: "1px solid #ccc", fontWeight: 700 }}>{calc.hsnListLabel}</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>{calc.isIntraState ? `${calc.cgstRateLabel} %` : "—"}</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc", textAlign: "right" }}>{calc.isIntraState ? fmt2(calc.cgstAmount) : "0.00"}</td>
                 </tr>
                 <tr>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>SGST / UTGST</td>
+                  <td style={{ padding: "6px 8px", border: "1px solid #ccc", fontWeight: 700 }}>{calc.hsnListLabel}</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>{calc.isIntraState ? `${calc.sgstRateLabel} %` : "—"}</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc", textAlign: "right" }}>{calc.isIntraState ? fmt2(calc.sgstAmount) : "0.00"}</td>
                 </tr>
                 <tr>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>IGST (where applicable)</td>
+                  <td style={{ padding: "6px 8px", border: "1px solid #ccc", fontWeight: 700 }}>{calc.hsnListLabel}</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>{!calc.isIntraState ? `${calc.igstRateLabel} %` : "—"}</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc", textAlign: "right" }}>{!calc.isIntraState ? fmt2(calc.igstAmount) : "0.00"}</td>
                 </tr>
                 <tr>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>CESS (where applicable)</td>
+                  <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>—</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc" }}>0 %</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc", textAlign: "right" }}>0.00</td>
                 </tr>
                 <tr style={{ background: "#f7f7f7", fontWeight: 800 }}>
-                  <td colSpan="2" style={{ padding: "6px 8px", border: "1px solid #ccc" }}>Total tax</td>
+                  <td colSpan="3" style={{ padding: "6px 8px", border: "1px solid #ccc" }}>Total tax</td>
                   <td style={{ padding: "6px 8px", border: "1px solid #ccc", textAlign: "right" }}>₹ {fmt2(calc.totalTax)}</td>
                 </tr>
               </tbody>
             </table>
+            {calc.hsnSummary && calc.hsnSummary.length > 1 && (
+              <div style={{ fontSize: "9.5px", color: "#333", margin: "-2px 0 10px", padding: "6px 8px", border: "1px solid #d4d4d4", background: "#fafafa" }}>
+                <strong>HSN-wise Summary:</strong>{" "}
+                {calc.hsnSummary.map((h) => `HSN ${h.hsn} (${h.rateLabel}): Taxable ₹${fmt2(h.taxableValue)} · Tax ₹${fmt2(h.taxAmount)}`).join("  |  ")}
+              </div>
+            )}
 
             {/* TOTAL INVOICE VALUE */}
             <div style={{
@@ -1279,7 +1432,19 @@ export default function AdminTaxInvoiceModal({ order, onClose, onOrderUpdated, a
             }}>
               <div style={{ fontWeight: 800 }}>For ENYTM APPARELS</div>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: "10px", fontWeight: 700, marginBottom: "22px" }}>Authorised Signatory</div>
+                <div style={{ fontSize: "10px", fontWeight: 700, marginBottom: "4px" }}>Authorised Signatory</div>
+                <img
+                  src={enytmStampImg}
+                  alt="ENYTM APPARELS Proprietor Stamp"
+                  style={{
+                    display: "block",
+                    height: "54px",
+                    width: "auto",
+                    margin: "4px 0 4px auto",
+                    objectFit: "contain",
+                    mixBlendMode: "multiply"
+                  }}
+                />
                 <div style={{ width: "220px", borderTop: "1px solid #444", paddingTop: "4px", fontSize: "9.5px", color: "#444" }}>
                   Signature / digital signature of supplier or authorised representative
                 </div>

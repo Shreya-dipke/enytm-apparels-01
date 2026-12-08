@@ -39,6 +39,7 @@ export function normalizeProduct(product) {
   p.sizes = baseSizes;
   p.price = Number(p.price || 0);
   p.oldPrice = Number(p.oldPrice || 0);
+  p.hsnCode = String(p.hsnCode || "").trim();
   // Strip any legacy static manual badge; only real-time liveBadge is kept
   p.badge = p.liveBadge || null;
 
@@ -271,6 +272,7 @@ export function flattenProductsForStorefront(products = []) {
         colorHex: v.colorHex,
         colorFamily: v.colorFamily || v.colorName,
         category: p.category,
+        hsnCode: p.hsnCode || "",
         badge: effectiveBadge,
         liveBadge: effectiveBadge,
         parentBadge: p.liveBadge || null,

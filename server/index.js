@@ -691,14 +691,17 @@ function enrichOrderImages(order) {
     ) || null;
     const resolved = resolveOrderItemImage(item, product, variant);
     const resolvedCategory = item.category || product?.category || "";
+    const resolvedHsn = String(item.hsnCode || product?.hsnCode || "").trim();
     const needsImg = Boolean(resolved && resolved !== item.image);
     const needsCat = Boolean(resolvedCategory && resolvedCategory !== item.category);
-    if (needsImg || needsCat) {
+    const needsHsn = Boolean(resolvedHsn && resolvedHsn !== String(item.hsnCode || "").trim());
+    if (needsImg || needsCat || needsHsn) {
       changed = true;
       return {
         ...item,
         ...(needsImg ? { image: resolved } : {}),
-        ...(needsCat ? { category: resolvedCategory } : {})
+        ...(needsCat ? { category: resolvedCategory } : {}),
+        ...(needsHsn ? { hsnCode: resolvedHsn } : {})
       };
     }
     return item;
@@ -2130,6 +2133,8 @@ app.post("/api/checkout/order", auth, async (req, res) => {
       variantSku: targetVariant?.sku || null,
       name: targetVariant?.titleOverride || (targetVariant ? `${product.name} — ${targetVariant.colorName}` : product.name),
       baseName: product.name,
+      category: product.category || "",
+      hsnCode: String(product.hsnCode || "").trim() || null,
       colorName: targetVariant?.colorName || null,
       colorHex: targetVariant?.colorHex || null,
       price: effectivePrice,
@@ -3645,11 +3650,17 @@ app.patch("/api/admin/custom-designs/:id/status", adminAuth, async (req, res) =>
     const existing = await findCustomDesignRecord(req.params.id);
     if (!existing) return res.status(404).json({ success: false, message: "Custom design not found." });
 
-    const { status, adminNotes, tracking, paymentStatus, notifyCustomer } = req.body || {};
+    const { status, adminNotes, tracking, paymentStatus, totalPrice, notifyCustomer } = req.body || {};
     const patch = {};
     if (status !== undefined && String(status).trim()) patch.status = String(status).trim();
     if (adminNotes !== undefined) patch.adminNotes = String(adminNotes || "").trim();
     if (paymentStatus !== undefined && String(paymentStatus).trim()) patch.paymentStatus = String(paymentStatus).trim();
+    if (totalPrice !== undefined && totalPrice !== "" && Number.isFinite(Number(totalPrice)) && Number(totalPrice) >= 0) {
+      const nextTotal = Math.round(Number(totalPrice));
+      patch.totalPrice = nextTotal;
+      patch.pricing = { ...(existing.pricing || {}), orderTotal: nextTotal, total: nextTotal };
+      if (!existing.requestedPaymentAmount) patch.requestedPaymentAmount = nextTotal;
+    }
     if (tracking && typeof tracking === "object") {
       patch.tracking = {
         ...(existing.tracking || {}),
@@ -3659,25 +3670,48 @@ app.patch("/api/admin/custom-designs/:id/status", adminAuth, async (req, res) =>
       };
     }
 
+    const prevPay = String(existing.paymentStatus || "pending").toLowerCase();
+    const nextPay = String(patch.paymentStatus || prevPay).toLowerCase();
+    const paymentJustConfirmed = nextPay !== prevPay && (nextPay === "paid" || nextPay === "advance_paid");
+    if (paymentJustConfirmed && !existing.paidAt) {
+      patch.paidAt = Date.now();
+    }
+
     const updated = await updateCustomDesignRecord(req.params.id, patch);
     let emailSent = false;
     let emailError = "";
 
-    if (notifyCustomer && validEmail(updated?.customer?.email)) {
+    let recipientEmail = String(updated?.customer?.email || updated?.paymentLinkSentTo || "").trim().toLowerCase();
+    if (!validEmail(recipientEmail) && updated?.userId && updated.userId !== "guest") {
+      try {
+        await db.read("users");
+        const owner = (db.data.users || []).find(u => String(u.id) === String(updated.userId));
+        if (validEmail(owner?.email)) recipientEmail = String(owner.email).trim().toLowerCase();
+      } catch { }
+    }
+
+    if ((notifyCustomer || paymentJustConfirmed) && validEmail(recipientEmail)) {
       try {
         const appUrl = resolveAppUrl(req).replace(/\/+$/, "");
         const idVal = updated.customId || updated.id;
         const recipientName = updated.customer?.name || "there";
         const statusLabel = updated.status || "Updated";
+        const payLabel = nextPay === "paid" ? "Fully Paid" : (nextPay === "advance_paid" ? "Advance Paid" : "");
+        const totalAmt = Number(updated.pricing?.orderTotal ?? updated.totalPrice ?? 0);
         const bodyHtml = `
           <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
-            Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, there is an update on your custom design studio order.
+            Hi <strong style="color:#ffffff;">${escapeHtml(recipientName)}</strong>, ${paymentJustConfirmed
+            ? `we have confirmed your <strong style="color:#4ade80;">${escapeHtml(payLabel)}</strong> payment${totalAmt > 0 ? ` (₹${totalAmt.toLocaleString("en-IN")})` : ""} for your custom design studio order.`
+            : "there is an update on your custom design studio order."
+          }
           </p>
           ${buildCustomDesignEmailSpecsHtml(updated, appUrl, true)}`;
         const html = renderEnytmEmail({
-          preheader: `Custom Design ${idVal} status updated to ${statusLabel}.`,
-          badge: "CUSTOM STUDIO UPDATE",
-          title: `Status: ${statusLabel}`,
+          preheader: paymentJustConfirmed
+            ? `Payment Confirmed (${payLabel}) for Custom Design ${idVal}.`
+            : `Custom Design ${idVal} status updated to ${statusLabel}.`,
+          badge: paymentJustConfirmed ? "CUSTOM PAYMENT CONFIRMED" : "CUSTOM STUDIO UPDATE",
+          title: paymentJustConfirmed ? `Payment Confirmed · ${payLabel}` : `Status: ${statusLabel}`,
           subtitle: `Custom Design ${escapeHtml(idVal)}`,
           bodyHtml,
           ctaLabel: updated.tracking?.trackingUrl ? "TRACK SHIPMENT" : "VISIT ENYTM STUDIO",
@@ -3685,7 +3719,10 @@ app.patch("/api/admin/custom-designs/:id/status", adminAuth, async (req, res) =>
           footerNote: "Reply to this email or message us on WhatsApp if you need any modifications.",
           appUrl,
         });
-        await sendEmail(updated.customer.email, `ENYTM Custom Design Update — ${idVal}: ${statusLabel}`, html);
+        const mailSubject = paymentJustConfirmed
+          ? `ENYTM Payment Confirmed — Custom Design ${idVal} (${payLabel})`
+          : `ENYTM Custom Design Update — ${idVal}: ${statusLabel}`;
+        await sendEmail(recipientEmail, mailSubject, html);
         emailSent = true;
       } catch (mailErr) {
         emailError = mailErr.message || "Email failed";
@@ -3696,6 +3733,7 @@ app.patch("/api/admin/custom-designs/:id/status", adminAuth, async (req, res) =>
       success: true,
       design: updated,
       emailSent,
+      paymentConfirmedEmail: paymentJustConfirmed && emailSent,
       emailError: emailError || undefined,
       message: `Updated ${updated?.customId || req.params.id}`
     });
@@ -3771,6 +3809,307 @@ app.post("/api/admin/custom-designs/:id/email", adminAuth, async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, message: err.message || "Could not send email." });
   }
+});
+
+// 8. Admin: Send Custom Design Payment Link via Email (with confirmed amount)
+app.post("/api/admin/custom-designs/:id/payment-link", adminAuth, async (req, res) => {
+  try {
+    const design = await findCustomDesignRecord(req.params.id);
+    if (!design) return res.status(404).json({ success: false, message: "Custom design not found." });
+
+    const recipientEmail = String(req.body?.to || design.customer?.email || "").trim().toLowerCase();
+    if (!validEmail(recipientEmail)) {
+      return res.status(400).json({ success: false, message: "Enter a valid customer email address." });
+    }
+
+    const amount = Math.round(Number(req.body?.amount));
+    if (!Number.isFinite(amount) || amount < 1) {
+      return res.status(400).json({ success: false, message: "Enter a valid confirmed payment amount (minimum ₹1)." });
+    }
+
+    const note = String(req.body?.note || "").trim();
+    const idVal = design.customId || design.id;
+    const customerName = design.customer?.name || "there";
+    const appUrl = resolveAppUrl(req).replace(/\/+$/, "");
+    const payToken = createOrderTrackToken(idVal);
+    const paymentUrl = `${appUrl}/custom-pay/${encodeURIComponent(idVal)}?t=${encodeURIComponent(payToken)}`;
+
+    const subject = `Payment Link (₹${amount.toLocaleString("en-IN")}) — ENYTM Custom Design ${idVal}`;
+    const bodyHtml = `
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+        Hi <strong style="color:#ffffff;">${escapeHtml(customerName)}</strong>, your custom piece design (<strong style="color:#e6c69c;">${escapeHtml(idVal)}</strong>) is ready for payment confirmation.
+      </p>
+      <div style="background:#181613;border:1px solid #443828;border-radius:10px;padding:16px 18px;margin-bottom:16px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13px;">
+          <tr>
+            <td style="padding:4px 0;color:#a9a296;">Payable Amount</td>
+            <td style="padding:4px 0;text-align:right;font-size:20px;font-weight:900;color:#4ade80;">₹${amount.toLocaleString("en-IN")}</td>
+          </tr>
+          ${note ? `<tr><td style="padding:6px 0 0;color:#a9a296;">Payment Note</td><td style="padding:6px 0 0;text-align:right;color:#f5f2ed;">${escapeHtml(note)}</td></tr>` : ""}
+        </table>
+      </div>
+      <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#b8b0a4;">
+        Click the button below to complete your secure payment online via UPI, Card, or NetBanking on ENYTM APPARELS.
+      </p>
+      ${buildCustomDesignEmailSpecsHtml(design, appUrl, true)}`;
+
+    const html = renderEnytmEmail({
+      preheader: `Complete payment of ₹${amount.toLocaleString("en-IN")} for ENYTM Custom Design ${idVal}.`,
+      badge: "CUSTOM PAYMENT LINK",
+      title: `Pay ₹${amount.toLocaleString("en-IN")} Online`,
+      subtitle: `Custom Design ${escapeHtml(idVal)}`,
+      bodyHtml,
+      ctaLabel: `PAY ₹${amount.toLocaleString("en-IN")} NOW`,
+      ctaUrl: paymentUrl,
+      footerNote: "Once paid, your order is automatically confirmed and queued for production.",
+      appUrl,
+    });
+
+    await sendEmail(recipientEmail, subject, html);
+
+    const logEntry = {
+      to: recipientEmail,
+      subject,
+      amount,
+      note,
+      paymentUrl,
+      sentAt: Date.now(),
+    };
+    const nextEmailLogs = [{ to: recipientEmail, subject, sentAt: logEntry.sentAt }, ...(Array.isArray(design.emailLogs) ? design.emailLogs : [])].slice(0, 20);
+    const nextPayLogs = [logEntry, ...(Array.isArray(design.paymentLinkLogs) ? design.paymentLinkLogs : [])].slice(0, 20);
+
+    const updated = await updateCustomDesignRecord(req.params.id, {
+      requestedPaymentAmount: amount,
+      requestedPaymentNote: note,
+      paymentLinkUrl: paymentUrl,
+      paymentLinkSentAt: logEntry.sentAt,
+      paymentLinkSentTo: recipientEmail,
+      lastEmailSentAt: logEntry.sentAt,
+      lastEmailSubject: subject,
+      emailLogs: nextEmailLogs,
+      paymentLinkLogs: nextPayLogs,
+    });
+
+    res.json({
+      success: true,
+      sentTo: recipientEmail,
+      amount,
+      paymentUrl,
+      design: updated,
+      message: `Payment link for ₹${amount.toLocaleString("en-IN")} sent to ${recipientEmail}`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message || "Could not send payment link." });
+  }
+});
+
+async function finalizeCustomDesignPayment(design, paymentId, req = null) {
+  if (!design) return null;
+  const idVal = design.customId || design.id;
+  const totalEst = Number(design.pricing?.orderTotal ?? design.totalPrice ?? 0);
+  const payable = Number(design.requestedPaymentAmount || totalEst || 0);
+  const prevPaid = Number(design.amountPaid || 0);
+  const nextPaid = prevPaid + payable;
+  const isFullPaid = totalEst > 0 ? nextPaid >= totalEst : true;
+  const nextPayStatus = isFullPaid ? "paid" : "advance_paid";
+  const nextStatus = (!design.status || design.status === "Pending Review")
+    ? "Confirmed on WhatsApp"
+    : design.status;
+
+  const updated = await updateCustomDesignRecord(idVal, {
+    paymentStatus: nextPayStatus,
+    amountPaid: nextPaid,
+    paymentId,
+    paidAt: Date.now(),
+    status: nextStatus,
+  });
+
+  const appUrl = resolveAppUrl(req).replace(/\/+$/, "");
+  let customerEmail = String(design.paymentLinkSentTo || design.customer?.email || "").trim().toLowerCase();
+  if (!validEmail(customerEmail) && design.userId && design.userId !== "guest") {
+    try {
+      await db.read("users");
+      const owner = (db.data.users || []).find(u => String(u.id) === String(design.userId));
+      if (validEmail(owner?.email)) customerEmail = String(owner.email).trim().toLowerCase();
+    } catch { }
+  }
+  if (validEmail(customerEmail)) {
+    try {
+      const paidHtml = renderEnytmEmail({
+        preheader: `Payment of ₹${payable.toLocaleString("en-IN")} received for Custom Design ${idVal}.`,
+        badge: "PAYMENT RECEIVED",
+        title: "Custom Order Payment Confirmed",
+        subtitle: `Custom Design ${escapeHtml(idVal)}`,
+        bodyHtml: `
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#d6cfc4;">
+            Hi <strong style="color:#ffffff;">${escapeHtml(design.customer?.name || "Customer")}</strong>, thank you! We have received your payment of <strong style="color:#4ade80;">₹${payable.toLocaleString("en-IN")}</strong> for your custom t-shirt.
+          </p>
+          ${buildCustomDesignEmailSpecsHtml(updated || design, appUrl, true)}`,
+        ctaLabel: "OPEN ENYTM STUDIO",
+        ctaUrl: `${appUrl}/customize`,
+        footerNote: "Our studio team will now proceed with your custom order.",
+        appUrl,
+      });
+      await sendEmail(customerEmail, `ENYTM Payment Confirmed — Custom Design ${idVal}`, paidHtml);
+    } catch (err) {
+      console.error("[Custom Payment Customer Mail Error]", err?.message);
+    }
+  }
+  const adminEmails = getAdminNotificationEmails();
+  if (adminEmails.length) {
+    try {
+      const adminHtml = renderEnytmEmail({
+        preheader: `Payment of ₹${payable.toLocaleString("en-IN")} received for Custom Design ${idVal}.`,
+        badge: "CUSTOM PAYMENT · ADMIN ALERT",
+        title: `₹${payable.toLocaleString("en-IN")} Paid — ${idVal}`,
+        subtitle: `${escapeHtml(design.customer?.name || "Customer")} · Payment ID ${escapeHtml(paymentId || "")}`,
+        bodyHtml: buildCustomDesignEmailSpecsHtml(updated || design, appUrl, true),
+        ctaLabel: "OPEN ADMIN CUSTOM DESIGNS",
+        ctaUrl: `${appUrl}/admin`,
+        footerNote: "Automated Custom Studio payment notification.",
+        appUrl,
+      });
+      await Promise.allSettled(
+        adminEmails.map(to => sendEmail(to, `[CUSTOM PAYMENT] ${idVal} — ₹${payable.toLocaleString("en-IN")}`, adminHtml))
+      );
+    } catch { }
+  }
+  return updated;
+}
+
+// 9. Public: Fetch Custom Design details for Payment Link page
+app.get("/api/custom-designs/:id/pay-info", async (req, res) => {
+  const design = await findCustomDesignRecord(req.params.id);
+  if (!design) return res.status(404).json({ message: "Custom design not found." });
+  const idVal = design.customId || design.id;
+  const tok = String(req.query?.t || "").trim();
+  if (!tok || !verifyOrderTrackToken(idVal, tok)) {
+    return res.status(403).json({ message: "Invalid or expired payment link." });
+  }
+  const totalEst = Number(design.pricing?.orderTotal ?? design.totalPrice ?? 0);
+  const payableAmount = Number(design.requestedPaymentAmount || totalEst || 0);
+  res.json({
+    customId: idVal,
+    status: design.status || "Pending Review",
+    paymentStatus: design.paymentStatus || "pending",
+    payableAmount,
+    amountPaid: Number(design.amountPaid || 0),
+    totalEstimated: totalEst,
+    note: design.requestedPaymentNote || "",
+    customerName: design.customer?.name || "",
+    color: design.color || "Off White",
+    fabric: design.fabric || "240 GSM French Terry",
+    sizes: Array.isArray(design.sizes) && design.sizes.length ? design.sizes.join(", ") : (design.size || "L"),
+    quantity: Number(design.quantity || 1),
+    placement: design.placement || "front-center",
+    customText: design.customText || "",
+    mockupUrls: design.mockupUrls || {},
+    paymentId: design.paymentId || null,
+    paidAt: design.paidAt || null,
+  });
+});
+
+// 10. Public: Create Razorpay Order for Custom Design Payment Link
+app.post("/api/custom-designs/:id/pay/order", async (req, res) => {
+  const design = await findCustomDesignRecord(req.params.id);
+  if (!design) return res.status(404).json({ message: "Custom design not found." });
+  const idVal = design.customId || design.id;
+  const tok = String(req.body?.trackToken || req.query?.t || "").trim();
+  if (!tok || !verifyOrderTrackToken(idVal, tok)) {
+    return res.status(403).json({ message: "Invalid or expired payment link." });
+  }
+  if (String(design.paymentStatus || "").toLowerCase() === "paid") {
+    return res.status(409).json({ message: "This custom order payment is already completed." });
+  }
+  const payableAmount = Math.round(Number(design.requestedPaymentAmount || design.pricing?.orderTotal || design.totalPrice || 0));
+  if (!Number.isFinite(payableAmount) || payableAmount < 1) {
+    return res.status(400).json({ message: "Invalid payable amount for this custom order." });
+  }
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    return res.status(503).json({ message: "Razorpay is not configured." });
+  }
+  const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+  const rpOrder = await razorpay.orders.create({
+    amount: Math.round(payableAmount * 100),
+    currency: "INR",
+    receipt: `${idVal}-PAY-${Date.now()}`.slice(0, 40),
+    notes: { customId: idVal, brand: "ENYTM APPARELS", type: "custom_design" }
+  });
+  await updateCustomDesignRecord(idVal, { razorpayOrderId: rpOrder.id });
+  res.json({
+    customId: idVal,
+    razorpayOrderId: rpOrder.id,
+    amount: Math.round(payableAmount * 100),
+    currency: "INR",
+    keyId: process.env.RAZORPAY_KEY_ID,
+    payableAmount
+  });
+});
+
+// 11. Public: Verify Razorpay Payment for Custom Design Payment Link
+app.post("/api/custom-designs/:id/pay/verify", async (req, res) => {
+  const design = await findCustomDesignRecord(req.params.id);
+  if (!design) return res.status(404).json({ message: "Custom design not found." });
+  const idVal = design.customId || design.id;
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, trackToken } = req.body || {};
+  const tok = String(trackToken || req.query?.t || "").trim();
+  if (!tok || !verifyOrderTrackToken(idVal, tok)) {
+    return res.status(403).json({ message: "Invalid or expired payment link." });
+  }
+  const expected = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "")
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest("hex");
+  if (expected !== razorpay_signature || design.razorpayOrderId !== razorpay_order_id) {
+    return res.status(400).json({ message: "Payment verification failed." });
+  }
+  const updated = await finalizeCustomDesignPayment(design, razorpay_payment_id, req);
+  res.json({ ok: true, design: updated });
+});
+
+// 12. Public: iOS / UPI Redirect Callback for Custom Design Payment Link
+app.all("/api/custom-designs/:id/pay/callback", async (req, res) => {
+  const baseReturnOrigin = resolveSafeCallbackOrigin(req.query?.returnOrigin, req);
+  const design = await findCustomDesignRecord(req.params.id);
+  if (!design) {
+    return res.redirect(302, `${baseReturnOrigin}/customize`);
+  }
+  const idVal = design.customId || design.id;
+  const tok = String(req.query?.t || createOrderTrackToken(idVal)).trim();
+  const returnUrl = `${baseReturnOrigin}/custom-pay/${encodeURIComponent(idVal)}?t=${encodeURIComponent(tok)}`;
+  if (String(design.paymentStatus || "").toLowerCase() === "paid") {
+    return res.redirect(302, `${returnUrl}&paid=1`);
+  }
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const rpPaymentId = String(body.razorpay_payment_id || req.query?.razorpay_payment_id || "").trim();
+  const rpOrderId = String(body.razorpay_order_id || req.query?.razorpay_order_id || "").trim();
+  const rpSignature = String(body.razorpay_signature || req.query?.razorpay_signature || "").trim();
+  let verifiedPaymentId = "";
+  if (rpPaymentId && rpOrderId && rpSignature) {
+    const expected = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET || "")
+      .update(`${rpOrderId}|${rpPaymentId}`)
+      .digest("hex");
+    if (expected === rpSignature) verifiedPaymentId = rpPaymentId;
+  }
+  if (!verifiedPaymentId && design.razorpayOrderId && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+    try {
+      const razorpay = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+      const paymentsResp = await razorpay.orders.fetchPayments(design.razorpayOrderId);
+      const okPay = (paymentsResp?.items || []).find(p => p.status === "captured" || p.status === "authorized");
+      if (okPay?.id) {
+        if (okPay.status === "authorized" && okPay.amount) {
+          try { await razorpay.payments.capture(okPay.id, okPay.amount, okPay.currency || "INR"); } catch { }
+        }
+        verifiedPaymentId = okPay.id;
+      }
+    } catch { }
+  }
+  if (verifiedPaymentId) {
+    await finalizeCustomDesignPayment(design, verifiedPaymentId, req);
+    return res.redirect(302, `${returnUrl}&paid=1`);
+  }
+  return res.redirect(302, returnUrl);
 });
 
 const getOrderPaidAmount = o => {
@@ -4201,11 +4540,23 @@ app.post("/api/admin/orders/:id/invoice", adminAuth, async (req, res) => {
   order.invoiceNumber = nextInvoiceNumber;
   order.invoiceDate = nextInvoiceDate;
   order.invoiceGeneratedAt = order.invoiceGeneratedAt || Date.now();
+  let nextItemHsnOverrides = prevMeta.itemHsnOverrides;
+  if (body.itemHsnOverrides !== undefined) {
+    const cleanOverrides = {};
+    if (body.itemHsnOverrides && typeof body.itemHsnOverrides === "object" && !Array.isArray(body.itemHsnOverrides)) {
+      for (const [k, v] of Object.entries(body.itemHsnOverrides)) {
+        const cleanVal = String(v || "").trim();
+        if (cleanVal) cleanOverrides[String(k)] = cleanVal;
+      }
+    }
+    nextItemHsnOverrides = cleanOverrides;
+  }
   order.invoiceMeta = {
     ...prevMeta,
     ...(body.customerGstin !== undefined ? { customerGstin: String(body.customerGstin || "").trim().toUpperCase() } : {}),
     ...(body.gstRateMode !== undefined ? { gstRateMode: String(body.gstRateMode || "auto") } : {}),
     ...(body.hsnOverride !== undefined ? { hsnOverride: String(body.hsnOverride || "").trim() } : {}),
+    ...(body.itemHsnOverrides !== undefined ? { itemHsnOverrides: nextItemHsnOverrides } : {}),
     ...(body.supplyTypeOverride !== undefined ? { supplyTypeOverride: String(body.supplyTypeOverride || "auto") } : {}),
     ...(body.reverseCharge !== undefined ? { reverseCharge: body.reverseCharge === true || body.reverseCharge === "YES" ? "YES" : "NO" } : {}),
     ...(body.deliveryAddressOverride !== undefined ? { deliveryAddressOverride: String(body.deliveryAddressOverride || "").trim() } : {}),
