@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import {
   ArrowRight,
   Search,
@@ -14930,6 +14931,7 @@ function App() {
       </div>
       {!immersive && !isAdminRoute && <Footer />}
       {!isLocked && search && <SearchOverlay close={() => setSearch(false)} />}
+      <Analytics />
     </>
   );
 }
